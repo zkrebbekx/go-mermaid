@@ -1,6 +1,7 @@
 package raster
 
 import (
+	_ "embed"
 	"image"
 	"image/color"
 	"math"
@@ -13,8 +14,6 @@ import (
 	"github.com/zkrebbekx/go-mermaid/internal/svgutil"
 	xdraw "golang.org/x/image/draw"
 	"golang.org/x/image/font"
-	"golang.org/x/image/font/gofont/gobold"
-	"golang.org/x/image/font/gofont/goregular"
 	"golang.org/x/image/font/opentype"
 	"golang.org/x/image/math/f64"
 	"golang.org/x/image/math/fixed"
@@ -33,9 +32,19 @@ var (
 	boldFnt    *opentype.Font
 )
 
+// Arimo has the advance widths of Helvetica and Arial, which layout measures
+// with (svgutil.TextWidth). Text in the PNG then fills exactly the room that
+// layout reserved, as in a browser. See fonts/OFL.txt for its licence.
+var (
+	//go:embed fonts/Arimo-Regular.ttf
+	arimoRegular []byte
+	//go:embed fonts/Arimo-Bold.ttf
+	arimoBold []byte
+)
+
 func init() {
-	regularFnt, _ = opentype.Parse(goregular.TTF)
-	boldFnt, _ = opentype.Parse(gobold.TTF)
+	regularFnt, _ = opentype.Parse(arimoRegular)
+	boldFnt, _ = opentype.Parse(arimoBold)
 }
 
 // drawText overlays the SVG's text elements onto img at the given scale.
@@ -86,8 +95,10 @@ func drawText(img *image.RGBA, svg string, scale, rootSize float64) {
 	}
 }
 
-// buildFace returns a font face sized to px and the advance width of s, shrunk
-// to the width the layout reserved (svgutil.TextWidth) so glyphs stay in place.
+// buildFace returns a font face sized to px and the advance width of s. The
+// embedded font has the widths layout measures, so text normally fits as is.
+// For a character that layout measures with a fallback width, the face is
+// shrunk to the width layout reserved, so glyphs stay in place.
 func buildFace(s string, size, scale float64, bold bool) (font.Face, float64) {
 	fnt := regularFnt
 	if bold {
@@ -102,7 +113,8 @@ func buildFace(s string, size, scale float64, bold bool) (font.Face, float64) {
 		return nil, 0
 	}
 	adv := float64(font.MeasureString(face, s)) / 64
-	if reserved := svgutil.TextWidth(s, size) * scale; reserved > 0 && adv > reserved {
+	// Advances round to 1/64 px, so allow half a pixel before shrinking.
+	if reserved := svgutil.TextWidth(s, size) * scale; reserved > 0 && adv > reserved+0.5 {
 		_ = face.Close()
 		px *= reserved / adv
 		face, err = opentype.NewFace(fnt, &opentype.FaceOptions{Size: px, DPI: 72})

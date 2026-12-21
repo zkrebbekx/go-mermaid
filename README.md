@@ -274,3 +274,7 @@ optional AI code-review setup.
 ## License
 
 [MIT](LICENSE) © Zac Krebbekx
+
+The `raster` package embeds the [Arimo](https://github.com/googlefonts/Arimo)
+font to draw PNG text. Arimo is licensed under the
+[SIL Open Font License 1.1](raster/fonts/OFL.txt).
