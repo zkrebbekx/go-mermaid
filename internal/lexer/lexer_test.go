@@ -80,3 +80,90 @@ func TestLexTable(t *testing.T) {
 		}
 	})
 }
+
+func TestLexQuoted(t *testing.T) {
+	Convey("Given a quoted middle-form edge label", t, func() {
+		toks, err := Lex(`A -- "has (parens)" --> B`)
+
+		Convey("When lexing", func() {
+			Convey("Then the quotes become one Text token without them", func() {
+				So(err, ShouldBeNil)
+				So(kinds(toks), ShouldResemble, []Kind{Ident, Arrow, Text, Arrow, Ident, EOF})
+				So(toks[2].Val, ShouldEqual, "has (parens)")
+				So(toks[2].Col, ShouldEqual, 6)
+			})
+		})
+	})
+
+	Convey("Given a quote closed only on a later line", t, func() {
+		_, err := Lex("A -- \"open\n\" --> B")
+
+		Convey("When lexing", func() {
+			Convey("Then it reports an unterminated string at the opening quote", func() {
+				So(err, ShouldNotBeNil)
+				So(err.Error(), ShouldContainSubstring, "line 1 col 6")
+				So(err.Error(), ShouldContainSubstring, "unterminated string")
+			})
+		})
+	})
+
+	Convey("Given a quote that is never closed", t, func() {
+		_, err := Lex(`A -- "open`)
+
+		Convey("When lexing", func() {
+			Convey("Then it reports an unterminated string", func() {
+				So(err, ShouldNotBeNil)
+				So(err.Error(), ShouldContainSubstring, "unterminated string")
+			})
+		})
+	})
+}
+
+func TestLexLinkHeads(t *testing.T) {
+	Convey("Given links with cross, circle and arrow heads", t, func() {
+		cases := []struct {
+			in   string
+			want []string // Ident and Arrow token values, in order
+		}{
+			{"A --x B", []string{"A", "--x", "B"}},
+			{"A --o B", []string{"A", "--o", "B"}},
+			{"A x--x B", []string{"A", "x--x", "B"}},
+			{"A o--o B", []string{"A", "o--o", "B"}},
+			{"A -.-x B", []string{"A", "-.-x", "B"}},
+			{"A ==o B", []string{"A", "==o", "B"}},
+			{"A[a] x==x B", []string{"A", "x==x", "B"}},
+			{"A <--> B", []string{"A", "<-->", "B"}},
+			// x and o stay node IDs when they can't be heads.
+			{"x --> y", []string{"x", "-->", "y"}},
+			{"o --> x", []string{"o", "-->", "x"}},
+			{"A --oops", []string{"A", "--", "oops"}},
+			{"A --- ops", []string{"A", "---", "ops"}},
+			{"A & x --> B", []string{"A", "x", "-->", "B"}},
+			{"A x-1 --> B", []string{"A", "x-1", "-->", "B"}},
+			{"A --> o", []string{"A", "-->", "o"}},
+			// A head needs a full -- or == line, as in Mermaid.
+			{"A -x B", []string{"A", "-", "x", "B"}},
+			// A head at the end of a line is still a head, as in Mermaid.
+			{"A --x", []string{"A", "--x"}},
+			// Words in a middle-form label stay words.
+			{"A -- x --> B", []string{"A", "--", "x", "-->", "B"}},
+			{"A x-- x --x B", []string{"A", "x--", "x", "--x", "B"}},
+		}
+		for _, c := range cases {
+			Convey("When lexing "+c.in, func() {
+				toks, err := Lex(c.in)
+
+				Convey("Then heads join the link and node IDs stay whole", func() {
+					So(err, ShouldBeNil)
+					var got []string
+					for _, tk := range toks {
+						if tk.Kind == Ident || tk.Kind == Arrow {
+							got = append(got, tk.Val)
+						}
+					}
+					So(got, ShouldResemble, c.want)
+				})
+			})
+		}
+	})
+}
