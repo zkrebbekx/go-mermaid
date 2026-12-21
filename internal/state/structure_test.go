@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+	"github.com/zkrebbekx/go-mermaid/internal/theme"
 )
 
 func parsed(src string) *Diagram {
@@ -16,7 +17,7 @@ func parsed(src string) *Diagram {
 }
 
 func rendered(src string) string {
-	out, err := Render(src, RenderOptions{Theme: "default", FontFace: "sans-serif", FontSize: 14, Padding: 16})
+	out, err := Render(src, RenderOptions{Palette: theme.For("default"), FontFace: "sans-serif", FontSize: 14, Padding: 16})
 	if err != nil {
 		panic(err)
 	}

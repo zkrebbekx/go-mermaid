@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+	"github.com/zkrebbekx/go-mermaid/internal/theme"
 )
 
 func TestConnectorsAndSpaces(t *testing.T) {
@@ -34,7 +35,7 @@ func TestConnectorsAndSpaces(t *testing.T) {
 
 		Convey("When rendering", func() {
 			out, rErr := Render("block-beta\ncolumns 3\na space b",
-				RenderOptions{Theme: "default", FontFace: "sans-serif", FontSize: 14, Padding: 16})
+				RenderOptions{Palette: theme.For("default"), FontFace: "sans-serif", FontSize: 14, Padding: 16})
 
 			Convey("Then no block is drawn for it", func() {
 				So(rErr, ShouldBeNil)

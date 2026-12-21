@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+	"github.com/zkrebbekx/go-mermaid/internal/theme"
 )
 
 func TestStyleDirectivesAndTech(t *testing.T) {
@@ -32,7 +33,7 @@ func TestStyleDirectivesAndTech(t *testing.T) {
 		})
 
 		Convey("When rendering", func() {
-			out, rErr := Render(src, RenderOptions{Theme: "default", FontFace: "sans-serif", FontSize: 14, Padding: 16})
+			out, rErr := Render(src, RenderOptions{Palette: theme.For("default"), FontFace: "sans-serif", FontSize: 14, Padding: 16})
 
 			Convey("Then it is drawn under the label", func() {
 				So(rErr, ShouldBeNil)

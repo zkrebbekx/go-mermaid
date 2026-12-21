@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+	"github.com/zkrebbekx/go-mermaid/internal/theme"
 )
 
 func TestParse(t *testing.T) {
@@ -66,7 +67,7 @@ func TestRender(t *testing.T) {
 	Convey("Given a state diagram", t, func() {
 		Convey("When rendering", func() {
 			out, err := Render("stateDiagram-v2\n[*] --> Still\nStill --> [*]",
-				RenderOptions{Theme: "default", FontFace: "sans-serif", FontSize: 14, Padding: 16})
+				RenderOptions{Palette: theme.For("default"), FontFace: "sans-serif", FontSize: 14, Padding: 16})
 			svg := string(out)
 
 			Convey("Then it draws pseudostate circles, a state box, and arrows", func() {

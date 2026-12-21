@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+	"github.com/zkrebbekx/go-mermaid/internal/theme"
 )
 
 func TestParse(t *testing.T) {
@@ -48,7 +49,7 @@ func TestParse(t *testing.T) {
 func TestRender(t *testing.T) {
 	Convey("Given a timeline, when rendering", t, func() {
 		out, err := Render("timeline\ntitle T\n2002 : LinkedIn\n2004 : Facebook",
-			RenderOptions{Theme: "default", FontSize: 14, Padding: 16})
+			RenderOptions{Palette: theme.For("default"), FontSize: 14, Padding: 16})
 		svg := string(out)
 
 		Convey("Then it draws an axis, periods, and event boxes", func() {

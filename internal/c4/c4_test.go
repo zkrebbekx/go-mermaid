@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+	"github.com/zkrebbekx/go-mermaid/internal/theme"
 )
 
 func TestParse(t *testing.T) {
@@ -41,7 +42,7 @@ func TestParse(t *testing.T) {
 func TestRender(t *testing.T) {
 	Convey("Given a C4 diagram, when rendering", t, func() {
 		out, err := Render("C4Context\nPerson(a, \"A\", \"desc\")\nSystem(b, \"B\", \"desc\")\nRel(a, b, \"uses\")",
-			RenderOptions{Theme: "default", FontSize: 14, Padding: 16})
+			RenderOptions{Palette: theme.For("default"), FontSize: 14, Padding: 16})
 		svg := string(out)
 
 		Convey("Then it draws element boxes with C4 colors and a relationship", func() {

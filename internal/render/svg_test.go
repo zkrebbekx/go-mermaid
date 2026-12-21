@@ -13,6 +13,7 @@ import (
 	"github.com/zkrebbekx/go-mermaid/internal/lexer"
 	"github.com/zkrebbekx/go-mermaid/internal/parser"
 	"github.com/zkrebbekx/go-mermaid/internal/svgutil"
+	"github.com/zkrebbekx/go-mermaid/internal/theme"
 )
 
 func laidOut(src string) *layout.Result {
@@ -31,7 +32,7 @@ func laidOut(src string) *layout.Result {
 	return res
 }
 
-var opts = Options{Theme: "default", FontFace: "sans-serif", FontSize: 14, Padding: 16}
+var opts = Options{Palette: theme.For("default"), FontFace: "sans-serif", FontSize: 14, Padding: 16}
 
 func TestSVG(t *testing.T) {
 	Convey("Given a laid-out flowchart", t, func() {
@@ -131,7 +132,7 @@ func TestSVG(t *testing.T) {
 
 	Convey("Given the dark theme", t, func() {
 		Convey("When rendering", func() {
-			out, _ := SVG(laidOut("graph TD\nA --> B"), Options{Theme: "dark", FontSize: 14, Padding: 16})
+			out, _ := SVG(laidOut("graph TD\nA --> B"), Options{Palette: theme.For("dark"), FontSize: 14, Padding: 16})
 			Convey("Then the dark background color is used", func() {
 				So(string(out), ShouldContainSubstring, "#1e1e1e")
 			})
@@ -140,7 +141,7 @@ func TestSVG(t *testing.T) {
 
 	Convey("Given an unknown theme", t, func() {
 		Convey("When rendering", func() {
-			out, _ := SVG(laidOut("graph TD\nA --> B"), Options{Theme: "nope", FontSize: 14})
+			out, _ := SVG(laidOut("graph TD\nA --> B"), Options{Palette: theme.For("nope"), FontSize: 14})
 			Convey("Then it falls back to the default palette", func() {
 				So(string(out), ShouldContainSubstring, "#ffffff")
 			})

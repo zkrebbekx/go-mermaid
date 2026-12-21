@@ -12,7 +12,7 @@ import (
 
 // RenderOptions controls state diagram appearance.
 type RenderOptions struct {
-	Theme    string
+	Palette  theme.Palette
 	FontFace string
 	FontSize float64
 	Padding  float64
@@ -150,7 +150,7 @@ func noteBox(n *Note, g *domain.Graph, face svgutil.Face, fontSize float64) (x, 
 }
 
 func svg(d *Diagram, g *domain.Graph, res *layout.Result, o RenderOptions) []byte {
-	pal := theme.For(o.Theme)
+	pal := o.Palette
 	pad := o.Padding
 	face := svgutil.FaceFor(o.FontFace)
 	titleH := svgutil.TitleHeight(o.Title, o.FontSize)

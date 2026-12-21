@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+	"github.com/zkrebbekx/go-mermaid/internal/theme"
 )
 
 func TestParse(t *testing.T) {
@@ -60,7 +61,7 @@ func TestRender(t *testing.T) {
 	Convey("Given a pie chart", t, func() {
 		Convey("When rendering", func() {
 			out, err := Render("pie title Fruit\n\"Apples\" : 70\n\"Pears\" : 30",
-				RenderOptions{Theme: "default", FontFace: "sans-serif", FontSize: 14, Padding: 16})
+				RenderOptions{Palette: theme.For("default"), FontFace: "sans-serif", FontSize: 14, Padding: 16})
 			svg := string(out)
 
 			Convey("Then it draws wedges, a legend, and the title", func() {
@@ -76,7 +77,7 @@ func TestRender(t *testing.T) {
 	Convey("Given a single-slice pie", t, func() {
 		Convey("When rendering", func() {
 			out, err := Render("pie\n\"Only\" : 1",
-				RenderOptions{Theme: "default", FontSize: 14, Padding: 16})
+				RenderOptions{Palette: theme.For("default"), FontSize: 14, Padding: 16})
 
 			Convey("Then it draws a full circle", func() {
 				So(err, ShouldBeNil)

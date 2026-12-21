@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+	"github.com/zkrebbekx/go-mermaid/internal/theme"
 )
 
 func TestFrames(t *testing.T) {
@@ -77,7 +78,7 @@ func TestFrames(t *testing.T) {
 
 		Convey("When rendering", func() {
 			out, _ := Render("sequenceDiagram\nautonumber\nA->>B: hello",
-				RenderOptions{Theme: "default", FontSize: 14, Padding: 16})
+				RenderOptions{Palette: theme.For("default"), FontSize: 14, Padding: 16})
 
 			Convey("Then the number prefixes the label", func() {
 				So(string(out), ShouldContainSubstring, ">1. hello<")
@@ -88,7 +89,7 @@ func TestFrames(t *testing.T) {
 	Convey("Given a loop, when rendering", t, func() {
 		Convey("Then a frame box and label tab appear", func() {
 			out, err := Render("sequenceDiagram\nA->>B: x\nloop retry\nB->>A: y\nend",
-				RenderOptions{Theme: "default", FontSize: 14, Padding: 16})
+				RenderOptions{Palette: theme.For("default"), FontSize: 14, Padding: 16})
 			So(err, ShouldBeNil)
 			So(string(out), ShouldContainSubstring, ">loop<")
 			So(string(out), ShouldContainSubstring, "[retry]")
