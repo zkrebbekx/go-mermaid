@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.0](https://github.com/zkrebbekx/go-mermaid/compare/v0.2.2...v0.3.0) (2026-12-21)
+
+
+### ⚠ BREAKING CHANGES
+
+* **theme:** WithTheme(name) no longer finds a palette that an earlier render registered with WithCustomTheme(name, p). Pass WithCustomTheme to each render that uses the palette.
+
+### Bug Fixes
+
+* **theme:** scope WithCustomTheme palettes to one render ([#84](https://github.com/zkrebbekx/go-mermaid/issues/84)) ([8576e5c](https://github.com/zkrebbekx/go-mermaid/commit/8576e5cbe7725b432bb8ff4853cfed3d68e8dade))
+
 ## [0.2.2](https://github.com/zkrebbekx/go-mermaid/compare/v0.2.1...v0.2.2) (2026-12-21)
 
 
