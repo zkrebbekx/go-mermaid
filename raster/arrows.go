@@ -42,32 +42,44 @@ func drawArrows(img *image.RGBA, svg string, scale float64) {
 		if len(pts) < 4 {
 			continue
 		}
-		at := func(i int) (float64, float64) {
-			return (pts[i] + gx) * scale, (pts[i+1] + gy) * scale
-		}
-		// The direction comes from the nearest point that differs from the
-		// tip: curved paths repeat the first point as a control point.
-		toward := func(tip, step int) (float64, float64) {
-			tx, ty := at(tip)
-			for i := tip + step; i >= 0 && i+1 < len(pts); i += step {
-				if px, py := at(i); px != tx || py != ty {
-					return px, py
-				}
-			}
-			return tx, ty
-		}
+		l := polyline{pts: pts, dx: gx, dy: gy, scale: scale}
 		n := len(pts) &^ 1
 		if id := markerID(attrs["marker-end"]); id != "" {
-			tx, ty := at(n - 2)
-			px, py := toward(n-2, -2)
+			tx, ty := l.at(n - 2)
+			px, py := l.toward(n-2, -2)
 			drawMarker(img, id, tx, ty, px, py, scale, col)
 		}
 		if id := markerID(attrs["marker-start"]); id != "" {
-			tx, ty := at(0)
-			px, py := toward(0, 2)
+			tx, ty := l.at(0)
+			px, py := l.toward(0, 2)
 			drawMarker(img, id, tx, ty, px, py, scale, col)
 		}
 	}
+}
+
+// polyline is the flat x, y list of a line or path, with the offset and the
+// scale that take it to image pixels.
+type polyline struct {
+	pts           []float64
+	dx, dy, scale float64
+}
+
+// at returns the pixel position of the point that starts at pts[i].
+func (l polyline) at(i int) (x, y float64) {
+	return (l.pts[i] + l.dx) * l.scale, (l.pts[i+1] + l.dy) * l.scale
+}
+
+// toward returns the nearest point, stepping from tip by step, that differs
+// from the tip. Curved paths repeat the first point as a control point, so
+// the direction comes from the next distinct one.
+func (l polyline) toward(tip, step int) (x, y float64) {
+	tx, ty := l.at(tip)
+	for i := tip + step; i >= 0 && i+1 < len(l.pts); i += step {
+		if px, py := l.at(i); px != tx || py != ty {
+			return px, py
+		}
+	}
+	return tx, ty
 }
 
 // markerID returns the id in a url(#id) reference, or "" for none.

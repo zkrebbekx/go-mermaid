@@ -10,7 +10,9 @@ import (
 )
 
 func graphOf(src string) *domain.Graph {
-	clean, styles, _, links := Preprocess(src)
+	clean, ds := Preprocess(src)
+	styles := ds.Styles
+	links := ds.LinkStyles
 	toks, err := lexer.Lex(clean)
 	if err != nil {
 		panic(err)

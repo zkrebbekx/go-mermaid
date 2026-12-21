@@ -70,25 +70,22 @@ func svg(d *Diagram, g *domain.Graph, res *layout.Result, o RenderOptions) []byt
 // rows returns the display rows (name tag plus selected fields) for a node.
 func rows(n *Node) []string {
 	out := []string{"«" + tagFor(n) + "»", n.ID}
-	if n.IsElement {
-		if v := n.Fields["type"]; v != "" {
-			out = append(out, "type: "+v)
-		}
-	} else {
-		if v := n.Fields["id"]; v != "" {
-			out = append(out, "id: "+v)
-		}
-		// text is the body of the requirement. It was parsed and never drawn.
-		if v := n.Fields["text"]; v != "" {
-			out = append(out, wrapField("text", v)...)
-		}
-		if v := n.Fields["risk"]; v != "" {
-			out = append(out, "risk: "+v)
-		}
-		if v := n.Fields["verifymethod"]; v != "" {
-			out = append(out, "verifymethod: "+v)
+	field := func(name string) {
+		if v := n.Fields[name]; v != "" {
+			out = append(out, name+": "+v)
 		}
 	}
+	if n.IsElement {
+		field("type")
+		return out
+	}
+	field("id")
+	// text is the body of the requirement. It was parsed and never drawn.
+	if v := n.Fields["text"]; v != "" {
+		out = append(out, wrapField("text", v)...)
+	}
+	field("risk")
+	field("verifymethod")
 	return out
 }
 

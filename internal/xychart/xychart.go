@@ -92,26 +92,34 @@ func (d *Diagram) Bounds() (lo, hi float64) {
 
 func (d *Diagram) parseYAxis(line string) {
 	rest := strings.TrimSpace(line[len("y-axis"):])
-	if lo, hi, ok := strings.Cut(rest, "-->"); ok {
-		// optional leading "label" before the range
-		loFields := strings.Fields(lo)
-		if len(loFields) > 0 {
-			if v, err := strconv.ParseFloat(loFields[len(loFields)-1], 64); err == nil {
-				d.YMin = v
-				if len(loFields) > 1 {
-					d.YLabel = unquote(strings.Join(loFields[:len(loFields)-1], " "))
-				}
-			} else {
-				d.YLabel = unquote(strings.TrimSpace(lo))
-			}
-		}
-		if v, err := strconv.ParseFloat(strings.TrimSpace(hi), 64); err == nil {
-			d.YMax = v
-			d.HasYRange = true
-		}
+	lo, hi, ok := strings.Cut(rest, "-->")
+	if !ok {
+		d.YLabel = unquote(rest)
 		return
 	}
-	d.YLabel = unquote(rest)
+	d.parseYMin(lo)
+	if v, err := strconv.ParseFloat(strings.TrimSpace(hi), 64); err == nil {
+		d.YMax = v
+		d.HasYRange = true
+	}
+}
+
+// parseYMin reads the part of a y-axis range before "-->": an optional
+// label, then the minimum. Text without a number is all label.
+func (d *Diagram) parseYMin(lo string) {
+	fields := strings.Fields(lo)
+	if len(fields) == 0 {
+		return
+	}
+	v, err := strconv.ParseFloat(fields[len(fields)-1], 64)
+	if err != nil {
+		d.YLabel = unquote(strings.TrimSpace(lo))
+		return
+	}
+	d.YMin = v
+	if len(fields) > 1 {
+		d.YLabel = unquote(strings.Join(fields[:len(fields)-1], " "))
+	}
 }
 
 func parseStrings(line string) []string {

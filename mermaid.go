@@ -188,7 +188,10 @@ func wrapParse(err error) error {
 }
 
 func renderFlowchart(src string, cfg config, title string) ([]byte, error) {
-	src, styles, links, linkStyles := parser.Preprocess(src)
+	src, ds := parser.Preprocess(src)
+	styles := ds.Styles
+	links := ds.Links
+	linkStyles := ds.LinkStyles
 
 	tokens, err := lexer.Lex(src)
 	if err != nil {

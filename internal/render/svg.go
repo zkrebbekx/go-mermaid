@@ -91,7 +91,7 @@ func SVG(res *layout.Result, opts Options) ([]byte, error) {
 		writeSubgraph(&b, sg, res.Graph, pal, opts)
 	}
 	for _, e := range res.Graph.Edges {
-		writeEdge(&b, e, pal, markers, opts.Curved, face, opts.FontSize)
+		writeEdge(&b, e, pal, markers, opts.pathStyle(), face, opts.FontSize)
 	}
 	for _, n := range res.Graph.Nodes {
 		writeNode(&b, n, pal, opts)
@@ -151,7 +151,7 @@ func writeMarkers(b *strings.Builder, g *domain.Graph, pal theme.Palette) map[st
 	return suffixes
 }
 
-func writeEdge(b *strings.Builder, e *domain.Edge, pal theme.Palette, markers map[string]string, curved bool, face svgutil.Face, fontSize float64) {
+func writeEdge(b *strings.Builder, e *domain.Edge, pal theme.Palette, markers map[string]string, style pathStyle, face svgutil.Face, fontSize float64) {
 	if len(e.Points) < 2 {
 		return
 	}
@@ -161,39 +161,7 @@ func writeEdge(b *strings.Builder, e *domain.Edge, pal theme.Palette, markers ma
 		writeEdgeLabel(b, e, pal, face, fontSize)
 		return
 	}
-	var d strings.Builder
-	if curved && len(e.Points) > 2 {
-		d.WriteString(smoothPath(e.Points))
-	} else {
-		for i, p := range e.Points {
-			cmd := "L"
-			if i == 0 {
-				cmd = "M"
-			}
-			fmt.Fprintf(&d, "%s%s,%s ", cmd, num(p.X), num(p.Y))
-		}
-	}
-	dash := ""
-	if e.Arrow == domain.ArrowDotted {
-		dash = ` stroke-dasharray="4,4"`
-	}
-	width := "1.5"
-	if e.Arrow == domain.ArrowThick {
-		width = "3"
-	}
-	stroke := pal.Edge
-	// A linkStyle directive overrides the colour, width and dash pattern.
-	if st := e.Style; st != nil {
-		if st.Stroke != "" {
-			stroke = st.Stroke
-		}
-		if st.StrokeWidth != "" {
-			width = st.StrokeWidth
-		}
-		if st.StrokeDash != "" {
-			dash = fmt.Sprintf(` stroke-dasharray="%s"`, esc(st.StrokeDash))
-		}
-	}
+	stroke, width, dash := edgeStroke(e, pal)
 	// The markers take the colour of the line (see writeMarkers).
 	marker, suffix := "", markers[stroke]
 	if e.Tail != domain.HeadNone {
@@ -203,7 +171,7 @@ func writeEdge(b *strings.Builder, e *domain.Edge, pal theme.Palette, markers ma
 		marker += fmt.Sprintf(` marker-end="url(#%s%s)"`, e.Head, suffix)
 	}
 	fmt.Fprintf(b, `    <path d="%s" fill="none" stroke="%s" stroke-width="%s"%s%s/>`,
-		strings.TrimSpace(d.String()), esc(stroke), width, dash, marker)
+		edgePath(e.Points, style), esc(stroke), width, dash, marker)
 	b.WriteByte('\n')
 
 	writeEdgeLabel(b, e, pal, face, fontSize)
@@ -212,6 +180,62 @@ func writeEdge(b *strings.Builder, e *domain.Edge, pal theme.Palette, markers ma
 // writeEdgeLabel draws e's label, if it has one. Layout reserves room for
 // every label, so none paints over a node or another label. LabelPos is the
 // baseline of the last line, so a multi-line label grows upward.
+// pathStyle is how an edge runs between its points.
+type pathStyle int
+
+const (
+	straightPaths pathStyle = iota // straight segments
+	smoothPaths                    // one smooth curve through the points
+)
+
+func (o Options) pathStyle() pathStyle {
+	if o.Curved {
+		return smoothPaths
+	}
+	return straightPaths
+}
+
+// edgePath returns the path data through pts in the given style. A path
+// with no bend is always straight.
+func edgePath(pts []domain.Point, style pathStyle) string {
+	if style == smoothPaths && len(pts) > 2 {
+		return strings.TrimSpace(smoothPath(pts))
+	}
+	var d strings.Builder
+	for i, p := range pts {
+		cmd := "L"
+		if i == 0 {
+			cmd = "M"
+		}
+		fmt.Fprintf(&d, "%s%s,%s ", cmd, num(p.X), num(p.Y))
+	}
+	return strings.TrimSpace(d.String())
+}
+
+// edgeStroke returns the line colour, the width and the dash attribute of e.
+// A linkStyle directive overrides the arrow kind's defaults.
+func edgeStroke(e *domain.Edge, pal theme.Palette) (stroke, width, dash string) {
+	stroke, width = pal.Edge, "1.5"
+	switch e.Arrow {
+	case domain.ArrowDotted:
+		dash = ` stroke-dasharray="4,4"`
+	case domain.ArrowThick:
+		width = "3"
+	case domain.ArrowNormal, domain.ArrowOpen, domain.ArrowInvisible:
+		// A solid line at the default width.
+	}
+	st := e.Style
+	if st == nil {
+		return stroke, width, dash
+	}
+	stroke = cmp.Or(st.Stroke, stroke)
+	width = cmp.Or(st.StrokeWidth, width)
+	if st.StrokeDash != "" {
+		dash = fmt.Sprintf(` stroke-dasharray="%s"`, esc(st.StrokeDash))
+	}
+	return stroke, width, dash
+}
+
 func writeEdgeLabel(b *strings.Builder, e *domain.Edge, pal theme.Palette, face svgutil.Face, fontSize float64) {
 	if e.Label != "" {
 		midX, midY := e.LabelPos.X, e.LabelPos.Y

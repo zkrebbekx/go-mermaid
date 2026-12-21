@@ -144,6 +144,28 @@ func isStatusTag(f string) bool {
 	return false
 }
 
+// Bounds returns the earliest start and latest end across tasks.
+func (d *Diagram) Bounds() (lo, hi time.Time) {
+	first := true
+	for _, t := range d.Tasks {
+		if t.Start.IsZero() {
+			continue
+		}
+		if first {
+			lo, hi = t.Start, t.End()
+			first = false
+			continue
+		}
+		if t.Start.Before(lo) {
+			lo = t.Start
+		}
+		if t.End().After(hi) {
+			hi = t.End()
+		}
+	}
+	return lo, hi
+}
+
 // resolve computes each task's Start from its date or "after" dependency.
 // Dependencies resolve to a fixpoint so "after" may reference a task defined
 // later; bad dates and unknown/circular dependencies are reported rather than
@@ -225,28 +247,6 @@ func (d *Diagram) resolveAfterPass(byID map[string]*Task) (progress bool, pendin
 		}
 	}
 	return progress, pending, nil
-}
-
-// Bounds returns the earliest start and latest end across tasks.
-func (d *Diagram) Bounds() (lo, hi time.Time) {
-	first := true
-	for _, t := range d.Tasks {
-		if t.Start.IsZero() {
-			continue
-		}
-		if first {
-			lo, hi = t.Start, t.End()
-			first = false
-			continue
-		}
-		if t.Start.Before(lo) {
-			lo = t.Start
-		}
-		if t.End().After(hi) {
-			hi = t.End()
-		}
-	}
-	return lo, hi
 }
 
 func isDuration(f string) bool {

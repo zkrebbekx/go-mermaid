@@ -16,14 +16,14 @@ type classAssign struct {
 
 // Preprocess pulls flowchart styling directives (classDef, class, style, and
 // inline :::class) out of the source. It returns the source with those
-// directives removed (so the lexer never sees their CSS-like payloads) and a
-// map of node ID to resolved Style. Directive order does not matter.
-func Preprocess(src string) (string, map[string]*domain.Style, map[string]string, *LinkStyles) {
-	ds := &directives{
+// directives removed (so the lexer never sees their CSS-like payloads) and
+// the directives. Directive order does not matter.
+func Preprocess(src string) (string, *Directives) {
+	ds := &Directives{
+		Styles:     map[string]*domain.Style{},
+		Links:      map[string]string{},
+		LinkStyles: &LinkStyles{ByIndex: map[int]*domain.Style{}},
 		classDefs:  map[string]*domain.Style{},
-		styles:     map[string]*domain.Style{},
-		links:      map[string]string{},
-		linkStyles: &LinkStyles{ByIndex: map[int]*domain.Style{}},
 	}
 	var kept []string
 	for line := range strings.SplitSeq(src, "\n") {
@@ -32,20 +32,21 @@ func Preprocess(src string) (string, map[string]*domain.Style, map[string]string
 		}
 	}
 	ds.applyClasses()
-	return strings.Join(kept, "\n"), ds.styles, ds.links, ds.linkStyles
+	return strings.Join(kept, "\n"), ds
 }
 
-// directives collects the styling statements of one flowchart.
-type directives struct {
-	classDefs  map[string]*domain.Style
-	styles     map[string]*domain.Style
-	links      map[string]string
-	linkStyles *LinkStyles
-	pending    []classAssign // class assignments, applied once every classDef is known
+// Directives holds the styling statements of one flowchart.
+type Directives struct {
+	Styles     map[string]*domain.Style // resolved style per node ID
+	Links      map[string]string        // click target URL per node ID
+	LinkStyles *LinkStyles
+
+	classDefs map[string]*domain.Style
+	pending   []classAssign // class assignments, applied once every classDef is known
 }
 
 // take records t if it is a styling directive and reports whether it was.
-func (ds *directives) take(t string) bool {
+func (ds *Directives) take(t string) bool {
 	switch {
 	case strings.HasPrefix(t, "classDef "):
 		if name, st := parseClassDef(t); name != "" {
@@ -57,13 +58,13 @@ func (ds *directives) take(t string) bool {
 		}
 	case strings.HasPrefix(t, "style "):
 		if id, st := parseStyleStmt(t); id != "" {
-			mergeStyle(ds.styles, id, st)
+			mergeStyle(ds.Styles, id, st)
 		}
 	case strings.HasPrefix(t, "linkStyle "):
-		parseLinkStyle(t, ds.linkStyles)
+		parseLinkStyle(t, ds.LinkStyles)
 	case strings.HasPrefix(t, "click "):
 		if id, url := parseClick(t); id != "" && url != "" {
-			ds.links[id] = url
+			ds.Links[id] = url
 		}
 	default:
 		return false
@@ -73,14 +74,14 @@ func (ds *directives) take(t string) bool {
 
 // applyClasses merges each assigned class into the styles of its nodes. A
 // class with no classDef is ignored.
-func (ds *directives) applyClasses() {
+func (ds *Directives) applyClasses() {
 	for _, a := range ds.pending {
 		st, ok := ds.classDefs[a.name]
 		if !ok {
 			continue
 		}
 		for _, id := range a.ids {
-			mergeStyle(ds.styles, strings.TrimSpace(id), st)
+			mergeStyle(ds.Styles, strings.TrimSpace(id), st)
 		}
 	}
 }

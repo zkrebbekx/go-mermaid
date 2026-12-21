@@ -95,7 +95,7 @@ func TestLabelsNeverCollideInGoldenCorpus(t *testing.T) {
 		for _, p := range slices.Sorted(maps.Keys(flows)) {
 			src := flows[p]
 			// Strip class and style directives the way the root renderer does.
-			clean, _, _, _ := parser.Preprocess(src)
+			clean, _ := parser.Preprocess(src)
 			g := graphFrom(clean)
 
 			Convey("When laying out "+filepath.Base(p), func() {
