@@ -146,6 +146,7 @@ func TestLinkHeads(t *testing.T) {
 			{"A <-.-> B", domain.ArrowDotted, domain.HeadArrow, domain.HeadArrow},
 			{"A === B", domain.ArrowThick, domain.HeadNone, domain.HeadNone},
 			{"A o==o B", domain.ArrowThick, domain.HeadCircle, domain.HeadCircle},
+			{"A ~~~ B", domain.ArrowInvisible, domain.HeadNone, domain.HeadNone},
 			{"A x-- text --o B", domain.ArrowOpen, domain.HeadCross, domain.HeadCircle},
 			{"A <-- text --> B", domain.ArrowNormal, domain.HeadArrow, domain.HeadArrow},
 			{"A -->|text| B", domain.ArrowNormal, domain.HeadNone, domain.HeadArrow},

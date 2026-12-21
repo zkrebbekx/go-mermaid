@@ -128,6 +128,12 @@ func writeEdge(b *strings.Builder, e *domain.Edge, pal theme.Palette, curved boo
 	if len(e.Points) < 2 {
 		return
 	}
+	if e.Arrow == domain.ArrowInvisible {
+		// An invisible link (~~~) only shapes the layout. Its label, if
+		// any, is still drawn, as in Mermaid.js.
+		writeEdgeLabel(b, e, pal, face, fontSize)
+		return
+	}
 	var d strings.Builder
 	if curved && len(e.Points) > 2 {
 		d.WriteString(smoothPath(e.Points))
@@ -172,10 +178,14 @@ func writeEdge(b *strings.Builder, e *domain.Edge, pal theme.Palette, curved boo
 		strings.TrimSpace(d.String()), esc(stroke), width, dash, marker)
 	b.WriteByte('\n')
 
+	writeEdgeLabel(b, e, pal, face, fontSize)
+}
+
+// writeEdgeLabel draws e's label, if it has one. Layout reserves room for
+// every label, so none paints over a node or another label. LabelPos is the
+// baseline of the last line, so a multi-line label grows upward.
+func writeEdgeLabel(b *strings.Builder, e *domain.Edge, pal theme.Palette, face svgutil.Face, fontSize float64) {
 	if e.Label != "" {
-		// Layout reserves room for every label, so none paints over a node
-		// or another label. LabelPos is the baseline of the last line, so a
-		// multi-line label grows upward.
 		midX, midY := e.LabelPos.X, e.LabelPos.Y
 		lines := svgutil.SplitLines(e.Label)
 		svgutil.LabelBackground(b, e.Label, midX, midY, face, fontSize, pal.Background)
