@@ -128,11 +128,18 @@ func TestStrokesScale(t *testing.T) {
 	})
 }
 
-// alpha returns the opacity of the pixel at p. The page itself is clear,
-// because oksvg skips the percentage-sized background rect.
+// alpha returns the opacity of the pixel at p. A hand-written SVG without a
+// page rect has a clear page.
 func alpha(img image.Image, p image.Point) uint32 {
 	_, _, _, a := img.At(p.X, p.Y).RGBA()
 	return a >> 8
+}
+
+// ink returns how far the pixel at p is from the white page of a rendered
+// diagram: the largest difference in one channel, from 0 to 0xff.
+func ink(img image.Image, p image.Point) uint32 {
+	r, g, b, _ := img.At(p.X, p.Y).RGBA()
+	return 0xff - min(r, g, b)>>8
 }
 
 func TestRoundedCorners(t *testing.T) {
@@ -176,12 +183,12 @@ func TestRoundedCorners(t *testing.T) {
 			So(err, ShouldBeNil)
 
 			Convey("Then the stadium and round corners are rounded", func() {
-				So(alpha(img, corners[0]), ShouldBeLessThan, 0x80)
-				So(alpha(img, corners[1]), ShouldBeLessThan, 0x80)
+				So(ink(img, corners[0]), ShouldBeLessThan, 0x20)
+				So(ink(img, corners[1]), ShouldBeLessThan, 0x20)
 			})
 
 			Convey("Then the rect corner is square", func() {
-				So(alpha(img, corners[2]), ShouldEqual, 0xff)
+				So(ink(img, corners[2]), ShouldBeGreaterThan, 0x20)
 			})
 		})
 	})
