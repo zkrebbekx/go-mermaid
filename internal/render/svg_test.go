@@ -259,3 +259,26 @@ func TestSubgraphTitleFitsBox(t *testing.T) {
 		})
 	})
 }
+
+func TestInvisibleLink(t *testing.T) {
+	Convey("Given a flowchart with an invisible link and a normal link", t, func() {
+		res := laidOut("flowchart LR\nA ~~~ B\nC --> D\nE ~~~|kept| F")
+
+		Convey("When it is rendered", func() {
+			out, err := SVG(res, opts)
+			So(err, ShouldBeNil)
+			svg := string(out)
+
+			Convey("Then only the normal link is drawn", func() {
+				// One path for the arrow marker in <defs>, one for C --> D.
+				So(strings.Count(svg, "<path d="), ShouldEqual, 2)
+			})
+
+			Convey("Then the invisible link still places its nodes and label", func() {
+				So(svg, ShouldContainSubstring, ">A<")
+				So(svg, ShouldContainSubstring, ">B<")
+				So(svg, ShouldContainSubstring, ">kept<")
+			})
+		})
+	})
+}

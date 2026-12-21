@@ -330,6 +330,8 @@ func markerOf(c, arrow byte) domain.Head {
 
 func arrowKind(s string) domain.Arrow {
 	switch {
+	case strings.Contains(s, "~"):
+		return domain.ArrowInvisible
 	case strings.Contains(s, "."):
 		return domain.ArrowDotted
 	case strings.Contains(s, "="):

@@ -13,6 +13,9 @@ const (
 	ArrowDotted Arrow = "dotted"
 	// ArrowThick is a thick line (==>, ===).
 	ArrowThick Arrow = "thick"
+	// ArrowInvisible is a link that layout uses but the renderer does not
+	// draw (~~~). It keeps nodes next to each other.
+	ArrowInvisible Arrow = "invisible"
 )
 
 // Head is the marker drawn at one end of an edge.
