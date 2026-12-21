@@ -3,6 +3,7 @@
 package render
 
 import (
+	"cmp"
 	"fmt"
 	"math"
 	"strings"
@@ -282,37 +283,76 @@ func writeSubgraph(b *strings.Builder, sg *domain.Subgraph, g *domain.Graph, pal
 	}
 }
 
+// paint is the resolved look of one node: the theme colors with the node's
+// own style applied.
+type paint struct {
+	fill, stroke, text string
+	extra              string // stroke-width and stroke-dasharray attributes
+}
+
+func nodePaint(n *domain.Node, pal theme.Palette) paint {
+	p := paint{fill: pal.NodeFill, stroke: pal.NodeStroke, text: pal.Text}
+	st := n.Style
+	if st == nil {
+		return p
+	}
+	p.fill = cmp.Or(st.Fill, p.fill)
+	p.stroke = cmp.Or(st.Stroke, p.stroke)
+	p.text = cmp.Or(st.Color, p.text)
+	if st.StrokeWidth != "" {
+		p.extra += fmt.Sprintf(` stroke-width="%s"`, esc(st.StrokeWidth))
+	}
+	if st.StrokeDash != "" {
+		p.extra += fmt.Sprintf(` stroke-dasharray="%s"`, esc(st.StrokeDash))
+	}
+	return p
+}
+
 func writeNode(b *strings.Builder, n *domain.Node, pal theme.Palette, opts Options) {
 	if n.Link != "" {
 		fmt.Fprintf(b, `    <a href="%s" target="_blank">`, esc(n.Link))
 		b.WriteByte('\n')
 	}
-	x, y, w, h := n.Pos.X, n.Pos.Y, n.Size.W, n.Size.H
-	fill, stroke, textColor := pal.NodeFill, pal.NodeStroke, pal.Text
-	extra := ""
-	if n.Style != nil {
-		if n.Style.Fill != "" {
-			fill = n.Style.Fill
-		}
-		if n.Style.Stroke != "" {
-			stroke = n.Style.Stroke
-		}
-		if n.Style.Color != "" {
-			textColor = n.Style.Color
-		}
-		if n.Style.StrokeWidth != "" {
-			extra += fmt.Sprintf(` stroke-width="%s"`, esc(n.Style.StrokeWidth))
-		}
-		if n.Style.StrokeDash != "" {
-			extra += fmt.Sprintf(` stroke-dasharray="%s"`, esc(n.Style.StrokeDash))
-		}
-	}
+	p := nodePaint(n, pal)
 	// stroke-width and stroke-dasharray are inherited, so one wrapping group
 	// applies them to whichever shape is drawn below.
-	if extra != "" {
-		fmt.Fprintf(b, `    <g%s>`, extra)
+	if p.extra != "" {
+		fmt.Fprintf(b, `    <g%s>`, p.extra)
 		b.WriteByte('\n')
 	}
+	writeShape(b, n, p)
+	b.WriteByte('\n')
+
+	label := n.Label
+	if label == "" {
+		label = n.ID
+	}
+	if p.extra != "" {
+		b.WriteString("    </g>\n")
+	}
+	b.WriteString("    ")
+	x, y, w, h := n.Pos.X, n.Pos.Y, n.Size.W, n.Size.H
+	svgutil.MultilineText(b, svgutil.SplitLines(label), x+w/2, y+h/2+opts.FontSize*0.35, opts.FontSize+2, p.text, "")
+	b.WriteByte('\n')
+	if n.Link != "" {
+		b.WriteString("    </a>\n")
+	}
+}
+
+// writePolygon draws a closed polygon through the points given as x, y pairs.
+func writePolygon(b *strings.Builder, p paint, xy ...float64) {
+	pts := make([]string, 0, len(xy)/2)
+	for i := 0; i+1 < len(xy); i += 2 {
+		pts = append(pts, num(xy[i])+","+num(xy[i+1]))
+	}
+	fmt.Fprintf(b, `    <polygon points="%s" fill="%s" stroke="%s"/>`, strings.Join(pts, " "), p.fill, p.stroke)
+}
+
+// writeShape draws the outline of n in its shape, without the label.
+func writeShape(b *strings.Builder, n *domain.Node, p paint) {
+	x, y, w, h := n.Pos.X, n.Pos.Y, n.Size.W, n.Size.H
+	fill, stroke := p.fill, p.stroke
+	k := h / 2 // the slant of the sloped shapes
 	switch n.Shape {
 	case domain.ShapeRound, domain.ShapeStadium:
 		rx := h / 2
@@ -326,35 +366,17 @@ func writeNode(b *strings.Builder, n *domain.Node, pal theme.Palette, opts Optio
 			num(x+w/2), num(y+h/2), num(w/2), fill, stroke)
 	case domain.ShapeDiamond:
 		cx, cy := x+w/2, y+h/2
-		pts := fmt.Sprintf("%s,%s %s,%s %s,%s %s,%s",
-			num(cx), num(y), num(x+w), num(cy), num(cx), num(y+h), num(x), num(cy))
-		fmt.Fprintf(b, `    <polygon points="%s" fill="%s" stroke="%s"/>`, pts, fill, stroke)
+		writePolygon(b, p, cx, y, x+w, cy, cx, y+h, x, cy)
 	case domain.ShapeHexagon:
-		k := h / 2
-		pts := fmt.Sprintf("%s,%s %s,%s %s,%s %s,%s %s,%s %s,%s",
-			num(x), num(y+h/2), num(x+k), num(y), num(x+w-k), num(y),
-			num(x+w), num(y+h/2), num(x+w-k), num(y+h), num(x+k), num(y+h))
-		fmt.Fprintf(b, `    <polygon points="%s" fill="%s" stroke="%s"/>`, pts, fill, stroke)
+		writePolygon(b, p, x, y+h/2, x+k, y, x+w-k, y, x+w, y+h/2, x+w-k, y+h, x+k, y+h)
 	case domain.ShapeParallelogram:
-		k := h / 2
-		pts := fmt.Sprintf("%s,%s %s,%s %s,%s %s,%s",
-			num(x+k), num(y), num(x+w), num(y), num(x+w-k), num(y+h), num(x), num(y+h))
-		fmt.Fprintf(b, `    <polygon points="%s" fill="%s" stroke="%s"/>`, pts, fill, stroke)
+		writePolygon(b, p, x+k, y, x+w, y, x+w-k, y+h, x, y+h)
 	case domain.ShapeParallelogramAlt:
-		k := h / 2
-		pts := fmt.Sprintf("%s,%s %s,%s %s,%s %s,%s",
-			num(x), num(y), num(x+w-k), num(y), num(x+w), num(y+h), num(x+k), num(y+h))
-		fmt.Fprintf(b, `    <polygon points="%s" fill="%s" stroke="%s"/>`, pts, fill, stroke)
+		writePolygon(b, p, x, y, x+w-k, y, x+w, y+h, x+k, y+h)
 	case domain.ShapeTrapezoid:
-		k := h / 2
-		pts := fmt.Sprintf("%s,%s %s,%s %s,%s %s,%s",
-			num(x+k), num(y), num(x+w-k), num(y), num(x+w), num(y+h), num(x), num(y+h))
-		fmt.Fprintf(b, `    <polygon points="%s" fill="%s" stroke="%s"/>`, pts, fill, stroke)
+		writePolygon(b, p, x+k, y, x+w-k, y, x+w, y+h, x, y+h)
 	case domain.ShapeTrapezoidAlt:
-		k := h / 2
-		pts := fmt.Sprintf("%s,%s %s,%s %s,%s %s,%s",
-			num(x), num(y), num(x+w), num(y), num(x+w-k), num(y+h), num(x+k), num(y+h))
-		fmt.Fprintf(b, `    <polygon points="%s" fill="%s" stroke="%s"/>`, pts, fill, stroke)
+		writePolygon(b, p, x, y, x+w, y, x+w-k, y+h, x+k, y+h)
 	case domain.ShapeCylinder:
 		ry := h * 0.12
 		// Body: down the left, curve under the bottom, up the right, dome over
@@ -378,20 +400,5 @@ func writeNode(b *strings.Builder, n *domain.Node, pal theme.Palette, opts Optio
 	default:
 		fmt.Fprintf(b, `    <rect x="%s" y="%s" width="%s" height="%s" fill="%s" stroke="%s"/>`,
 			num(x), num(y), num(w), num(h), fill, stroke)
-	}
-	b.WriteByte('\n')
-
-	label := n.Label
-	if label == "" {
-		label = n.ID
-	}
-	if extra != "" {
-		b.WriteString("    </g>\n")
-	}
-	b.WriteString("    ")
-	svgutil.MultilineText(b, svgutil.SplitLines(label), x+w/2, y+h/2+opts.FontSize*0.35, opts.FontSize+2, textColor, "")
-	b.WriteByte('\n')
-	if n.Link != "" {
-		b.WriteString("    </a>\n")
 	}
 }

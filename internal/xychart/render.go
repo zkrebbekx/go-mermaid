@@ -36,107 +36,124 @@ func Render(src string, o RenderOptions) ([]byte, error) {
 	return svg(d, o), nil
 }
 
-func svg(d *Diagram, o RenderOptions) []byte {
-	pal := o.Palette
-	pad := o.Padding
-	titleH := svgutil.TitleHeight(o.Title, o.FontSize)
+// plot is the geometry of the chart area and the options it draws with.
+type plot struct {
+	o                        RenderOptions
+	left, top, bottom, right float64
+	lo, hi, span             float64 // the y range; span is 1 when lo equals hi
+	band                     float64 // the width of one x category
+}
 
+func newPlot(d *Diagram, o RenderOptions) plot {
 	// The y-axis title is drawn rotated in the left margin, so widen it.
 	yTitleW := 0.0
 	if d.YLabel != "" {
 		yTitleW = o.FontSize + 6
 	}
-	left := pad + axisPad + yTitleW
-	top := pad + titleH
-	bottom := top + plotH
-	right := left + plotW
-	w := right + pad
-	h := bottom + axisPad + pad
+	pl := plot{o: o}
+	pl.left = o.Padding + axisPad + yTitleW
+	pl.top = o.Padding + svgutil.TitleHeight(o.Title, o.FontSize)
+	pl.bottom = pl.top + plotH
+	pl.right = pl.left + plotW
 
 	lo, hi := d.Bounds()
-	span := hi - lo
-	if span == 0 {
-		span = 1
+	pl.lo, pl.hi, pl.span = lo, hi, hi-lo
+	if pl.span == 0 {
+		pl.span = 1
 	}
-	yPix := func(v float64) float64 { return bottom - (v-lo)/span*plotH }
+	pl.band = plotW / float64(categoryCount(d))
+	return pl
+}
 
+// categoryCount returns the number of x bands: the categories, or else the
+// longest series, and at least one.
+func categoryCount(d *Diagram) int {
 	n := len(d.XCats)
 	if n == 0 {
 		for _, s := range d.Series {
-			if len(s.Values) > n {
-				n = len(s.Values)
-			}
+			n = max(n, len(s.Values))
 		}
 	}
-	if n == 0 {
-		n = 1
-	}
-	band := plotW / float64(n)
+	return max(n, 1)
+}
+
+// y returns the pixel row of value v.
+func (pl plot) y(v float64) float64 { return pl.bottom - (v-pl.lo)/pl.span*plotH }
+
+func svg(d *Diagram, o RenderOptions) []byte {
+	pl := newPlot(d, o)
+	w := pl.right + o.Padding
+	h := pl.bottom + axisPad + o.Padding
 
 	var b strings.Builder
-	svgutil.Open(&b, w, h, o.FontFace, o.FontSize, pal.Background)
-	svgutil.Title(&b, o.Title, w/2, pad+o.FontSize, pal.Text)
+	svgutil.Open(&b, w, h, o.FontFace, o.FontSize, o.Palette.Background)
+	svgutil.Title(&b, o.Title, w/2, o.Padding+o.FontSize, o.Palette.Text)
+	pl.writeAxes(&b, d)
+	pl.writeBars(&b, d)
+	pl.writeLines(&b, d)
+	b.WriteString("</svg>\n")
+	return []byte(b.String())
+}
 
-	// The y-axis title, read by the parser and previously never drawn.
+// writeAxes draws the y-axis title, both axes, the y range and the x
+// category labels.
+func (pl plot) writeAxes(b *strings.Builder, d *Diagram) {
+	o, pal := pl.o, pl.o.Palette
 	if d.YLabel != "" {
-		cx, cy := pad+o.FontSize, (top+bottom)/2
-		fmt.Fprintf(&b, `  <text x="%s" y="%s" fill="%s" text-anchor="middle" transform="rotate(-90 %s %s)">%s</text>`,
+		cx, cy := o.Padding+o.FontSize, (pl.top+pl.bottom)/2
+		fmt.Fprintf(b, `  <text x="%s" y="%s" fill="%s" text-anchor="middle" transform="rotate(-90 %s %s)">%s</text>`,
 			svgutil.Num(cx), svgutil.Num(cy), pal.Text,
 			svgutil.Num(cx), svgutil.Num(cy), svgutil.Esc(d.YLabel))
 		b.WriteByte('\n')
 	}
-
-	// Axes.
-	fmt.Fprintf(&b, `  <line x1="%s" y1="%s" x2="%s" y2="%s" stroke="%s"/><line x1="%s" y1="%s" x2="%s" y2="%s" stroke="%s"/>`,
-		svgutil.Num(left), svgutil.Num(top), svgutil.Num(left), svgutil.Num(bottom), pal.NodeStroke,
-		svgutil.Num(left), svgutil.Num(bottom), svgutil.Num(right), svgutil.Num(bottom), pal.NodeStroke)
+	fmt.Fprintf(b, `  <line x1="%s" y1="%s" x2="%s" y2="%s" stroke="%s"/><line x1="%s" y1="%s" x2="%s" y2="%s" stroke="%s"/>`,
+		svgutil.Num(pl.left), svgutil.Num(pl.top), svgutil.Num(pl.left), svgutil.Num(pl.bottom), pal.NodeStroke,
+		svgutil.Num(pl.left), svgutil.Num(pl.bottom), svgutil.Num(pl.right), svgutil.Num(pl.bottom), pal.NodeStroke)
 	b.WriteByte('\n')
-	// y min/max labels.
-	fmt.Fprintf(&b, `  <text x="%s" y="%s" fill="%s" text-anchor="end">%s</text>`,
-		svgutil.Num(left-6), svgutil.Num(bottom), pal.Text, svgutil.Esc(trimNum(lo)))
+	fmt.Fprintf(b, `  <text x="%s" y="%s" fill="%s" text-anchor="end">%s</text>`,
+		svgutil.Num(pl.left-6), svgutil.Num(pl.bottom), pal.Text, svgutil.Esc(trimNum(pl.lo)))
 	b.WriteByte('\n')
-	fmt.Fprintf(&b, `  <text x="%s" y="%s" fill="%s" text-anchor="end">%s</text>`,
-		svgutil.Num(left-6), svgutil.Num(top+o.FontSize), pal.Text, svgutil.Esc(trimNum(hi)))
+	fmt.Fprintf(b, `  <text x="%s" y="%s" fill="%s" text-anchor="end">%s</text>`,
+		svgutil.Num(pl.left-6), svgutil.Num(pl.top+o.FontSize), pal.Text, svgutil.Esc(trimNum(pl.hi)))
 	b.WriteByte('\n')
-
-	// x category labels.
 	for i, c := range d.XCats {
-		fmt.Fprintf(&b, `  <text x="%s" y="%s" fill="%s" text-anchor="middle">%s</text>`,
-			svgutil.Num(left+band*(float64(i)+0.5)), svgutil.Num(bottom+o.FontSize+4), pal.Text, svgutil.Esc(c))
+		fmt.Fprintf(b, `  <text x="%s" y="%s" fill="%s" text-anchor="middle">%s</text>`,
+			svgutil.Num(pl.left+pl.band*(float64(i)+0.5)), svgutil.Num(pl.bottom+o.FontSize+4), pal.Text, svgutil.Esc(c))
 		b.WriteByte('\n')
 	}
+}
 
-	// Bars: group bar-series within each band.
+// writeBars draws the bar series side by side within each band.
+func (pl plot) writeBars(b *strings.Builder, d *Diagram) {
 	barSeries := filter(d.Series, "bar")
 	for bi, s := range barSeries {
 		color := seriesColor(seriesIdx(d, s))
-		bw := band * 0.7 / float64(len(barSeries))
+		bw := pl.band * 0.7 / float64(len(barSeries))
 		for i, v := range s.Values {
-			x := left + band*float64(i) + band*0.15 + float64(bi)*bw
-			y := yPix(v)
-			fmt.Fprintf(&b, `  <rect x="%s" y="%s" width="%s" height="%s" fill="%s"/>`,
-				svgutil.Num(x), svgutil.Num(y), svgutil.Num(bw), svgutil.Num(bottom-y), color)
+			x := pl.left + pl.band*float64(i) + pl.band*0.15 + float64(bi)*bw
+			y := pl.y(v)
+			fmt.Fprintf(b, `  <rect x="%s" y="%s" width="%s" height="%s" fill="%s"/>`,
+				svgutil.Num(x), svgutil.Num(y), svgutil.Num(bw), svgutil.Num(pl.bottom-y), color)
 			b.WriteByte('\n')
 		}
 	}
+}
 
-	// Lines.
+// writeLines draws each line series through the band centres.
+func (pl plot) writeLines(b *strings.Builder, d *Diagram) {
 	for _, s := range filter(d.Series, "line") {
-		color := seriesColor(seriesIdx(d, s))
 		var p strings.Builder
 		for i, v := range s.Values {
 			cmd := "L"
 			if i == 0 {
 				cmd = "M"
 			}
-			fmt.Fprintf(&p, "%s%s,%s ", cmd, svgutil.Num(left+band*(float64(i)+0.5)), svgutil.Num(yPix(v)))
+			fmt.Fprintf(&p, "%s%s,%s ", cmd, svgutil.Num(pl.left+pl.band*(float64(i)+0.5)), svgutil.Num(pl.y(v)))
 		}
-		fmt.Fprintf(&b, `  <path d="%s" fill="none" stroke="%s" stroke-width="2"/>`, strings.TrimSpace(p.String()), color)
+		fmt.Fprintf(b, `  <path d="%s" fill="none" stroke="%s" stroke-width="2"/>`,
+			strings.TrimSpace(p.String()), seriesColor(seriesIdx(d, s)))
 		b.WriteByte('\n')
 	}
-
-	b.WriteString("</svg>\n")
-	return []byte(b.String())
 }
 
 func filter(series []*Series, kind string) []*Series {

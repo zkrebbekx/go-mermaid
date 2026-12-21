@@ -1,0 +1,40 @@
+<svg role="img" xmlns="http://www.w3.org/2000/svg" width="152.91" height="1013.77" viewBox="0 0 152.91 1013.77" font-family="sans-serif" font-size="14">
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" orient="auto-start-reverse" markerUnits="userSpaceOnUse" markerWidth="10.5" markerHeight="10.5"><path d="M0,0 L10,5 L0,10 z" fill="#333333"/></marker></defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g transform="translate(16,16)">
+    <path d="M60.45,42 L60.45,92" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arrow)"/>
+    <path d="M60.45,134 L60.45,184" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arrow)"/>
+    <path d="M60.45,226 L60.45,276" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arrow)"/>
+    <path d="M60.45,318 L60.45,368" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arrow)"/>
+    <path d="M60.45,410 L60.45,460" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arrow)"/>
+    <path d="M60.45,502 L60.45,552" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arrow)"/>
+    <path d="M60.45,594 L60.45,644" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arrow)"/>
+    <path d="M60.45,686 L60.45,736" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arrow)"/>
+    <path d="M60.45,797.77 L60.45,847.77" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arrow)"/>
+    <path d="M60.45,889.77 L60.45,939.77" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arrow)"/>
+    <g stroke-width="3" stroke-dasharray="5 5">
+    <polygon points="26.45,0 115.46,0 94.46,42 5.45,42" fill="#f00" stroke="#0f0"/>
+    </g>
+    <text fill="#00f" text-anchor="middle"><tspan x="60.45" y="25.9">para</tspan></text>
+    <polygon points="12.06,92 87.84,92 108.84,134 33.06,134" fill="#ECECFF" stroke="#9370DB"/>
+    <text fill="#333333" text-anchor="middle"><tspan x="60.45" y="117.9">alt</tspan></text>
+    <polygon points="28.39,184 92.51,184 113.51,226 7.39,226" fill="#ECECFF" stroke="#9370DB"/>
+    <text fill="#333333" text-anchor="middle"><tspan x="60.45" y="209.9">trap</tspan></text>
+    <polygon points="0,276 120.91,276 99.91,318 21,318" fill="#ECECFF" stroke="#9370DB"/>
+    <text fill="#333333" text-anchor="middle"><tspan x="60.45" y="301.9">trapalt</tspan></text>
+    <polygon points="8.17,389 29.17,368 91.74,368 112.74,389 91.74,410 29.17,410" fill="#ECECFF" stroke="#9370DB"/>
+    <text fill="#333333" text-anchor="middle"><tspan x="60.45" y="393.9">hex</tspan></text>
+    <polygon points="60.45,460 89.79,481 60.45,502 31.12,481" fill="#ECECFF" stroke="#9370DB"/>
+    <text fill="#333333" text-anchor="middle"><tspan x="60.45" y="485.9">dia</tspan></text>
+    <path d="M31.9,557.04 L31.9,588.96 A28.55,5.04 0 0 0 89.01,588.96 L89.01,557.04 A28.55,5.04 0 0 0 31.9,557.04 Z" fill="#ECECFF" stroke="#9370DB"/><path d="M31.9,557.04 A28.55,5.04 0 0 0 89.01,557.04" fill="none" stroke="#9370DB"/>
+    <text fill="#333333" text-anchor="middle"><tspan x="60.45" y="577.9">cyl</tspan></text>
+    <rect x="29.17" y="644" width="62.57" height="42" fill="#ECECFF" stroke="#9370DB"/><line x1="35.17" y1="644" x2="35.17" y2="686" stroke="#9370DB"/><line x1="85.74" y1="644" x2="85.74" y2="686" stroke="#9370DB"/>
+    <text fill="#333333" text-anchor="middle"><tspan x="60.45" y="669.9">sub</tspan></text>
+    <circle cx="60.45" cy="766.88" r="30.88" fill="#ECECFF" stroke="#9370DB"/>
+    <text fill="#333333" text-anchor="middle"><tspan x="60.45" y="771.78">circ</tspan></text>
+    <rect x="22.55" y="847.77" width="75.8" height="42" rx="6" fill="#ECECFF" stroke="#9370DB"/>
+    <text fill="#333333" text-anchor="middle"><tspan x="60.45" y="873.67">round</tspan></text>
+    <rect x="27.22" y="939.77" width="66.46" height="42" rx="21" fill="#ECECFF" stroke="#9370DB"/>
+    <text fill="#333333" text-anchor="middle"><tspan x="60.45" y="965.67">stad</tspan></text>
+  </g>
+</svg>
