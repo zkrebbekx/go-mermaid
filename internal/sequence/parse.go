@@ -88,7 +88,9 @@ func Parse(src string) (*Diagram, error) {
 			p.deactivate(strings.TrimSpace(line[len("deactivate"):]), p.d.rows)
 		case frameKeywords[kw]:
 			operand := strings.TrimSpace(line[len(kw):])
-			f := &Frame{Type: kw, StartRow: p.d.rows}
+			// The frame's label tab gets a row of its own, so it does not
+			// overlap the first message inside the frame.
+			f := &Frame{Type: kw, StartRow: p.nextRow()}
 			// `rect rgb(0,0,255)` gives a background colour, not a label.
 			// Without this the colour was drawn as the frame's text.
 			if kw == "rect" && isColor(operand) {
@@ -100,7 +102,9 @@ func Parse(src string) (*Diagram, error) {
 			p.open = append(p.open, openBlock{frame: f})
 		case kw == "else" || kw == "and":
 			if top := p.topFrame(); top != nil {
-				top.Sections = append(top.Sections, &Section{Row: p.d.rows, Label: strings.TrimSpace(line[len(kw):])})
+				// Like the frame's tab, the divider and its label get a row
+				// of their own.
+				top.Sections = append(top.Sections, &Section{Row: p.nextRow(), Label: strings.TrimSpace(line[len(kw):])})
 			}
 		case kw == "end":
 			if n := len(p.open); n > 0 {

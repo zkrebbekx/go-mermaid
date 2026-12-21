@@ -182,7 +182,7 @@ func writeFrame(b *strings.Builder, f *Frame, lay *Layout, pal theme.Palette, o 
 	}
 
 	for _, s := range f.Sections {
-		sy := rowY(lay, s.Row) - msgGap/2
+		sy := rowY(lay, s.Row) - 16
 		fmt.Fprintf(b, `    <line x1="%s" y1="%s" x2="%s" y2="%s" stroke="%s" stroke-dasharray="2,2"/>`,
 			svgutil.Num(x), svgutil.Num(sy), svgutil.Num(x+w), svgutil.Num(sy), pal.NodeStroke)
 		b.WriteByte('\n')
