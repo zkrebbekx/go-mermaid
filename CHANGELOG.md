@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/zkrebbekx/go-mermaid/compare/v0.2.1...v0.2.2) (2026-12-21)
+
+
+### Bug Fixes
+
+* **flowchart:** decode entity codes in subgraph titles ([#82](https://github.com/zkrebbekx/go-mermaid/issues/82)) ([d2169e6](https://github.com/zkrebbekx/go-mermaid/commit/d2169e6c6104f997c8fa2ff43b7121fa7402bc95)), refs [#57](https://github.com/zkrebbekx/go-mermaid/issues/57)
+
 ## [0.2.1](https://github.com/zkrebbekx/go-mermaid/compare/v0.2.0...v0.2.1) (2026-12-21)
 
 
