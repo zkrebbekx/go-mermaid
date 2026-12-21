@@ -1,5 +1,6 @@
 # SHA-256 of the SVG each README image was rendered from.
 # Regenerate with: go run ./internal/gallery/cmd
+@raster 1
 class 8c7b31a436e3f7d5dcaf903a1ec9389a2c316a207bed1f0b62bddd1886bf3d4d
 er db04ecc94ede7778ebbffc75096e778962912dfd7d28594b178f3a0d4376c2fa
 gantt db94ac18a4015fe6efb17fa517e09df21676f6f97aaf4b9ae7866bb7da74de87
