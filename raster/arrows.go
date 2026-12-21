@@ -6,6 +6,7 @@ import (
 	"math"
 	"regexp"
 	"strconv"
+	"strings"
 )
 
 // oksvg does not render SVG markers, so arrowheads on marker-end edges are
@@ -101,6 +102,10 @@ func drawMarker(img *image.RGBA, id string, tx, ty, px, py, scale float64, col c
 	dx, dy = dx/d, dy/d
 	u := 1.05 * scale
 	cx, cy := tx-dx*4*u, ty-dy*4*u
+	// A marker in a linkStyle colour has a suffix, as in cross-1.
+	if i := strings.IndexByte(id, '-'); i > 0 {
+		id = id[:i]
+	}
 	switch id {
 	case "cross":
 		for _, s := range []float64{1, -1} {

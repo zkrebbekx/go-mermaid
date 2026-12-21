@@ -76,7 +76,7 @@ func SVG(res *layout.Result, opts Options) ([]byte, error) {
 		num(w), num(h), num(w), num(h), esc(opts.FontFace), num(opts.FontSize))
 	b.WriteByte('\n')
 
-	writeMarkers(&b, res.Graph, pal)
+	markers := writeMarkers(&b, res.Graph, pal)
 
 	fmt.Fprintf(&b, `  <rect width="100%%" height="100%%" fill="%s"/>`, pal.Background)
 	b.WriteByte('\n')
@@ -90,7 +90,7 @@ func SVG(res *layout.Result, opts Options) ([]byte, error) {
 		writeSubgraph(&b, sg, res.Graph, pal, opts)
 	}
 	for _, e := range res.Graph.Edges {
-		writeEdge(&b, e, pal, opts.Curved, face, opts.FontSize)
+		writeEdge(&b, e, pal, markers, opts.Curved, face, opts.FontSize)
 	}
 	for _, n := range res.Graph.Nodes {
 		writeNode(&b, n, pal, opts)
@@ -100,31 +100,57 @@ func SVG(res *layout.Result, opts Options) ([]byte, error) {
 	return []byte(b.String()), nil
 }
 
-// writeMarkers defines the edge end markers. The arrowhead is always
-// defined; the cross and circle only when an edge uses them. Each is drawn
-// with its outer edge on the node border, and reversed at a path's start.
+// writeMarkers defines the edge end markers and returns the marker id suffix
+// for each stroke colour that a linkStyle sets. The theme colour uses the
+// plain ids (arrow, cross, circle); every other colour gets its own copies,
+// such as arrow-1, so a marker matches the colour of its line, as in
+// Mermaid.js. The arrowhead is always defined; the others only when used.
 //
-// The cross and circle are sized in user space, so a thick line doesn't
-// double them; at the default stroke they match the arrowhead's 10.5 px.
-func writeMarkers(b *strings.Builder, g *domain.Graph, pal theme.Palette) {
-	used := map[domain.Head]bool{}
+// Each marker is drawn with its outer edge on the node border, and reversed
+// at a path's start. Markers are sized in user space, so a thick line does
+// not make them bigger; all three are 10.5 px.
+func writeMarkers(b *strings.Builder, g *domain.Graph, pal theme.Palette) map[string]string {
+	type set struct {
+		suffix, color string
+		used          map[domain.Head]bool
+	}
+	def := &set{color: pal.Edge, used: map[domain.Head]bool{domain.HeadArrow: true}}
+	sets := []*set{def}
+	byColor := map[string]*set{pal.Edge: def}
+	suffixes := map[string]string{}
 	for _, e := range g.Edges {
-		used[e.Head], used[e.Tail] = true, true
+		c := pal.Edge
+		if e.Style != nil && e.Style.Stroke != "" {
+			c = e.Style.Stroke
+		}
+		st, ok := byColor[c]
+		if !ok {
+			st = &set{suffix: fmt.Sprintf("-%d", len(sets)), color: c, used: map[domain.Head]bool{}}
+			sets = append(sets, st)
+			byColor[c] = st
+			suffixes[c] = st.suffix
+		}
+		st.used[e.Head], st.used[e.Tail] = true, true
 	}
 	b.WriteString(`  <defs>`)
-	const box = `viewBox="0 0 10 10" refX="9" refY="5" orient="auto-start-reverse"`
-	fmt.Fprintf(b, `<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="%s"/></marker>`, pal.Edge)
-	const fixed = box + ` markerUnits="userSpaceOnUse" markerWidth="10.5" markerHeight="10.5"`
-	if used[domain.HeadCross] {
-		fmt.Fprintf(b, `<marker id="cross" %s><path d="M1,1 L9,9 M1,9 L9,1" stroke="%s" stroke-width="2"/></marker>`, fixed, pal.Edge)
-	}
-	if used[domain.HeadCircle] {
-		fmt.Fprintf(b, `<marker id="circle" %s><circle cx="5" cy="5" r="4" fill="%s"/></marker>`, fixed, pal.Edge)
+	const box = `viewBox="0 0 10 10" refX="9" refY="5" orient="auto-start-reverse" markerUnits="userSpaceOnUse" markerWidth="10.5" markerHeight="10.5"`
+	for _, st := range sets {
+		c := esc(st.color)
+		if st.used[domain.HeadArrow] {
+			fmt.Fprintf(b, `<marker id="arrow%s" %s><path d="M0,0 L10,5 L0,10 z" fill="%s"/></marker>`, st.suffix, box, c)
+		}
+		if st.used[domain.HeadCross] {
+			fmt.Fprintf(b, `<marker id="cross%s" %s><path d="M1,1 L9,9 M1,9 L9,1" stroke="%s" stroke-width="2"/></marker>`, st.suffix, box, c)
+		}
+		if st.used[domain.HeadCircle] {
+			fmt.Fprintf(b, `<marker id="circle%s" %s><circle cx="5" cy="5" r="4" fill="%s"/></marker>`, st.suffix, box, c)
+		}
 	}
 	b.WriteString("</defs>\n")
+	return suffixes
 }
 
-func writeEdge(b *strings.Builder, e *domain.Edge, pal theme.Palette, curved bool, face svgutil.Face, fontSize float64) {
+func writeEdge(b *strings.Builder, e *domain.Edge, pal theme.Palette, markers map[string]string, curved bool, face svgutil.Face, fontSize float64) {
 	if len(e.Points) < 2 {
 		return
 	}
@@ -167,12 +193,13 @@ func writeEdge(b *strings.Builder, e *domain.Edge, pal theme.Palette, curved boo
 			dash = fmt.Sprintf(` stroke-dasharray="%s"`, esc(st.StrokeDash))
 		}
 	}
-	marker := ""
+	// The markers take the colour of the line (see writeMarkers).
+	marker, suffix := "", markers[stroke]
 	if e.Tail != domain.HeadNone {
-		marker += fmt.Sprintf(` marker-start="url(#%s)"`, e.Tail)
+		marker += fmt.Sprintf(` marker-start="url(#%s%s)"`, e.Tail, suffix)
 	}
 	if e.Head != domain.HeadNone {
-		marker += fmt.Sprintf(` marker-end="url(#%s)"`, e.Head)
+		marker += fmt.Sprintf(` marker-end="url(#%s%s)"`, e.Head, suffix)
 	}
 	fmt.Fprintf(b, `    <path d="%s" fill="none" stroke="%s" stroke-width="%s"%s%s/>`,
 		strings.TrimSpace(d.String()), esc(stroke), width, dash, marker)
