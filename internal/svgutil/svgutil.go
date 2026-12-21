@@ -4,6 +4,8 @@ package svgutil
 
 import (
 	"fmt"
+	"html"
+	"regexp"
 	"strconv"
 	"strings"
 	"unicode"
@@ -192,7 +194,38 @@ func SplitLines(s string) []string {
 		s = strings.ReplaceAll(s, sep, "\n")
 	}
 	s = strings.ReplaceAll(s, "\\n", "\n")
-	return strings.Split(s, "\n")
+	lines := strings.Split(s, "\n")
+	// Decode after the split, so an encoded #lt;br#gt; stays text.
+	for i, ln := range lines {
+		lines[i] = DecodeEntities(ln)
+	}
+	return lines
+}
+
+var entityRe = regexp.MustCompile(`#(\d+|[A-Za-z][A-Za-z0-9]*);`)
+
+// DecodeEntities decodes Mermaid entity codes: #quot; and other HTML entity
+// names, and decimal code points such as #35;. Mermaid has no backslash
+// escapes, so #quot; is the only way to put a " in a label. A code that
+// names no character stays as written.
+func DecodeEntities(s string) string {
+	if !strings.Contains(s, "#") {
+		return s
+	}
+	return entityRe.ReplaceAllStringFunc(s, func(m string) string {
+		body := m[1 : len(m)-1]
+		if body[0] >= '0' && body[0] <= '9' {
+			n, err := strconv.Atoi(body)
+			if err != nil || n <= 0 || n > unicode.MaxRune || (n >= 0xD800 && n <= 0xDFFF) {
+				return m
+			}
+			return string(rune(n))
+		}
+		if d := html.UnescapeString("&" + body + ";"); d != "&"+body+";" {
+			return d
+		}
+		return m
+	})
 }
 
 // LabelBackground writes the background box behind an edge label, so the

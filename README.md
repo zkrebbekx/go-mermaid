@@ -200,6 +200,7 @@ Rendering is fast — roughly 10–50µs per diagram with no external processes.
 | Invisible link (layout only) | `A ~~~ B` |
 | Cross / circle / both ends | `A --x B`, `A --o B`, `A x--x B`, `A <--> B` |
 | Edge label | `A -->\|text\| B`, `A -- text --> B`, `A -- "text (quoted)" --> B` |
+| Entity code in a label | `A["say #quot;hi#quot;"]`, `#35;`, `#9829;` |
 | Subgraph | `subgraph T` … `end`, `subgraph "Two words"` |
 | Styling | `classDef`, `class`, `style`, `A:::cls` |
 | Link | `click A href "url"` |

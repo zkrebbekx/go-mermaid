@@ -167,3 +167,17 @@ func TestLexLinkHeads(t *testing.T) {
 		}
 	})
 }
+
+func TestLexEntity(t *testing.T) {
+	Convey("Given a middle-form label with an entity code", t, func() {
+		toks, err := Lex("A -- #amp; b --> B; C")
+
+		Convey("When lexing", func() {
+			Convey("Then the code is one Text token and its ; ends nothing", func() {
+				So(err, ShouldBeNil)
+				So(kinds(toks), ShouldResemble, []Kind{Ident, Arrow, Text, Ident, Arrow, Ident, Newline, Ident, EOF})
+				So(toks[2].Val, ShouldEqual, "#amp;")
+			})
+		})
+	})
+}

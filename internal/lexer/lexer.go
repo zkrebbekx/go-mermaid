@@ -54,6 +54,15 @@ func (l *lexer) run() ([]Token, error) {
 				return nil, err
 			}
 			toks = append(toks, tok...)
+		case r == '#' && l.entityLen() > 0:
+			// An entity code such as #quot; is one word of label text. The
+			// renderer decodes it; its ; does not end the statement.
+			n, line, col := l.entityLen(), l.line, l.col
+			text := string(l.src[l.pos : l.pos+n])
+			for range n {
+				l.advance()
+			}
+			toks = append(toks, Token{Kind: Text, Val: text, Line: line, Col: col})
 		case r == '"':
 			tok, err := l.lexQuoted()
 			if err != nil {
@@ -215,6 +224,19 @@ func (l *lexer) lexPipeLabel() ([]Token, error) {
 		{Kind: Text, Val: stripQuotes(text), Line: l.line, Col: col + 1},
 		{Kind: Pipe, Val: "|", Line: l.line, Col: l.col - 1},
 	}, nil
+}
+
+// entityLen returns the length of the entity code, such as #quot; or #35;,
+// that starts at pos, or 0 if there is none.
+func (l *lexer) entityLen() int {
+	i := l.pos + 1
+	for i < len(l.src) && isIdentRune(l.src[i]) {
+		i++
+	}
+	if i == l.pos+1 || i >= len(l.src) || l.src[i] != ';' {
+		return 0
+	}
+	return i + 1 - l.pos
 }
 
 // lexQuoted captures a "quoted string" outside a shape or pipe label, as in
