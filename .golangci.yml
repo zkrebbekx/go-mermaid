@@ -164,22 +164,30 @@ linters:
     revive:
       enable-all-rules: true
       rules:
+        # goconst does this with a threshold; add-constant flags every 2 and
+        # 0.5 in geometry code.
         - name: add-constant
           disabled: true
+        # gofumpt owns layout; long SVG format strings read better unbroken.
         - name: line-length-limit
           disabled: true
+        # gocognit, nestif and funlen measure these, with the limits below.
         - name: cognitive-complexity
           disabled: true
         - name: cyclomatic
           disabled: true
         - name: function-length
           disabled: true
+        # Each diagram package exports one model; the count says nothing.
         - name: max-public-structs
           disabled: true
+        # No banned characters are configured.
         - name: banned-characters
           disabled: true
+        # The repository has one LICENSE file, not per-file headers.
         - name: file-header
           disabled: true
+        # A method keeps its receiver name for consistency even when unused.
         - name: unused-receiver
           disabled: true
         # exhaustive checks switches; a default case would hide a missing one.

@@ -51,13 +51,50 @@ pipeline direction only (no cycles; `domain` and `syntax` are leaves).
 ```bash
 make test     # go test -race ./...
 make cover    # HTML coverage report
-make lint     # golangci-lint
+make lint     # golangci-lint and the ast-grep rules
+make check    # every CI check: lint, test, tidy, fmt, vet, fix, gallery
 make golden   # regenerate golden SVGs after an intentional output change
 make build    # build the CLI to bin/mermaid
 ```
 
-Always run `make lint test` before committing. After any change that alters SVG
+Always run `make check` before committing. After any change that alters SVG
 output, run `make golden` and review the diff — golden files are the contract.
+
+## Lint and checks
+
+CI fails on any finding. Fix the code; do not add a `//nolint` or a config
+exception without a written reason next to it.
+
+| Check | What it enforces |
+| --- | --- |
+| `golangci-lint` (`.golangci.yml`, pinned v2.16.0) | Correctness, security, style, modern Go, and complexity limits: gocognit 20, nestif 4, funlen 80 lines or 50 statements, at most 3 results and 8 parameters, no boolean control-flag parameters, no package-level variables. |
+| `ast-grep` (`.ast-grep/rules`) | Tests use Given/When/Then `Convey` blocks, with no `t.Run` and no `time.Sleep`. Library code has no `panic` (except `New*`/`Must*`), `context.Background`, `log`, `os.Getenv`, or matching on error text. |
+| `go mod tidy -diff`, `gofmt -s -l`, `go vet`, `go fix -diff` | The module is tidy, the code is formatted, and the modernizers have nothing to change. |
+
+Each ast-grep rule has examples in `.ast-grep/tests`. After you change a rule,
+run `ast-grep test --skip-snapshot-tests`.
+
+A configuration exception that stays has a reason:
+
+- revive `unhandled-error` ignores writes to `strings.Builder` and
+  `bytes.Buffer`, which never fail, and `fmt.Fprint*` into them.
+- gocritic `sprintfQuotedString` is off: SVG attributes need `"%s"`, not `%q`.
+- gocritic `emptyFallthrough` is off: exhaustive needs every enum value named,
+  and a value that shares the default's handling is written as
+  `case X: fallthrough`.
+- dupword ignores SVG path data such as `L%s,%s L%s,%s`.
+- Test files may dot-import goconvey and may exceed the complexity limits.
+- `forbidigo` allows `fmt.Print*` and `os.Exit` in `cmd/`.
+- gocritic `hugeParam` is off: a config struct passed by pointer becomes
+  mutable for no gain.
+- exhaustive checks `switch` statements, not map literals: a map keyed by an
+  enum is often a set, not a full mapping.
+- gocognit replaces cyclop and revive's complexity rules: a flat dispatch
+  switch is easy to read.
+- revive `enforce-switch-style` is off: exhaustive checks switches, and a
+  required `default` case would hide a missing value.
+- modernize `omitzero` is off: it changes JSON output.
+- Each other revive rule that is off has its reason in `.golangci.yml`.
 
 ## Coding standards
 
