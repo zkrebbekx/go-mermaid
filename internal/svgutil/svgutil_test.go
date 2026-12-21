@@ -71,3 +71,37 @@ func TestNum(t *testing.T) {
 		})
 	})
 }
+
+func TestDecodeEntities(t *testing.T) {
+	Convey("Given label text with Mermaid entity codes", t, func() {
+		cases := []struct{ in, want string }{
+			{"say #quot;hi#quot;", `say "hi"`},
+			{"#35; and #quot;", `# and "`},
+			{"#9829; love", "♥ love"},
+			{"#amp; #lt; #gt;", "& < >"},
+			// A code that names no character stays as written.
+			{"#foo; #0; #55296; #99999999;", "#foo; #0; #55296; #99999999;"},
+			// Text that only looks like part of a code stays as written.
+			{"C# and #1 and #;", "C# and #1 and #;"},
+		}
+		for _, c := range cases {
+			Convey("When decoding "+c.in, func() {
+				got := DecodeEntities(c.in)
+
+				Convey("Then each code becomes its character", func() {
+					So(got, ShouldEqual, c.want)
+				})
+			})
+		}
+	})
+
+	Convey("Given an encoded <br> in a label", t, func() {
+		lines := SplitLines("a#lt;br#gt;b<br>c")
+
+		Convey("When the label is split into lines", func() {
+			Convey("Then only the real <br> breaks the line", func() {
+				So(lines, ShouldResemble, []string{"a<br>b", "c"})
+			})
+		})
+	})
+}
