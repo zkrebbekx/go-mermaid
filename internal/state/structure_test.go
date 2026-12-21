@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+
 	"github.com/zkrebbekx/go-mermaid/internal/theme"
 )
 
@@ -47,14 +48,14 @@ func TestCompositeStates(t *testing.T) {
 				So(c, ShouldNotBeNil)
 				So(c.Members, ShouldContain, "Loading")
 				So(c.Members, ShouldContain, "Ready")
-				So(c.Members, ShouldContain, pseudoID("Outer", false))
-				So(c.Members, ShouldContain, pseudoID("Outer", true))
+				So(c.Members, ShouldContain, pseudoID("Outer", pseudoStart))
+				So(c.Members, ShouldContain, pseudoID("Outer", pseudoEnd))
 			})
 
 			Convey("Then the nested [*] is scoped to the composite, not the diagram", func() {
-				So(pseudoID("Outer", false), ShouldNotEqual, startID)
+				So(pseudoID("Outer", pseudoStart), ShouldNotEqual, startID)
 				So(d.state(startID), ShouldNotBeNil)
-				So(d.state(pseudoID("Outer", false)), ShouldNotBeNil)
+				So(d.state(pseudoID("Outer", pseudoStart)), ShouldNotBeNil)
 			})
 
 			Convey("Then every inner transition is kept", func() {

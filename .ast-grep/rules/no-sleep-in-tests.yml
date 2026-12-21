@@ -1,0 +1,13 @@
+id: no-sleep-in-tests
+language: go
+severity: error
+message: Wait on a channel or a condition, not on time.Sleep.
+note: A sleep makes a test slow on a fast machine and flaky on a slow one.
+files:
+  - "**/*_test.go"
+rule:
+  pattern:
+    # A one-argument pkg.Func(x) parses as a type conversion on its own,
+    # so the pattern sits inside a function body.
+    context: 'func _() { time.Sleep($$$) }'
+    selector: call_expression

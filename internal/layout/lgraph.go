@@ -1,8 +1,9 @@
 package layout
 
 import (
+	"cmp"
 	"math"
-	"sort"
+	"slices"
 
 	"github.com/zkrebbekx/go-mermaid/internal/domain"
 )
@@ -53,9 +54,7 @@ type lgraph struct {
 func buildLGraph(g *domain.Graph, ranks map[string]int, opts Options) *lgraph {
 	maxRank := 0
 	for _, r := range ranks {
-		if r > maxRank {
-			maxRank = r
-		}
+		maxRank = max(maxRank, r)
 	}
 	lg := &lgraph{
 		layers:  make([][]*lnode, maxRank+1),
@@ -65,19 +64,7 @@ func buildLGraph(g *domain.Graph, ranks map[string]int, opts Options) *lgraph {
 		loopIdx: map[*domain.Edge]int{},
 		cluster: map[*lnode]string{},
 	}
-
-	// Which subgraph each node belongs to, by ID.
-	nodeCluster := map[string]string{}
-	for _, sg := range g.Subgraphs {
-		key := sg.ID
-		if key == "" {
-			key = sg.Title
-		}
-		for _, id := range sg.NodeIDs {
-			nodeCluster[id] = key
-		}
-	}
-
+	nodeCluster := clusterOf(g)
 	byID := make(map[string]*lnode, len(g.Nodes))
 	for _, n := range g.Nodes {
 		r := ranks[n.ID]
@@ -88,58 +75,85 @@ func buildLGraph(g *domain.Graph, ranks map[string]int, opts Options) *lgraph {
 			lg.cluster[ln] = c
 		}
 	}
-
 	for _, e := range g.Edges {
 		from, to := byID[e.From], byID[e.To]
 		if from == nil || to == nil {
 			continue
 		}
 		if e.From == e.To {
-			lg.loopIdx[e] = from.loops
-			from.loops++
-			if e.Label != "" {
-				sz := labelSize(e.Label, opts.face(), opts.FontSize)
-				from.loop.W = math.Max(from.loop.W, sz.W)
-				from.loop.H += sz.H
-			}
+			lg.addLoop(e, from, opts)
 		}
-		chain := []*lnode{from}
-		if to.rank > from.rank+1 {
-			prev := from
-			// A dummy joins the cluster only when both ends share one, so a
-			// long edge crossing a subgraph does not drag the box open.
-			dummyCluster := ""
-			if c := nodeCluster[e.From]; c != "" && c == nodeCluster[e.To] {
-				dummyCluster = c
-			}
-			mid := -1
-			if e.Label != "" {
-				mid = from.rank + (to.rank-from.rank)/2
-			}
-			for r := from.rank + 1; r < to.rank; r++ {
-				d := &lnode{rank: r, w: 1}
-				if r == mid {
-					sz := labelSize(e.Label, opts.face(), opts.FontSize)
-					d.w, d.h, d.label = sz.W, sz.H, e
-				}
-				if dummyCluster != "" {
-					lg.cluster[d] = dummyCluster
-				}
-				lg.layers[r] = append(lg.layers[r], d)
-				lg.link(prev, d)
-				chain = append(chain, d)
-				prev = d
-			}
-			lg.link(prev, to)
-		} else if to.rank > from.rank {
-			lg.link(from, to)
+		// A dummy joins the cluster only when both ends share one, so a
+		// long edge crossing a subgraph does not drag the box open.
+		dummyCluster := ""
+		if c := nodeCluster[e.From]; c != "" && c == nodeCluster[e.To] {
+			dummyCluster = c
 		}
-		chain = append(chain, to)
-		lg.chains[e] = chain
+		lg.chains[e] = lg.addChain(e, from, to, dummyCluster, opts)
 	}
-
 	lg.renumber()
 	return lg
+}
+
+// clusterOf maps each node ID to the key of the subgraph that holds it.
+func clusterOf(g *domain.Graph) map[string]string {
+	nodeCluster := map[string]string{}
+	for _, sg := range g.Subgraphs {
+		key := sg.ID
+		if key == "" {
+			key = sg.Title
+		}
+		for _, id := range sg.NodeIDs {
+			nodeCluster[id] = key
+		}
+	}
+	return nodeCluster
+}
+
+// addLoop numbers the self-loop e on its node and grows the room the node
+// keeps for loop labels.
+func (lg *lgraph) addLoop(e *domain.Edge, ln *lnode, opts Options) {
+	lg.loopIdx[e] = ln.loops
+	ln.loops++
+	if e.Label != "" {
+		sz := labelSize(e.Label, opts.face(), opts.FontSize)
+		ln.loop.W = math.Max(ln.loop.W, sz.W)
+		ln.loop.H += sz.H
+	}
+}
+
+// addChain links from to to, through one dummy per rank between them, and
+// returns the chain of nodes the edge passes. The dummy at the middle rank
+// of a labelled edge takes the size of the label.
+func (lg *lgraph) addChain(e *domain.Edge, from, to *lnode, dummyCluster string, opts Options) []*lnode {
+	chain := []*lnode{from}
+	if to.rank <= from.rank+1 {
+		if to.rank > from.rank {
+			lg.link(from, to)
+		}
+		return append(chain, to)
+	}
+	mid := -1
+	if e.Label != "" {
+		mid = from.rank + (to.rank-from.rank)/2
+	}
+	prev := from
+	for r := from.rank + 1; r < to.rank; r++ {
+		d := &lnode{rank: r, w: 1}
+		if r == mid {
+			sz := labelSize(e.Label, opts.face(), opts.FontSize)
+			d.w, d.h, d.label = sz.W, sz.H, e
+		}
+		if dummyCluster != "" {
+			lg.cluster[d] = dummyCluster
+		}
+		lg.layers[r] = append(lg.layers[r], d)
+		lg.link(prev, d)
+		chain = append(chain, d)
+		prev = d
+	}
+	lg.link(prev, to)
+	return append(chain, to)
 }
 
 // link records an adjacency where a is one rank above b.
@@ -160,7 +174,7 @@ func (lg *lgraph) renumber() {
 // reduceCrossings reorders nodes within each rank using the median heuristic,
 // alternating downward and upward sweeps to lower edge crossings.
 func reduceCrossings(lg *lgraph) {
-	for iter := 0; iter < 6; iter++ {
+	for iter := range 6 {
 		if iter%2 == 0 {
 			for r := 1; r < len(lg.layers); r++ {
 				sortByMedian(lg.layers[r], lg.ups)
@@ -191,10 +205,10 @@ func sortByMedian(layer []*lnode, adj map[*lnode][]*lnode) {
 		for j, nb := range ns {
 			ps[j] = float64(nb.pos)
 		}
-		sort.Float64s(ps)
+		slices.Sort(ps)
 		med[ln] = medianOf(ps)
 	}
-	sort.SliceStable(layer, func(i, j int) bool { return med[layer[i]] < med[layer[j]] })
+	slices.SortStableFunc(layer, func(a, b *lnode) int { return cmp.Compare(med[a], med[b]) })
 	for i, ln := range layer {
 		ln.pos = i
 	}
@@ -249,9 +263,8 @@ func groupByCluster(layer []*lnode, cluster map[*lnode]string) {
 	if !clustered {
 		return
 	}
-	sort.SliceStable(groups, func(i, j int) bool {
-		return groups[i].sum/float64(len(groups[i].members)) <
-			groups[j].sum/float64(len(groups[j].members))
+	slices.SortStableFunc(groups, func(a, b *group) int {
+		return cmp.Compare(a.sum/float64(len(a.members)), b.sum/float64(len(b.members)))
 	})
 	at := 0
 	for _, gr := range groups {

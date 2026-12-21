@@ -50,30 +50,13 @@ func Parse(src string) (*Diagram, error) {
 			continue
 		}
 		if !headerSeen {
-			if firstWord(line) != "pie" {
-				return nil, syntax.Errorf(lineNo, 1, "expected 'pie' header")
-			}
-			rest := strings.TrimSpace(strings.TrimPrefix(line, "pie"))
-			if r, ok := strings.CutPrefix(rest, "showData"); ok {
-				d.ShowData = true
-				rest = strings.TrimSpace(r)
-			}
-			if t, ok := strings.CutPrefix(rest, "title "); ok {
-				d.Title = strings.TrimSpace(t)
+			if err := d.parseHeader(line, lineNo); err != nil {
+				return nil, err
 			}
 			headerSeen = true
 			continue
 		}
-		// Mermaid also allows `title` on its own line after the header.
-		if t, ok := strings.CutPrefix(line, "title "); ok {
-			d.Title = strings.TrimSpace(t)
-			continue
-		}
-		if strings.EqualFold(line, "showData") {
-			d.ShowData = true
-			continue
-		}
-		if err := d.parseSlice(line, lineNo); err != nil {
+		if err := d.parseStatement(line, lineNo); err != nil {
 			return nil, err
 		}
 	}
@@ -81,6 +64,36 @@ func Parse(src string) (*Diagram, error) {
 		return nil, syntax.Errorf(1, 1, "expected 'pie' header")
 	}
 	return d, nil
+}
+
+// parseHeader reads the `pie [showData] [title ...]` line.
+func (d *Diagram) parseHeader(line string, lineNo int) error {
+	if firstWord(line) != "pie" {
+		return syntax.Errorf(lineNo, 1, "expected 'pie' header")
+	}
+	rest := strings.TrimSpace(strings.TrimPrefix(line, "pie"))
+	if r, ok := strings.CutPrefix(rest, "showData"); ok {
+		d.ShowData = true
+		rest = strings.TrimSpace(r)
+	}
+	if t, ok := strings.CutPrefix(rest, "title "); ok {
+		d.Title = strings.TrimSpace(t)
+	}
+	return nil
+}
+
+// parseStatement reads one line after the header.
+func (d *Diagram) parseStatement(line string, lineNo int) error {
+	// Mermaid also allows `title` on its own line after the header.
+	if t, ok := strings.CutPrefix(line, "title "); ok {
+		d.Title = strings.TrimSpace(t)
+		return nil
+	}
+	if strings.EqualFold(line, "showData") {
+		d.ShowData = true
+		return nil
+	}
+	return d.parseSlice(line, lineNo)
 }
 
 func (d *Diagram) parseSlice(line string, lineNo int) error {
@@ -108,8 +121,8 @@ func firstWord(s string) string {
 }
 
 func stripComment(s string) string {
-	if i := strings.Index(s, "%%"); i >= 0 {
-		return s[:i]
+	if before, _, ok := strings.Cut(s, "%%"); ok {
+		return before
 	}
 	return s
 }

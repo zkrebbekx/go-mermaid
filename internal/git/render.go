@@ -4,21 +4,13 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/zkrebbekx/go-mermaid/internal/diagram"
 	"github.com/zkrebbekx/go-mermaid/internal/svgutil"
 	"github.com/zkrebbekx/go-mermaid/internal/theme"
 )
 
 // RenderOptions controls gitGraph appearance.
-type RenderOptions struct {
-	Palette  theme.Palette
-	FontFace string
-	FontSize float64
-	Padding  float64
-	Title    string
-}
-
-// branchColors cycles per lane.
-var branchColors = []string{"#5B8FF9", "#61DDAA", "#F6BD16", "#7262FD", "#F6903D", "#008685"}
+type RenderOptions = diagram.Options
 
 const (
 	commitGap = 52.0
@@ -54,19 +46,10 @@ func svg(d *Diagram, o RenderOptions) []byte {
 
 	cx := func(order int) float64 { return originX + float64(order)*commitGap }
 	cy := func(lane int) float64 { return originY + float64(lane)*laneH }
-	colorOf := func(lane int) string { return branchColors[lane%len(branchColors)] }
 
 	var b strings.Builder
-	fmt.Fprintf(&b, `<svg xmlns="http://www.w3.org/2000/svg" width="%s" height="%s" viewBox="0 0 %s %s" font-family="%s" font-size="%s">`,
-		svgutil.Num(w), svgutil.Num(h), svgutil.Num(w), svgutil.Num(h), svgutil.Esc(o.FontFace), svgutil.Num(o.FontSize))
-	b.WriteByte('\n')
-	fmt.Fprintf(&b, `  <rect width="100%%" height="100%%" fill="%s"/>`, pal.Background)
-	b.WriteByte('\n')
-	if o.Title != "" {
-		fmt.Fprintf(&b, `  <text x="%s" y="%s" fill="%s" text-anchor="middle" font-weight="bold">%s</text>`,
-			svgutil.Num(w/2), svgutil.Num(pad+o.FontSize), pal.Text, svgutil.Esc(o.Title))
-		b.WriteByte('\n')
-	}
+	svgutil.Open(&b, w, h, o.FontFace, o.FontSize, pal.Background)
+	svgutil.Title(&b, o.Title, w/2, pad+o.FontSize, pal.Text)
 
 	// Branch lane lines and labels.
 	tip := lastOrderPerBranch(d)
@@ -77,7 +60,7 @@ func svg(d *Diagram, o RenderOptions) []byte {
 			end = originX
 		}
 		fmt.Fprintf(&b, `  <line x1="%s" y1="%s" x2="%s" y2="%s" stroke="%s" stroke-width="2"/>`,
-			svgutil.Num(originX), svgutil.Num(y), svgutil.Num(end), svgutil.Num(y), colorOf(br.Lane))
+			svgutil.Num(originX), svgutil.Num(y), svgutil.Num(end), svgutil.Num(y), theme.Series(br.Lane))
 		b.WriteByte('\n')
 		fmt.Fprintf(&b, `  <text x="%s" y="%s" fill="%s" text-anchor="end">%s</text>`,
 			svgutil.Num(originX-12), svgutil.Num(y+o.FontSize*0.35), pal.Text, svgutil.Esc(br.Name))
@@ -97,7 +80,7 @@ func svg(d *Diagram, o RenderOptions) []byte {
 	for _, c := range d.Commits {
 		x, y := cx(c.Order), cy(d.lane(c.Branch))
 		fmt.Fprintf(&b, `  <circle cx="%s" cy="%s" r="%s" fill="%s" stroke="%s"/>`,
-			svgutil.Num(x), svgutil.Num(y), svgutil.Num(dotR), colorOf(d.lane(c.Branch)), pal.NodeStroke)
+			svgutil.Num(x), svgutil.Num(y), svgutil.Num(dotR), theme.Series(d.lane(c.Branch)), pal.NodeStroke)
 		b.WriteByte('\n')
 		if lbl := commitLabel(c); lbl != "" {
 			fmt.Fprintf(&b, `  <text x="%s" y="%s" fill="%s" text-anchor="middle">%s</text>`,

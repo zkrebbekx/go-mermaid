@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+
 	"github.com/zkrebbekx/go-mermaid/internal/layout"
 	"github.com/zkrebbekx/go-mermaid/internal/lexer"
 	"github.com/zkrebbekx/go-mermaid/internal/parser"
@@ -32,12 +33,15 @@ func laidOut(src string) *layout.Result {
 	return res
 }
 
-var opts = Options{Palette: theme.For("default"), FontFace: "sans-serif", FontSize: 14, Padding: 16}
+// testOpts are the render options the tests share.
+func testOpts() Options {
+	return Options{Palette: theme.For("default"), FontFace: "sans-serif", FontSize: 14, Padding: 16}
+}
 
 func TestSVG(t *testing.T) {
 	Convey("Given a laid-out flowchart", t, func() {
 		res := laidOut("graph TD\nA[Start] --> B((End))")
-		out, err := SVG(res, opts)
+		out, err := SVG(res, testOpts())
 		svg := string(out)
 
 		Convey("Then it produces a well-formed SVG document", func() {
@@ -58,9 +62,8 @@ func TestSVG(t *testing.T) {
 			{"diamond", "graph TD\nA{D}", "<polygon"},
 		}
 		for _, c := range cases {
-			c := c
 			Convey("When rendering the "+c.name+" shape", func() {
-				out, err := SVG(laidOut(c.src), opts)
+				out, err := SVG(laidOut(c.src), testOpts())
 
 				Convey("Then the expected SVG primitive appears", func() {
 					So(err, ShouldBeNil)
@@ -72,29 +75,29 @@ func TestSVG(t *testing.T) {
 
 	Convey("Given different arrow styles", t, func() {
 		Convey("When the arrow is dotted", func() {
-			out, _ := SVG(laidOut("graph TD\nA -.-> B"), opts)
+			out, _ := SVG(laidOut("graph TD\nA -.-> B"), testOpts())
 			Convey("Then the path is dashed", func() {
 				So(string(out), ShouldContainSubstring, "stroke-dasharray")
 			})
 		})
 
 		Convey("When the arrow is thick", func() {
-			out, _ := SVG(laidOut("graph TD\nA ==> B"), opts)
+			out, _ := SVG(laidOut("graph TD\nA ==> B"), testOpts())
 			Convey("Then the stroke width increases", func() {
 				So(string(out), ShouldContainSubstring, `stroke-width="3"`)
 			})
 		})
 
 		Convey("When the link is open (no head)", func() {
-			out, _ := SVG(laidOut("graph TD\nA --- B"), opts)
+			out, _ := SVG(laidOut("graph TD\nA --- B"), testOpts())
 			Convey("Then no arrowhead marker is drawn", func() {
 				So(string(out), ShouldNotContainSubstring, "marker-end")
 			})
 		})
 
 		Convey("When a dotted or thick link has no head", func() {
-			dotted, _ := SVG(laidOut("graph TD\nA -.- B"), opts)
-			thick, _ := SVG(laidOut("graph TD\nA === B"), opts)
+			dotted, _ := SVG(laidOut("graph TD\nA -.- B"), testOpts())
+			thick, _ := SVG(laidOut("graph TD\nA === B"), testOpts())
 			Convey("Then no marker is drawn", func() {
 				So(string(dotted), ShouldNotContainSubstring, "marker-end")
 				So(string(thick), ShouldNotContainSubstring, "marker-end")
@@ -102,7 +105,7 @@ func TestSVG(t *testing.T) {
 		})
 
 		Convey("When links end in crosses, circles and arrows on both ends", func() {
-			out, _ := SVG(laidOut("graph LR\nA x--o B\nC <--> D"), opts)
+			out, _ := SVG(laidOut("graph LR\nA x--o B\nC <--> D"), testOpts())
 			Convey("Then each end uses its marker", func() {
 				So(string(out), ShouldContainSubstring, `marker-start="url(#cross)" marker-end="url(#circle)"`)
 				So(string(out), ShouldContainSubstring, `marker-start="url(#arrow)" marker-end="url(#arrow)"`)
@@ -112,7 +115,7 @@ func TestSVG(t *testing.T) {
 		})
 
 		Convey("When no link uses a cross or circle", func() {
-			out, _ := SVG(laidOut("graph LR\nA --> B"), opts)
+			out, _ := SVG(laidOut("graph LR\nA --> B"), testOpts())
 			Convey("Then only the arrowhead marker is defined", func() {
 				So(string(out), ShouldContainSubstring, `<marker id="arrow"`)
 				So(string(out), ShouldNotContainSubstring, `<marker id="cross"`)
@@ -123,7 +126,7 @@ func TestSVG(t *testing.T) {
 
 	Convey("Given an edge label", t, func() {
 		Convey("When rendering", func() {
-			out, _ := SVG(laidOut("graph TD\nA -->|go| B"), opts)
+			out, _ := SVG(laidOut("graph TD\nA -->|go| B"), testOpts())
 			Convey("Then the label text appears", func() {
 				So(string(out), ShouldContainSubstring, ">go<")
 			})
@@ -152,7 +155,7 @@ func TestSVG(t *testing.T) {
 		Convey("When rendering", func() {
 			res := laidOut("graph TD\nA --> B")
 			res.Graph.Nodes[0].Label = `a<b & "c"`
-			out, _ := SVG(res, opts)
+			out, _ := SVG(res, testOpts())
 			Convey("Then the characters are escaped", func() {
 				So(string(out), ShouldContainSubstring, "a&lt;b &amp; &quot;c&quot;")
 			})
@@ -174,7 +177,6 @@ func TestNum(t *testing.T) {
 			{1.200, "1.2"},
 		}
 		for _, c := range cases {
-			c := c
 			Convey(fmt.Sprintf("When formatting %v (want %q)", c.in, c.want), func() {
 				Convey("Then trailing zeros and negative zero are normalized", func() {
 					So(num(c.in), ShouldEqual, c.want)
@@ -196,7 +198,7 @@ func TestEscPlain(t *testing.T) {
 
 func TestParallelEdgeLabelsSVG(t *testing.T) {
 	Convey("Given opposite labeled edges between the same node pair (issue #27)", t, func() {
-		out, err := SVG(laidOut("flowchart TD\nClient -->|request| API\nAPI -->|response| Client"), opts)
+		out, err := SVG(laidOut("flowchart TD\nClient -->|request| API\nAPI -->|response| Client"), testOpts())
 		svg := string(out)
 
 		Convey("Then both labels are emitted", func() {
@@ -213,7 +215,7 @@ func TestParallelEdgeLabelsSVG(t *testing.T) {
 		Convey("Then the two label rects sit at different heights", func() {
 			So(err, ShouldBeNil)
 			var ys []string
-			for _, ln := range strings.Split(svg, "\n") {
+			for ln := range strings.SplitSeq(svg, "\n") {
 				if !strings.Contains(ln, `fill="#ffffff"/>`) || !strings.Contains(ln, `height="18"`) {
 					continue
 				}
@@ -230,7 +232,7 @@ func TestParallelEdgeLabelsSVG(t *testing.T) {
 func TestSubgraphTitleFitsBox(t *testing.T) {
 	Convey("Given a subgraph whose title is wider than its member nodes", t, func() {
 		src := "flowchart TD\nsubgraph s [A Very Long Subgraph Title That Is Wide]\na --> b\nend"
-		out, err := SVG(laidOut(src), opts)
+		out, err := SVG(laidOut(src), testOpts())
 		svg := string(out)
 
 		Convey("Then the whole title is inside the canvas", func() {
@@ -246,13 +248,13 @@ func TestSubgraphTitleFitsBox(t *testing.T) {
 			x, convErr2 := strconv.ParseFloat(tm[1], 64)
 			So(convErr2, ShouldBeNil)
 			// The group is translated by the padding, so add it back.
-			So(x+opts.Padding, ShouldBeGreaterThanOrEqualTo, 0)
-			So(x+opts.Padding+svgutil.TextWidth(title, opts.FontSize), ShouldBeLessThanOrEqualTo, width)
+			So(x+testOpts().Padding, ShouldBeGreaterThanOrEqualTo, 0)
+			So(x+testOpts().Padding+svgutil.TextWidth(title, testOpts().FontSize), ShouldBeLessThanOrEqualTo, width)
 		})
 	})
 
 	Convey("Given a subgraph whose title is narrower than its member nodes", t, func() {
-		wide, err := SVG(laidOut("flowchart TD\nsubgraph s [S]\na[A very wide node label] --> b\nend"), opts)
+		wide, err := SVG(laidOut("flowchart TD\nsubgraph s [S]\na[A very wide node label] --> b\nend"), testOpts())
 
 		Convey("Then the box is still sized by the nodes", func() {
 			So(err, ShouldBeNil)
@@ -266,7 +268,7 @@ func TestInvisibleLink(t *testing.T) {
 		res := laidOut("flowchart LR\nA ~~~ B\nC --> D\nE ~~~|kept| F")
 
 		Convey("When it is rendered", func() {
-			out, err := SVG(res, opts)
+			out, err := SVG(res, testOpts())
 			So(err, ShouldBeNil)
 			svg := string(out)
 
@@ -289,17 +291,17 @@ func TestSubgraphHoldsMemberEdgeLabels(t *testing.T) {
 		res := laidOut("flowchart TD\nsubgraph S [Checks]\nA[lint] -- a very long label indeed --> B[test]\nend\nB --> C[deploy]")
 
 		Convey("When the box is computed", func() {
-			x, y, w, h, ok := subgraphBox(res.Graph.Subgraphs[0], res.Graph, opts)
+			box, ok := subgraphBox(res.Graph.Subgraphs[0], res.Graph, testOpts())
 			So(ok, ShouldBeTrue)
 
 			Convey("Then the label box is inside the subgraph box", func() {
-				var e = res.Graph.Edges[0]
+				e := res.Graph.Edges[0]
 				So(e.Label, ShouldEqual, "a very long label indeed")
-				lx, ly, lw, lh := svgutil.LabelBox(e.Label, e.LabelPos.X, e.LabelPos.Y, svgutil.FaceFor(opts.FontFace), opts.FontSize)
-				So(lx, ShouldBeGreaterThan, x)
-				So(ly, ShouldBeGreaterThan, y)
-				So(lx+lw, ShouldBeLessThan, x+w)
-				So(ly+lh, ShouldBeLessThan, y+h)
+				lb := svgutil.LabelBox(e.Label, e.LabelPos.X, e.LabelPos.Y, svgutil.FaceFor(testOpts().FontFace), testOpts().FontSize)
+				So(lb.X, ShouldBeGreaterThan, box.X)
+				So(lb.Y, ShouldBeGreaterThan, box.Y)
+				So(lb.X+lb.W, ShouldBeLessThan, box.X+box.W)
+				So(lb.Y+lb.H, ShouldBeLessThan, box.Y+box.H)
 			})
 		})
 	})
@@ -308,12 +310,12 @@ func TestSubgraphHoldsMemberEdgeLabels(t *testing.T) {
 		res := laidOut("flowchart TD\nsubgraph S [S]\nA\nend\nA -- an extremely long outgoing label --> B")
 
 		Convey("When the box is computed", func() {
-			_, _, w, _, ok := subgraphBox(res.Graph.Subgraphs[0], res.Graph, opts)
+			box, ok := subgraphBox(res.Graph.Subgraphs[0], res.Graph, testOpts())
 
 			Convey("Then the box does not grow to hold that label", func() {
 				So(ok, ShouldBeTrue)
 				n := res.Graph.NodeByID("A")
-				So(w, ShouldBeLessThan, n.Size.W+2*14+1)
+				So(box.W, ShouldBeLessThan, n.Size.W+2*14+1)
 			})
 		})
 	})
@@ -324,7 +326,7 @@ func TestSubgraphTitleEntities(t *testing.T) {
 		res := laidOut("flowchart LR\nsubgraph S [#91;root#93; #quot;x#quot;]\nA\nend")
 
 		Convey("When it is rendered", func() {
-			out, err := SVG(res, opts)
+			out, err := SVG(res, testOpts())
 			So(err, ShouldBeNil)
 
 			Convey("Then the title is drawn decoded", func() {
@@ -332,10 +334,10 @@ func TestSubgraphTitleEntities(t *testing.T) {
 			})
 
 			Convey("Then the box fits the decoded title", func() {
-				_, _, w, _, ok := subgraphBox(res.Graph.Subgraphs[0], res.Graph, opts)
+				box, ok := subgraphBox(res.Graph.Subgraphs[0], res.Graph, testOpts())
 				So(ok, ShouldBeTrue)
-				want := svgutil.FaceFor(opts.FontFace).Width(`[root] "x"`, opts.FontSize) + titleInset*2
-				So(w, ShouldBeGreaterThanOrEqualTo, want)
+				want := svgutil.FaceFor(testOpts().FontFace).Width(`[root] "x"`, testOpts().FontSize) + titleInset*2
+				So(box.W, ShouldBeGreaterThanOrEqualTo, want)
 			})
 		})
 	})

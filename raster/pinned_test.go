@@ -11,10 +11,22 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+
 	"github.com/zkrebbekx/go-mermaid/raster"
 )
 
-var update = flag.Bool("update", false, "write the pinned image for a new raster.Version")
+// TestMain registers -update, which rewrites the expected files from the
+// current output instead of comparing against them.
+func TestMain(m *testing.M) {
+	flag.Bool("update", false, "write the pinned image for a new raster.Version")
+	m.Run()
+}
+
+// updating reports whether the test run was given -update.
+func updating() bool {
+	f := flag.Lookup("update")
+	return f != nil && f.Value.String() == "true"
+}
 
 // pinnedSource uses the features the rasterizer draws itself or works around:
 // rounded and plain shapes, strokes at several widths, dashes, text, edge
@@ -39,7 +51,7 @@ func pinnedPath() string {
 // antialiasing noise between CPU architectures. That noise moves a channel by
 // a few levels at the edges of shapes. A real change to the output moves
 // whole strokes, fills or glyphs.
-func differs(a, b image.Image) (bool, string) {
+func differs(a, b image.Image) (changed bool, detail string) {
 	if a.Bounds() != b.Bounds() {
 		return true, fmt.Sprintf("size %v, pinned %v", a.Bounds(), b.Bounds())
 	}
@@ -73,13 +85,13 @@ func TestPinnedPixels(t *testing.T) {
 		got, err := png.Decode(bytes.NewReader(out))
 		So(err, ShouldBeNil)
 
-		if *update {
+		if updating() {
 			// A pinned image is never replaced: new output needs a new
 			// raster.Version, so the gallery check sees the change.
 			_, statErr := os.Stat(pinnedPath())
 			So(os.IsNotExist(statErr), ShouldBeTrue)
-			So(os.MkdirAll(filepath.Dir(pinnedPath()), 0o755), ShouldBeNil)
-			So(os.WriteFile(pinnedPath(), out, 0o644), ShouldBeNil)
+			So(os.MkdirAll(filepath.Dir(pinnedPath()), 0o750), ShouldBeNil)
+			So(os.WriteFile(pinnedPath(), out, 0o600), ShouldBeNil)
 		}
 
 		Convey("When it is compared with the image pinned for raster.Version", func() {

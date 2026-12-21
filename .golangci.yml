@@ -4,16 +4,210 @@ run:
   timeout: 5m
 
 linters:
+  default: none
   enable:
+    # Correctness.
+    - asasalint
+    - asciicheck
+    - bidichk
+    - bodyclose
+    - containedctx
+    - contextcheck
+    - copyloopvar
+    - dogsled
+    - durationcheck
+    - err113
     - errcheck
+    - errchkjson
+    - errname
+    - errorlint
+    - exhaustive
+    - fatcontext
+    - forcetypeassert
+    - gocheckcompilerdirectives
+    - gochecksumtype
+    - gosec
     - govet
     - ineffassign
+    - makezero
+    - musttag
+    - nilerr
+    - nilnesserr
+    - nilnil
+    - noctx
+    - nolintlint
+    - reassign
+    - recvcheck
+    - rowserrcheck
+    - sqlclosecheck
     - staticcheck
+    - testableexamples
+    - thelper
     - unused
-    - misspell
-    - revive
+    - usetesting
+    # Consistency and modern Go.
+    - canonicalheader
+    - decorder
+    - depguard
+    - dupword
+    - embeddedstructfieldcheck
+    - exptostd
+    - forbidigo
+    - funcorder
+    - gochecknoglobals
+    - gochecknoinits
     - gocritic
+    - godoclint
+    - godot
+    - gomoddirectives
+    - goprintffuncname
+    - iface
+    - importas
+    - inamedparam
+    - interfacebloat
+    - iotamixing
+    - mirror
+    - misspell
+    - modernize
+    - nakedret
+    - nosprintfhostport
+    - perfsprint
+    - predeclared
+    - revive
     - unconvert
+    - unparam
+    - usestdlibvars
+    - wastedassign
+    - whitespace
+    # Complexity. gocognit, not cyclop: a flat dispatch switch is easy to read.
+    - dupl
+    - funlen
+    - gocognit
+    - goconst
+    - maintidx
+    - nestif
+
+  settings:
+    errcheck:
+      check-type-assertions: true
+    exhaustive:
+      check:
+        # Map literals keyed by an enum are often sets, not full mappings.
+        - switch
+        - typeswitch
+      default-signifies-exhaustive: false
+    govet:
+      enable-all: true
+      disable:
+        - fieldalignment
+    staticcheck:
+      checks:
+        - all
+    gocritic:
+      enable-all: true
+      disabled-checks:
+        # Passing a config struct by pointer makes it mutable for no gain.
+        - hugeParam
+        # %q is Go quoting; SVG attributes need XML escaping, not %q.
+        - sprintfQuotedString
+        # exhaustive needs every enum value named. A value that shares the
+        # default's handling is written "case X: fallthrough" into default.
+        - emptyFallthrough
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+    modernize:
+      disable:
+        # omitzero changes JSON output: an empty non-nil slice is kept.
+        - omitzero
+    depguard:
+      rules:
+        # The core is dependency-free; only the raster package may import
+        # the rasterizer and image libraries.
+        core:
+          list-mode: strict
+          files:
+            - $all
+            - "!$test"
+            - "!**/raster/**"
+          allow:
+            - $gostd
+            - github.com/zkrebbekx/go-mermaid
+        raster:
+          list-mode: strict
+          files:
+            - "**/raster/**"
+            - "!$test"
+          allow:
+            - $gostd
+            - github.com/zkrebbekx/go-mermaid
+            - github.com/srwiley/oksvg
+            - github.com/srwiley/rasterx
+            - golang.org/x/image
+        tests:
+          list-mode: strict
+          files:
+            - $test
+          allow:
+            - $gostd
+            - github.com/zkrebbekx/go-mermaid
+            - github.com/smartystreets/goconvey
+            - github.com/srwiley/oksvg
+            - github.com/srwiley/rasterx
+            - golang.org/x/image
+    forbidigo:
+      forbid:
+        - pattern: ^fmt\.Print(f|ln)?$
+          msg: libraries return values or errors; they do not print
+        - pattern: ^(os\.Exit|log\.Fatal(f|ln)?)$
+          msg: only package main may exit the process
+    revive:
+      enable-all-rules: true
+      rules:
+        # goconst does this with a threshold; add-constant flags every 2 and
+        # 0.5 in geometry code.
+        - name: add-constant
+          disabled: true
+        # gofumpt owns layout; long SVG format strings read better unbroken.
+        - name: line-length-limit
+          disabled: true
+        # gocognit, nestif and funlen measure these, with the limits below.
+        - name: cognitive-complexity
+          disabled: true
+        - name: cyclomatic
+          disabled: true
+        - name: function-length
+          disabled: true
+        # Each diagram package exports one model; the count says nothing.
+        - name: max-public-structs
+          disabled: true
+        # No banned characters are configured.
+        - name: banned-characters
+          disabled: true
+        # The repository has one LICENSE file, not per-file headers.
+        - name: file-header
+          disabled: true
+        # A method keeps its receiver name for consistency even when unused.
+        - name: unused-receiver
+          disabled: true
+        # exhaustive checks switches; a default case would hide a missing one.
+        - name: enforce-switch-style
+          disabled: true
+        - name: unhandled-error
+          arguments:
+            - ^strings\.Builder\.Write.*$
+            - ^bytes\.Buffer\.Write.*$
+            - ^fmt\.Print.*$
+            - ^fmt\.Fprint.*$
+    gocognit:
+      min-complexity: 20
+    nestif:
+      min-complexity: 4
+    funlen:
+      lines: 80
+      statements: 50
+      ignore-comments: true
+
   exclusions:
     rules:
       # goconvey is conventionally dot-imported in tests.
@@ -21,11 +215,37 @@ linters:
         linters:
           - revive
         text: dot-imports
+      # Test bodies are long Given/When/Then trees and table data.
+      - path: _test\.go
+        linters:
+          - funlen
+          - dupl
+          - goconst
+          - maintidx
+          - gocognit
+      - path: _test\.go
+        linters:
+          - dupword
+          - exhaustive
+      # SVG path data: "L%s,%s L%s,%s" is two line-to commands.
+      - linters:
+          - dupword
+        text: Duplicate words \(L%s,%s\)
+      # Commands print to the terminal and set the exit status.
+      - path: (^cmd/|/cmd/)
+        linters:
+          - forbidigo
 
 formatters:
   enable:
-    - gofmt
-    - goimports
+    - gci
+    - gofumpt
+  settings:
+    gci:
+      sections:
+        - standard
+        - default
+        - localmodule
 
 issues:
   max-issues-per-linter: 0

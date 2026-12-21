@@ -98,7 +98,7 @@ func parseTask(line string, lineNo int) (*Task, error) {
 	}
 	t := &Task{Name: strings.TrimSpace(parts[0]), Score: score}
 	if len(parts) == 3 {
-		for _, a := range strings.Split(parts[2], ",") {
+		for a := range strings.SplitSeq(parts[2], ",") {
 			if a = strings.TrimSpace(a); a != "" {
 				t.Actors = append(t.Actors, a)
 			}
@@ -115,8 +115,8 @@ func firstWord(s string) string {
 }
 
 func stripComment(s string) string {
-	if i := strings.Index(s, "%%"); i >= 0 {
-		return s[:i]
+	if before, _, ok := strings.Cut(s, "%%"); ok {
+		return before
 	}
 	return s
 }

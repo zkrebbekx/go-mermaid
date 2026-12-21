@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/zkrebbekx/go-mermaid/internal/diagram"
 	"github.com/zkrebbekx/go-mermaid/internal/domain"
 	"github.com/zkrebbekx/go-mermaid/internal/layout"
 	"github.com/zkrebbekx/go-mermaid/internal/svgutil"
@@ -11,13 +12,7 @@ import (
 )
 
 // RenderOptions controls requirement diagram appearance.
-type RenderOptions struct {
-	Palette  theme.Palette
-	FontFace string
-	FontSize float64
-	Padding  float64
-	Title    string
-}
+type RenderOptions = diagram.Options
 
 // Render parses and renders requirement diagram source to SVG.
 func Render(src string, o RenderOptions) ([]byte, error) {
@@ -57,11 +52,7 @@ func svg(d *Diagram, g *domain.Graph, res *layout.Result, o RenderOptions) []byt
 	b.WriteByte('\n')
 	fmt.Fprintf(&b, `  <rect width="100%%" height="100%%" fill="%s"/>`, pal.Background)
 	b.WriteByte('\n')
-	if o.Title != "" {
-		fmt.Fprintf(&b, `  <text x="%s" y="%s" fill="%s" text-anchor="middle" font-weight="bold">%s</text>`,
-			svgutil.Num(w/2), svgutil.Num(pad+o.FontSize), pal.Text, svgutil.Esc(o.Title))
-		b.WriteByte('\n')
-	}
+	svgutil.Title(&b, o.Title, w/2, pad+o.FontSize, pal.Text)
 	fmt.Fprintf(&b, `  <g transform="translate(%s,%s)">`, svgutil.Num(pad), svgutil.Num(pad+titleH))
 	b.WriteByte('\n')
 
@@ -79,25 +70,22 @@ func svg(d *Diagram, g *domain.Graph, res *layout.Result, o RenderOptions) []byt
 // rows returns the display rows (name tag plus selected fields) for a node.
 func rows(n *Node) []string {
 	out := []string{"«" + tagFor(n) + "»", n.ID}
-	if n.IsElement {
-		if v := n.Fields["type"]; v != "" {
-			out = append(out, "type: "+v)
-		}
-	} else {
-		if v := n.Fields["id"]; v != "" {
-			out = append(out, "id: "+v)
-		}
-		// text is the body of the requirement. It was parsed and never drawn.
-		if v := n.Fields["text"]; v != "" {
-			out = append(out, wrapField("text", v)...)
-		}
-		if v := n.Fields["risk"]; v != "" {
-			out = append(out, "risk: "+v)
-		}
-		if v := n.Fields["verifymethod"]; v != "" {
-			out = append(out, "verifymethod: "+v)
+	field := func(name string) {
+		if v := n.Fields[name]; v != "" {
+			out = append(out, name+": "+v)
 		}
 	}
+	if n.IsElement {
+		field("type")
+		return out
+	}
+	field("id")
+	// text is the body of the requirement. It was parsed and never drawn.
+	if v := n.Fields["text"]; v != "" {
+		out = append(out, wrapField("text", v)...)
+	}
+	field("risk")
+	field("verifymethod")
 	return out
 }
 

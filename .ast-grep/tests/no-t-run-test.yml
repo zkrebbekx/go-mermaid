@@ -1,0 +1,7 @@
+id: no-t-run
+valid:
+  - |
+    func BenchmarkA(b *testing.B) { b.Run("x", func(b *testing.B) {}) }
+invalid:
+  - |
+    func TestA(t *testing.T) { t.Run("x", func(t *testing.T) {}) }

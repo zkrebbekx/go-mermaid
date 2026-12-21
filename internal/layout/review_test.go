@@ -11,7 +11,7 @@ func TestSelfLoopRanking(t *testing.T) {
 		g := graphFrom("graph TD\nA --> A\nA --> B")
 
 		Convey("When computing the layout", func() {
-			res, err := Compute(g, opts)
+			res, err := Compute(g, testOpts())
 
 			Convey("Then the self-loop does not collapse ranks and B sits below A", func() {
 				So(err, ShouldBeNil)

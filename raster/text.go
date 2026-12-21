@@ -2,6 +2,8 @@ package raster
 
 import (
 	_ "embed"
+	"encoding/hex"
+	xhtml "html"
 	"image"
 	"image/color"
 	"math"
@@ -9,27 +11,24 @@ import (
 	"strconv"
 	"strings"
 
-	xhtml "html"
-
-	"github.com/zkrebbekx/go-mermaid/internal/svgutil"
 	xdraw "golang.org/x/image/draw"
 	"golang.org/x/image/font"
 	"golang.org/x/image/font/opentype"
 	"golang.org/x/image/math/f64"
 	"golang.org/x/image/math/fixed"
+
+	"github.com/zkrebbekx/go-mermaid/internal/svgutil"
 )
 
 // oksvg does not render <text>, so we draw labels ourselves. We control the
 // SVG format, so a light regex pass over <text>/<tspan> elements is enough.
 
 var (
-	textRe     = regexp.MustCompile(`(?s)<text\b([^>]*)>(.*?)</text>`)
-	tspanRe    = regexp.MustCompile(`(?s)<tspan\b([^>]*)>(.*?)</tspan>`)
-	attrRe     = regexp.MustCompile(`([\w-]+)="([^"]*)"`)
-	groupRe    = regexp.MustCompile(`<g transform="translate\(([0-9.-]+),([0-9.-]+)\)">`)
-	rotateRe   = regexp.MustCompile(`rotate\(\s*(-?[0-9.]+)(?:[ ,]+(-?[0-9.]+)[ ,]+(-?[0-9.]+))?\s*\)`)
-	regularFnt *opentype.Font
-	boldFnt    *opentype.Font
+	textRe   = regexp.MustCompile(`(?s)<text\b([^>]*)>(.*?)</text>`)
+	tspanRe  = regexp.MustCompile(`(?s)<tspan\b([^>]*)>(.*?)</tspan>`)
+	attrRe   = regexp.MustCompile(`([\w-]+)="([^"]*)"`)
+	groupRe  = regexp.MustCompile(`<g transform="translate\(([0-9.-]+),([0-9.-]+)\)">`)
+	rotateRe = regexp.MustCompile(`rotate\(\s*(-?[0-9.]+)(?:[ ,]+(-?[0-9.]+)[ ,]+(-?[0-9.]+))?\s*\)`)
 )
 
 // Arimo has the advance widths of Helvetica and Arial, which layout measures
@@ -42,15 +41,48 @@ var (
 	arimoBold []byte
 )
 
-func init() {
-	regularFnt, _ = opentype.Parse(arimoRegular)
-	boldFnt, _ = opentype.Parse(arimoBold)
+// fonts holds the parsed embedded faces for one rasterization. A face that
+// fails to parse stays nil, and text in it is skipped.
+type fonts struct {
+	regular, bold *opentype.Font
 }
+
+func loadFonts() fonts {
+	var f fonts
+	if fnt, err := opentype.Parse(arimoRegular); err == nil {
+		f.regular = fnt
+	}
+	if fnt, err := opentype.Parse(arimoBold); err == nil {
+		f.bold = fnt
+	}
+	return f
+}
+
+// forWeight returns the face for an SVG font-weight value.
+func (f fonts) forWeight(weight string) *opentype.Font {
+	if weight == "bold" {
+		return f.bold
+	}
+	return f.regular
+}
+
+// textStyle is how one text element is drawn.
+type textStyle struct {
+	font   *opentype.Font
+	fill   color.Color
+	anchor string // SVG text-anchor: "", "middle" or "end"
+	size   float64
+	scale  float64
+}
+
+// point is a position in SVG user units, before scaling.
+type point struct{ x, y float64 }
 
 // drawText overlays the SVG's text elements onto img at the given scale.
 // Text inside the content group inherits that group's translate; text before
 // it (e.g. the title) does not.
 func drawText(img *image.RGBA, svg string, scale, rootSize float64) {
+	faces := loadFonts()
 	gx, gy, gIdx := 0.0, 0.0, -1
 	if loc := groupRe.FindStringSubmatchIndex(svg); loc != nil {
 		gx = numAttr(svg[loc[2]:loc[3]], "0")
@@ -64,10 +96,13 @@ func drawText(img *image.RGBA, svg string, scale, rootSize float64) {
 		}
 		attrs := parseAttrs(svg[loc[2]:loc[3]])
 		inner := svg[loc[4]:loc[5]]
-		fill := colorOf(attrs["fill"])
-		size := sizeOf(attrs["font-size"], rootSize)
-		bold := attrs["font-weight"] == "bold"
-		anchor := attrs["text-anchor"]
+		st := textStyle{
+			font:   faces.forWeight(attrs["font-weight"]),
+			fill:   colorOf(attrs["fill"]),
+			anchor: attrs["text-anchor"],
+			size:   sizeOf(attrs["font-size"], rootSize),
+			scale:  scale,
+		}
 		dy := numAttr(attrs["dy"], "0") // baseline shift, e.g. dy="-2" on labels
 
 		if strings.Contains(inner, "<tspan") {
@@ -75,7 +110,7 @@ func drawText(img *image.RGBA, svg string, scale, rootSize float64) {
 				ta := parseAttrs(ts[1])
 				x := numAttr(ta["x"], attrs["x"])
 				y := numAttr(ta["y"], attrs["y"]) + numAttr(ta["dy"], "0") + dy
-				drawString(img, xhtml.UnescapeString(ts[2]), x+ox, y+oy, size, scale, fill, bold, anchor)
+				drawString(img, xhtml.UnescapeString(ts[2]), point{x + ox, y + oy}, st)
 			}
 			continue
 		}
@@ -88,10 +123,10 @@ func drawText(img *image.RGBA, svg string, scale, rootSize float64) {
 				cx, _ = strconv.ParseFloat(m[2], 64)
 				cy, _ = strconv.ParseFloat(m[3], 64)
 			}
-			drawRotated(img, xhtml.UnescapeString(inner), x+ox, y+oy, (cx+ox)*scale, (cy+oy)*scale, ang, size, scale, fill, bold, anchor)
+			drawRotated(img, xhtml.UnescapeString(inner), point{x + ox, y + oy}, point{cx + ox, cy + oy}, ang, st)
 			continue
 		}
-		drawString(img, xhtml.UnescapeString(inner), x+ox, y+oy, size, scale, fill, bold, anchor)
+		drawString(img, xhtml.UnescapeString(inner), point{x + ox, y + oy}, st)
 	}
 }
 
@@ -99,16 +134,13 @@ func drawText(img *image.RGBA, svg string, scale, rootSize float64) {
 // embedded font has the widths layout measures, so text normally fits as is.
 // For a character that layout measures with a fallback width, the face is
 // shrunk to the width layout reserved, so glyphs stay in place.
-func buildFace(s string, size, scale float64, bold bool) (font.Face, float64) {
-	fnt := regularFnt
-	if bold {
-		fnt = boldFnt
-	}
-	if fnt == nil {
+func buildFace(s string, st textStyle) (face font.Face, advance float64) {
+	if st.font == nil {
 		return nil, 0
 	}
+	size, scale := st.size, st.scale
 	px := size * scale
-	face, err := opentype.NewFace(fnt, &opentype.FaceOptions{Size: px, DPI: 72})
+	face, err := opentype.NewFace(st.font, &opentype.FaceOptions{Size: px, DPI: 72})
 	if err != nil {
 		return nil, 0
 	}
@@ -117,7 +149,7 @@ func buildFace(s string, size, scale float64, bold bool) (font.Face, float64) {
 	if reserved := svgutil.TextWidth(s, size) * scale; reserved > 0 && adv > reserved+0.5 {
 		_ = face.Close()
 		px *= reserved / adv
-		face, err = opentype.NewFace(fnt, &opentype.FaceOptions{Size: px, DPI: 72})
+		face, err = opentype.NewFace(st.font, &opentype.FaceOptions{Size: px, DPI: 72})
 		if err != nil {
 			return nil, 0
 		}
@@ -127,20 +159,22 @@ func buildFace(s string, size, scale float64, bold bool) (font.Face, float64) {
 }
 
 // drawRotated renders s horizontally to a temp image, then rotates it by ang
-// degrees about (px,py) onto img — oksvg ignores text transforms, so we apply
-// the rotation ourselves (used for vertical axis labels).
-func drawRotated(img *image.RGBA, s string, x, y, px, py, ang, size, scale float64, fill color.Color, bold bool, anchor string) {
+// degrees about pivot onto img. oksvg ignores text transforms, so the
+// rotation is applied here (used for vertical axis labels).
+func drawRotated(img *image.RGBA, s string, at, pivot point, ang float64, st textStyle) {
 	if strings.TrimSpace(s) == "" {
 		return
 	}
-	face, adv := buildFace(s, size, scale, bold)
+	x, y, size, scale := at.x, at.y, st.size, st.scale
+	px, py := pivot.x*scale, pivot.y*scale
+	face, adv := buildFace(s, st)
 	if face == nil {
 		return
 	}
 	defer func() { _ = face.Close() }()
 
 	startX := x * scale
-	switch anchor {
+	switch st.anchor {
 	case "middle":
 		startX -= adv / 2
 	case "end":
@@ -155,7 +189,7 @@ func drawRotated(img *image.RGBA, s string, x, y, px, py, ang, size, scale float
 		return
 	}
 	tmp := image.NewRGBA(image.Rect(0, 0, tw, th))
-	d := &font.Drawer{Dst: tmp, Src: image.NewUniform(fill), Face: face}
+	d := &font.Drawer{Dst: tmp, Src: image.NewUniform(st.fill), Face: face}
 	d.Dot = fixed.Point26_6{X: 0, Y: fixed.Int26_6(ascent * 64)}
 	d.DrawString(s)
 
@@ -168,25 +202,25 @@ func drawRotated(img *image.RGBA, s string, x, y, px, py, ang, size, scale float
 	xdraw.BiLinear.Transform(img, s2d, tmp, tmp.Bounds(), xdraw.Over, nil)
 }
 
-func drawString(img *image.RGBA, s string, x, y, size, scale float64, fill color.Color, bold bool, anchor string) {
+func drawString(img *image.RGBA, s string, at point, st textStyle) {
 	if strings.TrimSpace(s) == "" {
 		return
 	}
-	face, adv := buildFace(s, size, scale, bold)
+	face, adv := buildFace(s, st)
 	if face == nil {
 		return
 	}
 	defer func() { _ = face.Close() }()
 
-	d := &font.Drawer{Dst: img, Src: image.NewUniform(fill), Face: face}
-	dx := x * scale
-	switch anchor {
+	d := &font.Drawer{Dst: img, Src: image.NewUniform(st.fill), Face: face}
+	dx := at.x * st.scale
+	switch st.anchor {
 	case "middle":
 		dx -= adv / 2
 	case "end":
 		dx -= adv
 	}
-	d.Dot = fixed.Point26_6{X: fixed.Int26_6(dx * 64), Y: fixed.Int26_6(y * scale * 64)}
+	d.Dot = fixed.Point26_6{X: fixed.Int26_6(dx * 64), Y: fixed.Int26_6(at.y * st.scale * 64)}
 	d.DrawString(s)
 }
 
@@ -229,16 +263,13 @@ func colorOf(s string) color.Color {
 	if !strings.HasPrefix(s, "#") {
 		return color.Black
 	}
-	hex := s[1:]
-	if len(hex) == 3 {
-		hex = string([]byte{hex[0], hex[0], hex[1], hex[1], hex[2], hex[2]})
+	digits := s[1:]
+	if len(digits) == 3 {
+		digits = string([]byte{digits[0], digits[0], digits[1], digits[1], digits[2], digits[2]})
 	}
-	if len(hex) != 6 {
+	rgb, err := hex.DecodeString(digits)
+	if err != nil || len(rgb) != 3 {
 		return color.Black
 	}
-	v, err := strconv.ParseUint(hex, 16, 32)
-	if err != nil {
-		return color.Black
-	}
-	return color.RGBA{R: byte(v >> 16), G: byte(v >> 8), B: byte(v), A: 255}
+	return color.RGBA{R: rgb[0], G: rgb[1], B: rgb[2], A: 255}
 }

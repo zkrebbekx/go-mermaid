@@ -1,0 +1,14 @@
+id: no-error-string-matching
+language: go
+severity: error
+message: Use errors.Is or errors.As, not the text of the error.
+note: Error text is for people. It changes without notice and breaks string matches.
+ignores:
+  - "**/*_test.go"
+rule:
+  any:
+    - pattern: strings.Contains($E.Error(), $$$)
+    - pattern: strings.HasPrefix($E.Error(), $$$)
+    - pattern: strings.HasSuffix($E.Error(), $$$)
+    - pattern: $E.Error() == $X
+    - pattern: $X == $E.Error()

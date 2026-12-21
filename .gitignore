@@ -24,3 +24,6 @@ testdata/fuzz/
 .idea/
 .vscode/
 .DS_Store
+
+# The CLI binary that `go build ./cmd/mermaid` writes in the repository root
+/mermaid

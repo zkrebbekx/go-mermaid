@@ -1,0 +1,18 @@
+id: no-log-in-library
+language: go
+severity: error
+message: Return the error or report it through an injected logger, not the log package.
+note: The log package writes to a global destination that the caller can't control.
+ignores:
+  - "**/*_test.go"
+  - "cmd/**"
+  - "**/cmd/**"
+rule:
+  pattern:
+    # A one-argument pkg.Func(x) parses as a type conversion on its own,
+    # so the pattern sits inside a function body.
+    context: 'func _() { log.$F($$$) }'
+    selector: call_expression
+constraints:
+  F:
+    regex: ^(Print|Printf|Println|Fatal|Fatalf|Fatalln|Panic|Panicf|Panicln)$

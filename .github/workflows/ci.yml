@@ -45,12 +45,51 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
-          go-version: "1.26"
+          go-version: "1.27"
           cache: true
       - name: golangci-lint
         uses: golangci/golangci-lint-action@v9
         with:
-          version: latest
+          # Pinned, so a new linter release cannot fail a build that did not
+          # change. Bump it on purpose and fix what it finds.
+          version: v2.16.0
+
+  hygiene:
+    name: tidy, fmt, vet, fix
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.27"
+          cache: true
+      # Each step fails when it would change a file, and prints the change.
+      - name: go.mod and go.sum are tidy
+        run: go mod tidy -diff
+      - name: Code is gofmt-formatted
+        run: |
+          unformatted=$(gofmt -s -l .)
+          if [ -n "$unformatted" ]; then
+            echo "Run gofmt -s -w on:"
+            echo "$unformatted"
+            exit 1
+          fi
+      - name: go vet
+        run: go vet ./...
+      - name: go fix (modernizers) has nothing to change
+        run: go fix -diff ./...
+
+  ast-grep:
+    name: ast-grep rules
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install ast-grep
+        run: npm install --global @ast-grep/cli@0.51.4
+      - name: Test the rules against their examples
+        run: ast-grep test --skip-snapshot-tests
+      - name: Scan the code
+        run: ast-grep scan
 
   gallery:
     name: gallery up to date
@@ -59,7 +98,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
-          go-version: "1.26"
+          go-version: "1.27"
           cache: true
       # The README images are committed. A rendering change must be followed
       # by `go run ./internal/gallery/cmd` or the README shows output the
@@ -76,7 +115,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-go@v7
         with:
-          go-version: "1.26"
+          go-version: "1.27"
           cache: true
       - name: Validate release config and build snapshot
         uses: goreleaser/goreleaser-action@v7

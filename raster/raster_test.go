@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"image"
+	"image/color"
 	"image/png"
 	"math"
 	"regexp"
@@ -11,6 +12,7 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+
 	mermaid "github.com/zkrebbekx/go-mermaid"
 	"github.com/zkrebbekx/go-mermaid/raster"
 )
@@ -128,11 +130,14 @@ func TestStrokesScale(t *testing.T) {
 	})
 }
 
-// alpha returns the opacity of the pixel at p. A hand-written SVG without a
-// page rect has a clear page.
+// alpha returns the 8-bit opacity of the pixel at p. A hand-written SVG
+// without a page rect has a clear page.
 func alpha(img image.Image, p image.Point) uint32 {
-	_, _, _, a := img.At(p.X, p.Y).RGBA()
-	return a >> 8
+	c, ok := color.AlphaModel.Convert(img.At(p.X, p.Y)).(color.Alpha)
+	if !ok {
+		return 0
+	}
+	return uint32(c.A)
 }
 
 // ink returns how far the pixel at p is from the white page of a rendered
@@ -237,36 +242,30 @@ func TestLinkHeadMarkers(t *testing.T) {
 			So(err, ShouldBeNil)
 
 			Convey("Then a circle is drawn 4 units back from both ends", func() {
-				So(opacityAt(img, image.Pt(85, 13)), ShouldEqual, 0xff)
-				So(opacityAt(img, image.Pt(14, 7)), ShouldEqual, 0xff)
+				So(alpha(img, image.Pt(85, 13)), ShouldEqual, 0xff)
+				So(alpha(img, image.Pt(14, 7)), ShouldEqual, 0xff)
 			})
 
 			Convey("Then a cross's arms reach off the line at both ends", func() {
-				So(opacityAt(img, image.Pt(83, 33)), ShouldBeGreaterThan, 0x80)
-				So(opacityAt(img, image.Pt(16, 27)), ShouldBeGreaterThan, 0x80)
+				So(alpha(img, image.Pt(83, 33)), ShouldBeGreaterThan, 0x80)
+				So(alpha(img, image.Pt(16, 27)), ShouldBeGreaterThan, 0x80)
 			})
 
 			Convey("Then a curved path gets markers at both ends", func() {
 				out, err := raster.RasterizeSVG([]byte(curved), 1)
 				So(err, ShouldBeNil)
-				img, err := png.Decode(bytes.NewReader(out))
+				curvedImg, err := png.Decode(bytes.NewReader(out))
 				So(err, ShouldBeNil)
-				So(opacityAt(img, image.Pt(85, 13)), ShouldEqual, 0xff)
-				So(opacityAt(img, image.Pt(14, 13)), ShouldEqual, 0xff)
+				So(alpha(curvedImg, image.Pt(85, 13)), ShouldEqual, 0xff)
+				So(alpha(curvedImg, image.Pt(14, 13)), ShouldEqual, 0xff)
 			})
 
 			Convey("Then an arrowhead fills the line near both tips", func() {
-				So(opacityAt(img, image.Pt(84, 51)), ShouldEqual, 0xff)
-				So(opacityAt(img, image.Pt(15, 48)), ShouldEqual, 0xff)
+				So(alpha(img, image.Pt(84, 51)), ShouldEqual, 0xff)
+				So(alpha(img, image.Pt(15, 48)), ShouldEqual, 0xff)
 			})
 		})
 	})
-}
-
-// opacityAt returns the alpha of the pixel at p; the page itself is clear.
-func opacityAt(img image.Image, p image.Point) uint32 {
-	_, _, _, a := img.At(p.X, p.Y).RGBA()
-	return a >> 8
 }
 
 func TestStrokesScaleOnFractionalViewBox(t *testing.T) {

@@ -171,7 +171,9 @@ func noteBox(d *Diagram, n *Note, face svgutil.Face, fontSize float64) (x, w flo
 		if p := d.participant(n.Of[0]); p != nil {
 			x = p.X - 12 - w
 		}
-	default: // NoteOver
+	case NoteOver:
+		fallthrough
+	default:
 		p1 := d.participant(n.Of[0])
 		p2 := d.participant(n.Of[len(n.Of)-1])
 		if p1 == nil || p2 == nil {

@@ -4,22 +4,18 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/zkrebbekx/go-mermaid/internal/diagram"
 	"github.com/zkrebbekx/go-mermaid/internal/svgutil"
-	"github.com/zkrebbekx/go-mermaid/internal/theme"
 )
 
 // RenderOptions controls journey diagram appearance.
-type RenderOptions struct {
-	Palette  theme.Palette
-	FontFace string
-	FontSize float64
-	Padding  float64
-	Title    string
-}
+type RenderOptions = diagram.Options
 
-// scoreColors maps satisfaction scores 1..5 to colors (red to green).
-var scoreColors = map[int]string{
-	1: "#e74c3c", 2: "#e67e22", 3: "#f1c40f", 4: "#2ecc71", 5: "#27ae60",
+// scoreColor returns the color for a satisfaction score, from red at 1 to
+// green at 5. A score outside 1..5 takes the nearest end.
+func scoreColor(score int) string {
+	colors := [...]string{"#e74c3c", "#e67e22", "#f1c40f", "#2ecc71", "#27ae60"}
+	return colors[clamp(score, 1, len(colors))-1]
 }
 
 const (
@@ -54,16 +50,8 @@ func svg(d *Diagram, o RenderOptions) []byte {
 	h := chartTop + chartH + labelH + pad
 
 	var b strings.Builder
-	fmt.Fprintf(&b, `<svg xmlns="http://www.w3.org/2000/svg" width="%s" height="%s" viewBox="0 0 %s %s" font-family="%s" font-size="%s">`,
-		svgutil.Num(w), svgutil.Num(h), svgutil.Num(w), svgutil.Num(h), svgutil.Esc(o.FontFace), svgutil.Num(o.FontSize))
-	b.WriteByte('\n')
-	fmt.Fprintf(&b, `  <rect width="100%%" height="100%%" fill="%s"/>`, pal.Background)
-	b.WriteByte('\n')
-	if o.Title != "" {
-		fmt.Fprintf(&b, `  <text x="%s" y="%s" fill="%s" text-anchor="middle" font-weight="bold">%s</text>`,
-			svgutil.Num(w/2), svgutil.Num(pad+o.FontSize), pal.Text, svgutil.Esc(o.Title))
-		b.WriteByte('\n')
-	}
+	svgutil.Open(&b, w, h, o.FontFace, o.FontSize, pal.Background)
+	svgutil.Title(&b, o.Title, w/2, pad+o.FontSize, pal.Text)
 
 	// Score-to-y mapping: score 5 near the top, 1 near the bottom.
 	yFor := func(score int) float64 {
@@ -79,7 +67,7 @@ func svg(d *Diagram, o RenderOptions) []byte {
 		}
 		x := pad + float64(idx)*colW
 		bw := float64(len(sec.Tasks)) * colW
-		band := scoreColors[(si%5)+1]
+		band := scoreColor((si % 5) + 1)
 		fmt.Fprintf(&b, `  <rect x="%s" y="%s" width="%s" height="%s" fill="%s" fill-opacity="0.25"/>`,
 			svgutil.Num(x), svgutil.Num(pad+titleH), svgutil.Num(bw), svgutil.Num(bandH), band)
 		b.WriteByte('\n')
@@ -109,7 +97,7 @@ func svg(d *Diagram, o RenderOptions) []byte {
 		x := pad + float64(i)*colW + colW/2
 		y := yFor(t.Score)
 		fmt.Fprintf(&b, `  <circle cx="%s" cy="%s" r="%s" fill="%s" stroke="%s"/>`,
-			svgutil.Num(x), svgutil.Num(y), svgutil.Num(pointR), scoreColors[clamp(t.Score, 1, 5)], pal.NodeStroke)
+			svgutil.Num(x), svgutil.Num(y), svgutil.Num(pointR), scoreColor(t.Score), pal.NodeStroke)
 		b.WriteByte('\n')
 		ly := chartTop + chartH + o.FontSize
 		fmt.Fprintf(&b, `  <text x="%s" y="%s" fill="%s" text-anchor="middle">%s</text>`,

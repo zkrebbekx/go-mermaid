@@ -4,12 +4,15 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+
 	"github.com/zkrebbekx/go-mermaid/internal/domain"
 	"github.com/zkrebbekx/go-mermaid/internal/lexer"
 )
 
 func graphOf(src string) *domain.Graph {
-	clean, styles, _, links := Preprocess(src)
+	clean, ds := Preprocess(src)
+	styles := ds.Styles
+	links := ds.LinkStyles
 	toks, err := lexer.Lex(clean)
 	if err != nil {
 		panic(err)
@@ -182,7 +185,6 @@ A@{ shape: diamond, label: "Hi" }`, domain.ShapeDiamond},
 A@{ shape: cylinder, label: "Hi" }`, domain.ShapeCylinder},
 		}
 		for _, c := range cases {
-			c := c
 			Convey("When parsing "+string(c.shape), func() {
 				g := graphOf(c.src)
 

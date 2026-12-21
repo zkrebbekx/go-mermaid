@@ -4,18 +4,13 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/zkrebbekx/go-mermaid/internal/diagram"
 	"github.com/zkrebbekx/go-mermaid/internal/svgutil"
 	"github.com/zkrebbekx/go-mermaid/internal/theme"
 )
 
 // RenderOptions controls sequence diagram appearance.
-type RenderOptions struct {
-	Palette  theme.Palette
-	FontFace string
-	FontSize float64
-	Padding  float64
-	Title    string
-}
+type RenderOptions = diagram.Options
 
 // Render parses, lays out, and renders sequence diagram source to SVG.
 func Render(src string, o RenderOptions) ([]byte, error) {
@@ -48,11 +43,7 @@ func svg(lay *Layout, o RenderOptions) []byte {
 	b.WriteByte('\n')
 	fmt.Fprintf(&b, `  <rect width="100%%" height="100%%" fill="%s"/>`, pal.Background)
 	b.WriteByte('\n')
-	if o.Title != "" {
-		fmt.Fprintf(&b, `  <text x="%s" y="%s" fill="%s" text-anchor="middle" font-weight="bold">%s</text>`,
-			svgutil.Num(w/2), svgutil.Num(pad+o.FontSize), pal.Text, svgutil.Esc(o.Title))
-		b.WriteByte('\n')
-	}
+	svgutil.Title(&b, o.Title, w/2, pad+o.FontSize, pal.Text)
 	fmt.Fprintf(&b, `  <g transform="translate(%s,%s)">`, svgutil.Num(pad+lay.OffsetX), svgutil.Num(pad+titleH))
 	b.WriteByte('\n')
 
@@ -132,7 +123,12 @@ func writeMessage(b *strings.Builder, m *Message, lay *Layout, pal theme.Palette
 	b.WriteByte('\n')
 
 	if m.Arrow.Head == HeadCross {
-		writeCross(b, to.X, m.Y, from.X < to.X, pal)
+		// The X sits just short of the receiver, on the sender's side.
+		cx := to.X + crossHalf
+		if from.X < to.X {
+			cx = to.X - crossHalf
+		}
+		writeCross(b, cx, m.Y, pal)
 	}
 	writeMsgText(b, label, (from.X+to.X)/2, m.Y-4, pal, "middle")
 }
@@ -223,13 +219,12 @@ func writeNote(b *strings.Builder, n *Note, lay *Layout, pal theme.Palette, o Re
 	b.WriteByte('\n')
 }
 
-// writeCross draws an X at the receiving end of a -x / --x message.
-func writeCross(b *strings.Builder, x, y float64, pointingRight bool, pal theme.Palette) {
-	const s = 5
-	cx := x + s
-	if pointingRight {
-		cx = x - s
-	}
+// crossHalf is half the width of the X drawn for a -x / --x message.
+const crossHalf = 5
+
+// writeCross draws an X centred on (cx, y).
+func writeCross(b *strings.Builder, cx, y float64, pal theme.Palette) {
+	const s = crossHalf
 	fmt.Fprintf(b, `    <path d="M%s,%s L%s,%s M%s,%s L%s,%s" stroke="%s"/>`,
 		svgutil.Num(cx-s), svgutil.Num(y-s), svgutil.Num(cx+s), svgutil.Num(y+s),
 		svgutil.Num(cx-s), svgutil.Num(y+s), svgutil.Num(cx+s), svgutil.Num(y-s), pal.Edge)

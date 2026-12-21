@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+
 	"github.com/zkrebbekx/go-mermaid/internal/domain"
 )
 
@@ -17,9 +18,8 @@ func TestDirections(t *testing.T) {
 			"graph RL\nA": domain.RightLeft,
 		}
 		for src, want := range cases {
-			src, want := src, want
 			Convey("When parsing "+src, func() {
-				g, err := parse(src)
+				g, err := parseFlowchart(src)
 
 				Convey("Then the graph direction matches", func() {
 					So(err, ShouldBeNil)
@@ -39,9 +39,8 @@ func TestArrowKinds(t *testing.T) {
 			"graph TD\nA ==> B":  domain.ArrowThick,
 		}
 		for src, want := range cases {
-			src, want := src, want
 			Convey("When parsing "+src, func() {
-				g, err := parse(src)
+				g, err := parseFlowchart(src)
 
 				Convey("Then the edge arrow kind matches", func() {
 					So(err, ShouldBeNil)
@@ -62,9 +61,8 @@ func TestParseErrors(t *testing.T) {
 			"unterminated label": "graph TD\nA -->|x B",
 		}
 		for name, src := range cases {
-			src := src
 			Convey("When parsing the "+name+" case", func() {
-				_, err := parse(src)
+				_, err := parseFlowchart(src)
 
 				Convey("Then it returns an error", func() {
 					So(err, ShouldNotBeNil)
@@ -94,9 +92,8 @@ func TestNodeShapes(t *testing.T) {
 			{"graph TD\nA[\\r/]", domain.ShapeTrapezoidAlt},
 		}
 		for _, c := range cases {
-			c := c
 			Convey("When parsing "+c.src, func() {
-				g, err := parse(c.src)
+				g, err := parseFlowchart(c.src)
 
 				Convey("Then the node shape matches", func() {
 					So(err, ShouldBeNil)
@@ -120,9 +117,8 @@ func TestMiddleFormLabels(t *testing.T) {
 			{"graph LR\nA -- two words --> B", "two words", domain.ArrowNormal},
 		}
 		for _, c := range cases {
-			c := c
 			Convey("When parsing "+c.src, func() {
-				g, err := parse(c.src)
+				g, err := parseFlowchart(c.src)
 
 				Convey("Then the label and arrow are captured on a single edge", func() {
 					So(err, ShouldBeNil)
@@ -137,7 +133,7 @@ func TestMiddleFormLabels(t *testing.T) {
 
 	Convey("Given a plain open link A -- B", t, func() {
 		Convey("When parsing", func() {
-			g, err := parse("graph LR\nA -- B")
+			g, err := parseFlowchart("graph LR\nA -- B")
 
 			Convey("Then it is a single open edge between two nodes", func() {
 				So(err, ShouldBeNil)
@@ -154,7 +150,7 @@ func TestSubgraphs(t *testing.T) {
 		src := "graph TD\nsubgraph one [Group One]\nA --> B\nend\nsubgraph two\nC --> D\nend\nB --> C"
 
 		Convey("When parsing", func() {
-			g, err := parse(src)
+			g, err := parseFlowchart(src)
 
 			Convey("Then subgraphs capture their titles and members", func() {
 				So(err, ShouldBeNil)
@@ -176,7 +172,7 @@ func TestSubgraphs(t *testing.T) {
 func TestStatementSeparators(t *testing.T) {
 	Convey("Given semicolon-separated statements", t, func() {
 		Convey("When parsing a single line and a header with inline statements", func() {
-			g, err := parse("graph TD; A --> B; B --> C")
+			g, err := parseFlowchart("graph TD; A --> B; B --> C")
 
 			Convey("Then all nodes and edges are parsed", func() {
 				So(err, ShouldBeNil)
@@ -189,7 +185,7 @@ func TestStatementSeparators(t *testing.T) {
 
 func TestFlowchartKeyword(t *testing.T) {
 	Convey("Given the 'flowchart' keyword", t, func() {
-		g, err := parse("flowchart LR\nA --> B")
+		g, err := parseFlowchart("flowchart LR\nA --> B")
 
 		Convey("When parsed", func() {
 			Convey("Then it behaves like 'graph' with a direction", func() {

@@ -1,0 +1,6 @@
+# ast-grep project config. Run `ast-grep scan` to check the code and
+# `ast-grep test` to check the rules against their examples.
+ruleDirs:
+  - .ast-grep/rules
+testConfigs:
+  - testDir: .ast-grep/tests

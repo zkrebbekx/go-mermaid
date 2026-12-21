@@ -1,37 +1,48 @@
 package sequence
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/zkrebbekx/go-mermaid/internal/syntax"
 )
 
-// arrowTokens are message operators, longest first so the longest match at a
-// position wins (e.g. "-->>" before "->>").
-var arrowTokens = []struct {
+// arrowToken is a message operator and the arrow it draws.
+type arrowToken struct {
 	tok   string
 	arrow Arrow
-}{
-	{"-->>", Arrow{Dashed: true, Head: HeadArrow}},
-	{"-->", Arrow{Dashed: true, Head: HeadNone}},
-	{"--x", Arrow{Dashed: true, Head: HeadCross}},
-	{"--)", Arrow{Dashed: true, Head: HeadArrow}},
-	{"->>", Arrow{Dashed: false, Head: HeadArrow}},
-	{"->", Arrow{Dashed: false, Head: HeadNone}},
-	{"-x", Arrow{Dashed: false, Head: HeadCross}},
-	{"-)", Arrow{Dashed: false, Head: HeadArrow}},
 }
 
-// frameKeywords open a grouping frame.
-var frameKeywords = map[string]bool{
-	"loop": true, "alt": true, "opt": true, "par": true,
-	"rect": true, "critical": true, "break": true,
+// arrowTokens returns the message operators, longest first so the longest
+// match at a position wins (e.g. "-->>" before "->>").
+func arrowTokens() [8]arrowToken {
+	return [...]arrowToken{
+		{"-->>", Arrow{Dashed: true, Head: HeadArrow}},
+		{"-->", Arrow{Dashed: true, Head: HeadNone}},
+		{"--x", Arrow{Dashed: true, Head: HeadCross}},
+		{"--)", Arrow{Dashed: true, Head: HeadArrow}},
+		{"->>", Arrow{Dashed: false, Head: HeadArrow}},
+		{"->", Arrow{Dashed: false, Head: HeadNone}},
+		{"-x", Arrow{Dashed: false, Head: HeadCross}},
+		{"-)", Arrow{Dashed: false, Head: HeadArrow}},
+	}
 }
 
-// blockKeywords open a block that is not drawn but is still closed by `end`.
-var blockKeywords = map[string]bool{
-	"box": true,
+// isFrameKeyword reports whether kw opens a grouping frame.
+func isFrameKeyword(kw string) bool {
+	switch kw {
+	case "loop", "alt", "opt", "par", "rect", "critical", "break":
+		return true
+	default:
+		return false
+	}
+}
+
+// isBlockKeyword reports whether kw opens a block that is not drawn but is
+// still closed by `end`.
+func isBlockKeyword(kw string) bool {
+	return kw == "box"
 }
 
 // openBlock is an entry on the block stack. A frame is drawn; a box is not,
@@ -70,57 +81,8 @@ func Parse(src string) (*Diagram, error) {
 			continue
 		}
 
-		kw := strings.ToLower(firstWord(line))
-		switch {
-		case kw == "participant" || kw == "actor":
-			if err := p.parseParticipant(line, lineNo); err != nil {
-				return nil, err
-			}
-		case kw == "note":
-			if err := p.parseNote(line, lineNo); err != nil {
-				return nil, err
-			}
-		case kw == "autonumber":
-			p.parseAutonumber(strings.TrimSpace(line[len("autonumber"):]))
-		case kw == "activate":
-			p.activate(strings.TrimSpace(line[len("activate"):]), p.d.rows)
-		case kw == "deactivate":
-			p.deactivate(strings.TrimSpace(line[len("deactivate"):]), p.d.rows)
-		case frameKeywords[kw]:
-			operand := strings.TrimSpace(line[len(kw):])
-			// The frame's label tab gets a row of its own, so it does not
-			// overlap the first message inside the frame.
-			f := &Frame{Type: kw, StartRow: p.nextRow()}
-			// `rect rgb(0,0,255)` gives a background colour, not a label.
-			// Without this the colour was drawn as the frame's text.
-			if kw == "rect" && isColor(operand) {
-				f.Color = operand
-			} else {
-				f.Label = operand
-			}
-			p.d.Frames = append(p.d.Frames, f)
-			p.open = append(p.open, openBlock{frame: f})
-		case kw == "else" || kw == "and":
-			if top := p.topFrame(); top != nil {
-				// Like the frame's tab, the divider and its label get a row
-				// of their own.
-				top.Sections = append(top.Sections, &Section{Row: p.nextRow(), Label: strings.TrimSpace(line[len(kw):])})
-			}
-		case kw == "end":
-			if n := len(p.open); n > 0 {
-				top := p.open[n-1]
-				p.open = p.open[:n-1]
-				if top.frame != nil {
-					top.frame.EndRow = p.d.rows - 1
-				}
-			}
-		case blockKeywords[kw]:
-			p.open = append(p.open, openBlock{})
-			continue
-		default:
-			if err := p.parseMessage(line, lineNo); err != nil {
-				return nil, err
-			}
+		if err := p.statement(line, lineNo); err != nil {
+			return nil, err
 		}
 	}
 
@@ -129,6 +91,68 @@ func Parse(src string) (*Diagram, error) {
 	}
 	p.closeOpenBars()
 	return p.d, nil
+}
+
+// statement applies one line after the header.
+func (p *parser) statement(line string, lineNo int) error {
+	kw := strings.ToLower(firstWord(line))
+	switch {
+	case kw == "participant" || kw == "actor":
+		return p.parseParticipant(line, lineNo)
+	case kw == "note":
+		return p.parseNote(line, lineNo)
+	case kw == "autonumber":
+		p.parseAutonumber(strings.TrimSpace(line[len("autonumber"):]))
+	case kw == "activate":
+		p.activate(strings.TrimSpace(line[len("activate"):]), p.d.rows)
+	case kw == "deactivate":
+		p.deactivate(strings.TrimSpace(line[len("deactivate"):]), p.d.rows)
+	case isFrameKeyword(kw):
+		p.openFrame(kw, strings.TrimSpace(line[len(kw):]))
+	case kw == "else" || kw == "and":
+		if top := p.topFrame(); top != nil {
+			// Like the frame's tab, the divider and its label get a row
+			// of their own.
+			top.Sections = append(top.Sections, &Section{Row: p.nextRow(), Label: strings.TrimSpace(line[len(kw):])})
+		}
+	case kw == "end":
+		p.closeBlock()
+	case isBlockKeyword(kw):
+		p.open = append(p.open, openBlock{})
+	default:
+		return p.parseMessage(line, lineNo)
+	}
+	return nil
+}
+
+// openFrame starts a grouping frame such as loop or alt.
+func (p *parser) openFrame(kw, operand string) {
+	// The frame's label tab gets a row of its own, so it does not
+	// overlap the first message inside the frame.
+	f := &Frame{Type: kw, StartRow: p.nextRow()}
+	// `rect rgb(0,0,255)` gives a background colour, not a label.
+	// Without this the colour was drawn as the frame's text.
+	if kw == "rect" && isColor(operand) {
+		f.Color = operand
+	} else {
+		f.Label = operand
+	}
+	p.d.Frames = append(p.d.Frames, f)
+	p.open = append(p.open, openBlock{frame: f})
+}
+
+// closeBlock ends the innermost open frame or box. A stray `end` does
+// nothing.
+func (p *parser) closeBlock() {
+	n := len(p.open)
+	if n == 0 {
+		return
+	}
+	top := p.open[n-1]
+	p.open = p.open[:n-1]
+	if top.frame != nil {
+		top.frame.EndRow = p.d.rows - 1
+	}
 }
 
 func (p *parser) nextRow() int {
@@ -143,9 +167,9 @@ func (p *parser) parseParticipant(line string, lineNo int) error {
 		return syntax.Errorf(lineNo, 1, "participant requires a name")
 	}
 	id, label := rest, rest
-	if idx := strings.Index(rest, " as "); idx >= 0 {
-		id = strings.TrimSpace(rest[:idx])
-		label = strings.TrimSpace(rest[idx+4:])
+	if before, after, ok := strings.Cut(rest, " as "); ok {
+		id = strings.TrimSpace(before)
+		label = strings.TrimSpace(after)
 	}
 	p.ensureParticipant(id, label)
 	return nil
@@ -160,9 +184,9 @@ func (p *parser) parseMessage(line string, lineNo int) error {
 	rest := line[idx+len(tok):]
 
 	toRaw, text := rest, ""
-	if c := strings.IndexByte(rest, ':'); c >= 0 {
-		toRaw = rest[:c]
-		text = strings.TrimSpace(rest[c+1:])
+	if before, after, ok := strings.Cut(rest, ":"); ok {
+		toRaw = before
+		text = strings.TrimSpace(after)
 	}
 	toRaw = strings.TrimSpace(toRaw)
 
@@ -211,12 +235,12 @@ func (p *parser) parseNote(line string, lineNo int) error {
 		return syntax.Errorf(lineNo, 1, "note needs 'right of', 'left of', or 'over'")
 	}
 	who, text := rest, ""
-	if c := strings.IndexByte(rest, ':'); c >= 0 {
-		who = rest[:c]
-		text = strings.TrimSpace(rest[c+1:])
+	if before, after, ok := strings.Cut(rest, ":"); ok {
+		who = before
+		text = strings.TrimSpace(after)
 	}
 	var of []string
-	for _, w := range strings.Split(who, ",") {
+	for w := range strings.SplitSeq(who, ",") {
 		if w = strings.TrimSpace(w); w != "" {
 			of = append(of, w)
 			p.ensureParticipant(w, w)
@@ -250,10 +274,7 @@ func (p *parser) deactivate(name string, row int) {
 
 // closeOpenBars ends any activations left open at the last row.
 func (p *parser) closeOpenBars() {
-	end := p.d.rows - 1
-	if end < 0 {
-		end = 0
-	}
+	end := max(p.d.rows-1, 0)
 	for name, st := range p.act {
 		for _, start := range st {
 			p.d.Bars = append(p.d.Bars, &Bar{Participant: name, StartRow: start, EndRow: end})
@@ -271,7 +292,7 @@ func (p *parser) ensureParticipant(id, label string) {
 // findArrow returns the earliest arrow operator in s (longest match wins).
 func findArrow(s string) (idx int, tok string, arrow Arrow) {
 	for i := 0; i < len(s); i++ {
-		for _, at := range arrowTokens {
+		for _, at := range arrowTokens() {
 			if strings.HasPrefix(s[i:], at.tok) {
 				return i, at.tok, at.arrow
 			}
@@ -288,17 +309,17 @@ func firstWord(s string) string {
 }
 
 func stripComment(s string) string {
-	if i := strings.Index(s, "%%"); i >= 0 {
-		return s[:i]
+	if before, _, ok := strings.Cut(s, "%%"); ok {
+		return before
 	}
 	return s
 }
 
 // topFrame returns the innermost open frame, skipping boxes, or nil.
 func (p *parser) topFrame() *Frame {
-	for i := len(p.open) - 1; i >= 0; i-- {
-		if p.open[i].frame != nil {
-			return p.open[i].frame
+	for _, ob := range slices.Backward(p.open) {
+		if ob.frame != nil {
+			return ob.frame
 		}
 	}
 	return nil

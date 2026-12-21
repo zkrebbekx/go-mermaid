@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+
 	"github.com/zkrebbekx/go-mermaid/raster"
 )
 
@@ -39,8 +40,8 @@ func TestGalleryIsUpToDate(t *testing.T) {
 			Convey("Then it records the raster version and one digest per gallery image", func() {
 				So(err, ShouldBeNil)
 				So(recorded[rasterKey], ShouldEqual, strconv.Itoa(raster.Version))
-				So(len(recorded), ShouldEqual, len(Names)+1)
-				for _, name := range Names {
+				So(len(recorded), ShouldEqual, len(Names())+1)
+				for _, name := range Names() {
 					So(recorded[name], ShouldNotBeEmpty)
 				}
 			})
@@ -50,8 +51,8 @@ func TestGalleryIsUpToDate(t *testing.T) {
 	Convey("Given every gallery image file", t, func() {
 		Convey("When looking for it on disk", func() {
 			Convey("Then it exists and holds PNG data", func() {
-				for _, name := range Names {
-					data, err := os.ReadFile(filepath.Join(targetDir(), name+".png"))
+				for _, name := range Names() {
+					data, err := os.ReadFile(filepath.Clean(filepath.Join(targetDir(), name+".png")))
 					So(err, ShouldBeNil)
 					So(bytes.HasPrefix(data, []byte("\x89PNG")), ShouldBeTrue)
 				}
@@ -69,7 +70,7 @@ func TestRenderIsDeterministic(t *testing.T) {
 			Convey("Then they match, so drift always means a real change", func() {
 				So(err1, ShouldBeNil)
 				So(err2, ShouldBeNil)
-				So(len(first), ShouldEqual, len(Names))
+				So(len(first), ShouldEqual, len(Names()))
 				for i := range first {
 					So(first[i].Digest, ShouldEqual, second[i].Digest)
 				}
@@ -101,7 +102,7 @@ func TestGalleryErrors(t *testing.T) {
 
 		Convey("Then every image is reported stale", func() {
 			So(err, ShouldBeNil)
-			So(len(stale), ShouldEqual, len(Names))
+			So(len(stale), ShouldEqual, len(Names()))
 		})
 	})
 }
@@ -110,19 +111,21 @@ func TestRasterVersionMakesImagesStale(t *testing.T) {
 	Convey("Given gallery images drawn by an older raster version", t, func() {
 		dir := t.TempDir()
 		So(Write(sourceDir(), dir), ShouldBeNil)
-		path := filepath.Join(dir, ManifestName)
-		data, err := os.ReadFile(path)
+		root, err := os.OpenRoot(dir)
+		So(err, ShouldBeNil)
+		defer func() { _ = root.Close() }()
+		data, err := root.ReadFile(ManifestName)
 		So(err, ShouldBeNil)
 		old := bytes.Replace(data, []byte(rasterKey+" "+strconv.Itoa(raster.Version)), []byte(rasterKey+" 0"), 1)
 		So(bytes.Equal(old, data), ShouldBeFalse)
-		So(os.WriteFile(path, old, 0o644), ShouldBeNil)
+		So(root.WriteFile(ManifestName, old, 0o600), ShouldBeNil)
 
 		Convey("When checking them", func() {
 			stale, err := Stale(sourceDir(), dir)
 
 			Convey("Then every image is stale, though no SVG changed", func() {
 				So(err, ShouldBeNil)
-				So(stale, ShouldHaveLength, len(Names))
+				So(stale, ShouldHaveLength, len(Names()))
 			})
 		})
 	})

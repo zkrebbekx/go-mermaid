@@ -45,8 +45,6 @@ func (d *Diagram) Periods() []*Period {
 // Parse builds a Diagram from timeline source.
 func Parse(src string) (*Diagram, error) {
 	d := &Diagram{}
-	var cur *Section
-
 	headerSeen := false
 	for i, raw := range strings.Split(src, "\n") {
 		lineNo := i + 1
@@ -65,30 +63,44 @@ func Parse(src string) (*Diagram, error) {
 		case strings.HasPrefix(line, "title "):
 			d.Title = strings.TrimSpace(line[len("title "):])
 		case strings.HasPrefix(line, "section "):
-			cur = &Section{Name: strings.TrimSpace(line[len("section "):])}
-			d.Sections = append(d.Sections, cur)
+			d.Sections = append(d.Sections, &Section{Name: strings.TrimSpace(line[len("section "):])})
 		default:
-			parts := strings.Split(line, ":")
-			if len(parts) < 2 {
-				return nil, syntax.Errorf(lineNo, 1, "expected 'time : event'")
+			p, err := parsePeriod(line, lineNo)
+			if err != nil {
+				return nil, err
 			}
-			p := &Period{Time: strings.TrimSpace(parts[0])}
-			for _, ev := range parts[1:] {
-				if ev = strings.TrimSpace(ev); ev != "" {
-					p.Events = append(p.Events, ev)
-				}
-			}
-			if cur == nil {
-				cur = &Section{}
-				d.Sections = append(d.Sections, cur)
-			}
-			cur.Periods = append(cur.Periods, p)
+			sec := d.lastSection()
+			sec.Periods = append(sec.Periods, p)
 		}
 	}
 	if !headerSeen {
 		return nil, syntax.Errorf(1, 1, "expected 'timeline' header")
 	}
 	return d, nil
+}
+
+// parsePeriod reads a `time : event [: event ...]` line.
+func parsePeriod(line string, lineNo int) (*Period, error) {
+	parts := strings.Split(line, ":")
+	if len(parts) < 2 {
+		return nil, syntax.Errorf(lineNo, 1, "expected 'time : event'")
+	}
+	p := &Period{Time: strings.TrimSpace(parts[0])}
+	for _, ev := range parts[1:] {
+		if ev = strings.TrimSpace(ev); ev != "" {
+			p.Events = append(p.Events, ev)
+		}
+	}
+	return p, nil
+}
+
+// lastSection returns the section that new periods join. Periods before the
+// first `section` line go into an unnamed section.
+func (d *Diagram) lastSection() *Section {
+	if len(d.Sections) == 0 {
+		d.Sections = append(d.Sections, &Section{})
+	}
+	return d.Sections[len(d.Sections)-1]
 }
 
 func firstWord(s string) string {
@@ -99,8 +111,8 @@ func firstWord(s string) string {
 }
 
 func stripComment(s string) string {
-	if i := strings.Index(s, "%%"); i >= 0 {
-		return s[:i]
+	if before, _, ok := strings.Cut(s, "%%"); ok {
+		return before
 	}
 	return s
 }

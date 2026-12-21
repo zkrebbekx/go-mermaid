@@ -63,9 +63,9 @@ func (d *Diagram) consumeBlock(e *Entity, lines []string, start int) int {
 func (d *Diagram) parseRelation(line string, lineNo int) error {
 	core := line
 	label := ""
-	if c := strings.IndexByte(line, ':'); c >= 0 {
-		core = line[:c]
-		label = strings.TrimSpace(line[c+1:])
+	if before, after, ok := strings.Cut(line, ":"); ok {
+		core = before
+		label = strings.TrimSpace(after)
 	}
 	fields := strings.Fields(core)
 	opIdx := -1
@@ -140,10 +140,10 @@ func cardLabel(tok string) string {
 
 func hasRelation(line string) bool {
 	core := line
-	if c := strings.IndexByte(line, ':'); c >= 0 {
-		core = line[:c]
+	if before, _, ok := strings.Cut(line, ":"); ok {
+		core = before
 	}
-	for _, f := range strings.Fields(core) {
+	for f := range strings.FieldsSeq(core) {
 		if strings.Contains(f, "--") || strings.Contains(f, "..") {
 			return true
 		}
@@ -159,8 +159,8 @@ func firstWord(s string) string {
 }
 
 func stripComment(s string) string {
-	if i := strings.Index(s, "%%"); i >= 0 {
-		return s[:i]
+	if before, _, ok := strings.Cut(s, "%%"); ok {
+		return before
 	}
 	return s
 }

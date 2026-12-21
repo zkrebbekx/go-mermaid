@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+
 	"github.com/zkrebbekx/go-mermaid/internal/domain"
 )
 
@@ -19,7 +20,7 @@ func TestReversedEdgeDirection(t *testing.T) {
 		g := graphFrom("graph TD\nA --> B\nB --> A")
 
 		Convey("When computing the layout", func() {
-			_, err := Compute(g, opts)
+			_, err := Compute(g, testOpts())
 
 			Convey("Then each edge's polyline starts at its source and ends at its target", func() {
 				So(err, ShouldBeNil)
@@ -46,7 +47,7 @@ func TestReversedEdgeDirection(t *testing.T) {
 		g := graphFrom("graph TD\nA --> B\nB --> C\nC --> A")
 
 		Convey("When computing the layout", func() {
-			_, err := Compute(g, opts)
+			_, err := Compute(g, testOpts())
 
 			Convey("Then the back edge C->A ends on A", func() {
 				So(err, ShouldBeNil)
@@ -65,12 +66,12 @@ func TestParallelEdgeLabels(t *testing.T) {
 		g := graphFrom("flowchart TD\nClient -->|request| API\nAPI -->|response| Client")
 
 		Convey("When computing the layout", func() {
-			res, err := Compute(g, opts)
+			res, err := Compute(g, testOpts())
 
 			Convey("Then the label boxes do not overlap", func() {
 				So(err, ShouldBeNil)
-				r0, ok0 := labelRect(g.Edges[0], opts.face(), opts.FontSize)
-				r1, ok1 := labelRect(g.Edges[1], opts.face(), opts.FontSize)
+				r0, ok0 := labelRect(g.Edges[0], testOpts().face(), testOpts().FontSize)
+				r1, ok1 := labelRect(g.Edges[1], testOpts().face(), testOpts().FontSize)
 				So(ok0, ShouldBeTrue)
 				So(ok1, ShouldBeTrue)
 				So(overlaps(r0, r1), ShouldBeFalse)
@@ -86,7 +87,7 @@ func TestParallelEdgeLabels(t *testing.T) {
 			Convey("Then nothing is placed at a negative coordinate and the bounds cover the labels", func() {
 				So(err, ShouldBeNil)
 				for _, e := range g.Edges {
-					r, _ := labelRect(e, opts.face(), opts.FontSize)
+					r, _ := labelRect(e, testOpts().face(), testOpts().FontSize)
 					So(r.Min.X, ShouldBeGreaterThanOrEqualTo, 0)
 					So(r.Min.Y, ShouldBeGreaterThanOrEqualTo, 0)
 					So(r.Min.X+r.Size.W, ShouldBeLessThanOrEqualTo, res.Width)
@@ -103,12 +104,12 @@ func TestParallelEdgeLabels(t *testing.T) {
 		g := graphFrom("flowchart LR\nClient -->|request| API\nAPI -->|response| Client")
 
 		Convey("When computing the layout", func() {
-			_, err := Compute(g, opts)
+			_, err := Compute(g, testOpts())
 
 			Convey("Then the labels clear each other and each sits on its own edge", func() {
 				So(err, ShouldBeNil)
-				r0, _ := labelRect(g.Edges[0], opts.face(), opts.FontSize)
-				r1, _ := labelRect(g.Edges[1], opts.face(), opts.FontSize)
+				r0, _ := labelRect(g.Edges[0], testOpts().face(), testOpts().FontSize)
+				r1, _ := labelRect(g.Edges[1], testOpts().face(), testOpts().FontSize)
 				So(overlaps(r0, r1), ShouldBeFalse)
 				for _, e := range g.Edges {
 					So(onPolyline(labelCentre(e), e.Points), ShouldBeTrue)
@@ -121,14 +122,14 @@ func TestParallelEdgeLabels(t *testing.T) {
 		g := graphFrom("graph TD\nA -->|alpha| B\nA -->|beta| B\nB -->|gamma| A")
 
 		Convey("When computing the layout", func() {
-			_, err := Compute(g, opts)
+			_, err := Compute(g, testOpts())
 
 			Convey("Then no two label boxes overlap", func() {
 				So(err, ShouldBeNil)
 				for i := range g.Edges {
 					for j := i + 1; j < len(g.Edges); j++ {
-						ri, _ := labelRect(g.Edges[i], opts.face(), opts.FontSize)
-						rj, _ := labelRect(g.Edges[j], opts.face(), opts.FontSize)
+						ri, _ := labelRect(g.Edges[i], testOpts().face(), testOpts().FontSize)
+						rj, _ := labelRect(g.Edges[j], testOpts().face(), testOpts().FontSize)
 						So(overlaps(ri, rj), ShouldBeFalse)
 					}
 				}
@@ -140,7 +141,7 @@ func TestParallelEdgeLabels(t *testing.T) {
 		g := graphFrom("graph TD\nA -->|yes| B\nA --> C")
 
 		Convey("When computing the layout", func() {
-			_, err := Compute(g, opts)
+			_, err := Compute(g, testOpts())
 
 			Convey("Then the label is centred on the routed path", func() {
 				So(err, ShouldBeNil)
@@ -156,13 +157,13 @@ func TestEdgeLabelLineBreaks(t *testing.T) {
 		g := graphFrom("flowchart TD\nA -->|line one<br/>line two| B")
 
 		Convey("When computing the layout", func() {
-			_, err := Compute(g, opts)
+			_, err := Compute(g, testOpts())
 
 			Convey("Then the label box is sized for two lines, not one long one", func() {
 				So(err, ShouldBeNil)
-				sz := labelSize(g.Edges[0].Label, opts.face(), opts.FontSize)
-				So(sz.H, ShouldAlmostEqual, opts.FontSize*2+4, 0.01)
-				oneLine := labelSize("line one", opts.face(), opts.FontSize)
+				sz := labelSize(g.Edges[0].Label, testOpts().face(), testOpts().FontSize)
+				So(sz.H, ShouldAlmostEqual, testOpts().FontSize*2+4, 0.01)
+				oneLine := labelSize("line one", testOpts().face(), testOpts().FontSize)
 				So(sz.W, ShouldAlmostEqual, oneLine.W, 0.01)
 			})
 		})

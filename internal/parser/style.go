@@ -16,57 +16,74 @@ type classAssign struct {
 
 // Preprocess pulls flowchart styling directives (classDef, class, style, and
 // inline :::class) out of the source. It returns the source with those
-// directives removed (so the lexer never sees their CSS-like payloads) and a
-// map of node ID to resolved Style. Directive order does not matter.
-func Preprocess(src string) (string, map[string]*domain.Style, map[string]string, *LinkStyles) {
-	classDefs := map[string]*domain.Style{}
-	styles := map[string]*domain.Style{}
-	links := map[string]string{}
-	linkStyles := &LinkStyles{ByIndex: map[int]*domain.Style{}}
-
-	var pending []classAssign
-
+// directives removed (so the lexer never sees their CSS-like payloads) and
+// the directives. Directive order does not matter.
+func Preprocess(src string) (string, *Directives) {
+	ds := &Directives{
+		Styles:     map[string]*domain.Style{},
+		Links:      map[string]string{},
+		LinkStyles: &LinkStyles{ByIndex: map[int]*domain.Style{}},
+		classDefs:  map[string]*domain.Style{},
+	}
 	var kept []string
-	for _, line := range strings.Split(src, "\n") {
-		t := strings.TrimSpace(line)
-		switch {
-		case strings.HasPrefix(t, "classDef "):
-			name, st := parseClassDef(t)
-			if name != "" {
-				classDefs[name] = st
-			}
-		case strings.HasPrefix(t, "class "):
-			rest := strings.Fields(strings.TrimSpace(t[len("class "):]))
-			if len(rest) >= 2 {
-				ids := strings.Split(rest[0], ",")
-				pending = append(pending, classAssign{ids: ids, name: rest[1]})
-			}
-		case strings.HasPrefix(t, "style "):
-			id, st := parseStyleStmt(t)
-			if id != "" {
-				mergeStyle(styles, id, st)
-			}
-		case strings.HasPrefix(t, "linkStyle "):
-			parseLinkStyle(t, linkStyles)
-		case strings.HasPrefix(t, "click "):
-			if id, url := parseClick(t); id != "" && url != "" {
-				links[id] = url
-			}
-		default:
-			kept = append(kept, stripInline(expandShapeMeta(line), &pending))
+	for line := range strings.SplitSeq(src, "\n") {
+		if !ds.take(strings.TrimSpace(line)) {
+			kept = append(kept, stripInline(expandShapeMeta(line), &ds.pending))
 		}
 	}
+	ds.applyClasses()
+	return strings.Join(kept, "\n"), ds
+}
 
-	for _, a := range pending {
-		st, ok := classDefs[a.name]
+// Directives holds the styling statements of one flowchart.
+type Directives struct {
+	Styles     map[string]*domain.Style // resolved style per node ID
+	Links      map[string]string        // click target URL per node ID
+	LinkStyles *LinkStyles
+
+	classDefs map[string]*domain.Style
+	pending   []classAssign // class assignments, applied once every classDef is known
+}
+
+// take records t if it is a styling directive and reports whether it was.
+func (ds *Directives) take(t string) bool {
+	switch {
+	case strings.HasPrefix(t, "classDef "):
+		if name, st := parseClassDef(t); name != "" {
+			ds.classDefs[name] = st
+		}
+	case strings.HasPrefix(t, "class "):
+		if rest := strings.Fields(strings.TrimSpace(t[len("class "):])); len(rest) >= 2 {
+			ds.pending = append(ds.pending, classAssign{ids: strings.Split(rest[0], ","), name: rest[1]})
+		}
+	case strings.HasPrefix(t, "style "):
+		if id, st := parseStyleStmt(t); id != "" {
+			mergeStyle(ds.Styles, id, st)
+		}
+	case strings.HasPrefix(t, "linkStyle "):
+		parseLinkStyle(t, ds.LinkStyles)
+	case strings.HasPrefix(t, "click "):
+		if id, url := parseClick(t); id != "" && url != "" {
+			ds.Links[id] = url
+		}
+	default:
+		return false
+	}
+	return true
+}
+
+// applyClasses merges each assigned class into the styles of its nodes. A
+// class with no classDef is ignored.
+func (ds *Directives) applyClasses() {
+	for _, a := range ds.pending {
+		st, ok := ds.classDefs[a.name]
 		if !ok {
 			continue
 		}
 		for _, id := range a.ids {
-			mergeStyle(styles, strings.TrimSpace(id), st)
+			mergeStyle(ds.Styles, strings.TrimSpace(id), st)
 		}
 	}
-	return strings.Join(kept, "\n"), styles, links, linkStyles
 }
 
 // parseClick handles "click ID href "URL"" and "click ID "URL"".
@@ -215,7 +232,7 @@ func parseStyleStmt(line string) (string, *domain.Style) {
 // parseProps parses "fill:#f9f,stroke:#333,color:#fff" into a Style.
 func parseProps(s string) *domain.Style {
 	st := &domain.Style{}
-	for _, kv := range strings.Split(s, ",") {
+	for kv := range strings.SplitSeq(s, ",") {
 		k, v, ok := strings.Cut(kv, ":")
 		if !ok {
 			continue
@@ -292,7 +309,7 @@ func parseLinkStyle(line string, into *LinkStyles) {
 		into.Default = st
 		return
 	}
-	for _, part := range strings.Split(sel, ",") {
+	for part := range strings.SplitSeq(sel, ",") {
 		n, err := strconv.Atoi(strings.TrimSpace(part))
 		if err != nil {
 			continue
@@ -305,17 +322,27 @@ func parseLinkStyle(line string, into *LinkStyles) {
 // label: "Hi" }` on one line.
 var shapeMetaRe = regexp.MustCompile(`([A-Za-z0-9_.-]+)@\{([^}]*)\}`)
 
-// shapeDelims maps a Mermaid 11 shape name onto the bracket pair the lexer
-// already understands.
-var shapeDelims = map[string][2]string{
-	"rect": {"[", "]"}, "rectangle": {"[", "]"}, "process": {"[", "]"},
-	"rounded": {"(", ")"}, "round": {"(", ")"},
-	"stadium": {"([", "])"}, "pill": {"([", "])"},
-	"circle":  {"((", "))"},
-	"diamond": {"{", "}"}, "decision": {"{", "}"}, "rhombus": {"{", "}"},
-	"hexagon": {"{{", "}}"}, "hex": {"{{", "}}"},
-	"cylinder": {"[(", ")]"}, "database": {"[(", ")]"}, "db": {"[(", ")]"},
-	"subroutine": {"[[", "]]"}, "subprocess": {"[[", "]]"},
+// shapeDelims returns the bracket pair the lexer understands for a
+// Mermaid 11 shape name. An unknown name gets a rectangle.
+func shapeDelims(shape string) (open, closeDelim string) {
+	switch shape {
+	case "rounded", "round":
+		return "(", ")"
+	case "stadium", "pill":
+		return "([", "])"
+	case "circle":
+		return "((", "))"
+	case "diamond", "decision", "rhombus":
+		return "{", "}"
+	case "hexagon", "hex":
+		return "{{", "}}"
+	case "cylinder", "database", "db":
+		return "[(", ")]"
+	case "subroutine", "subprocess":
+		return "[[", "]]"
+	default: // rect, rectangle, process and unknown names
+		return "[", "]"
+	}
 }
 
 // expandShapeMeta rewrites the Mermaid 11 metadata form into the bracket form
@@ -339,11 +366,8 @@ func expandShapeMeta(line string) string {
 				label = v
 			}
 		}
-		d, ok := shapeDelims[shape]
-		if !ok {
-			d = [2]string{"[", "]"}
-		}
-		return id + d[0] + label + d[1]
+		open, closeDelim := shapeDelims(shape)
+		return id + open + label + closeDelim
 	})
 }
 

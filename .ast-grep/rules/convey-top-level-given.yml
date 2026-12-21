@@ -1,0 +1,14 @@
+id: convey-top-level-given
+language: go
+severity: error
+message: Start the outermost Convey block with "Given".
+files:
+  - "**/*_test.go"
+rule:
+  pattern: Convey($DESC, t, $$$)
+  not:
+    has:
+      field: arguments
+      has:
+        nthChild: 1
+        regex: ^"Given 

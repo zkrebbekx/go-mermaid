@@ -24,7 +24,6 @@ func TestDetectKind(t *testing.T) {
 			{"empty", "", kindUnknown},
 		}
 		for _, c := range cases {
-			c := c
 			Convey("When detecting the "+c.name+" case", func() {
 				got := detectKind(c.src)
 

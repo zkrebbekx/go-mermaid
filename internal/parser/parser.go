@@ -111,41 +111,12 @@ func (p *parser) parseStatement() error {
 		return err
 	}
 	for p.at(lexer.Arrow) {
-		arrowTok := p.cur()
-		tail := tailOf(arrowTok.Val)
+		opener := p.cur()
 		p.next()
-
-		label := ""
-		if p.at(lexer.Pipe) {
-			p.next()
-			if !p.at(lexer.Text) {
-				return p.errAt(p.cur(), "expected edge label text")
-			}
-			label = p.cur().Val
-			p.next()
-			if !p.at(lexer.Pipe) {
-				return p.errAt(p.cur(), "expected closing '|'")
-			}
-			p.next()
-		} else if opensLabel(arrowTok.Val) {
-			// Possible middle-form label: A -- text --> B / A == t ==> B.
-			// Words between the opener and a second connector are the label,
-			// and that second connector sets the line style and the head.
-			saved := p.pos
-			var words []string
-			for p.at(lexer.Ident) || p.at(lexer.Text) {
-				words = append(words, p.cur().Val)
-				p.next()
-			}
-			if len(words) > 0 && p.at(lexer.Arrow) {
-				label = strings.Join(words, " ")
-				arrowTok = p.cur()
-				p.next()
-			} else {
-				p.pos = saved // not middle-form; treat as a normal link
-			}
+		label, arrowTok, err := p.parseEdgeLabel(opener)
+		if err != nil {
+			return err
 		}
-
 		to, err := p.parseNodeList()
 		if err != nil {
 			return err
@@ -160,13 +131,56 @@ func (p *parser) parseStatement() error {
 					Label: label,
 					Arrow: arrowKind(arrowTok.Val),
 					Head:  headOf(arrowTok.Val),
-					Tail:  tail,
+					Tail:  tailOf(opener.Val),
 				})
 			}
 		}
 		from = to
 	}
 	return nil
+}
+
+// parseEdgeLabel reads the label of the link that opener starts, in the
+// pipe form (-->|text|) or the middle form (-- text -->). It returns the
+// connector that sets the line style and the head: the second connector in
+// the middle form, otherwise opener.
+func (p *parser) parseEdgeLabel(opener lexer.Token) (label string, arrow lexer.Token, err error) {
+	if p.at(lexer.Pipe) {
+		label, err = p.parsePipeLabel()
+		return label, opener, err
+	}
+	if !opensLabel(opener.Val) {
+		return "", opener, nil
+	}
+	// Possible middle-form label: A -- text --> B / A == t ==> B.
+	saved := p.pos
+	var words []string
+	for p.at(lexer.Ident) || p.at(lexer.Text) {
+		words = append(words, p.cur().Val)
+		p.next()
+	}
+	if len(words) == 0 || !p.at(lexer.Arrow) {
+		p.pos = saved // not middle-form; treat as a normal link
+		return "", opener, nil
+	}
+	arrow = p.cur()
+	p.next()
+	return strings.Join(words, " "), arrow, nil
+}
+
+// parsePipeLabel reads |text| after a connector.
+func (p *parser) parsePipeLabel() (string, error) {
+	p.next()
+	if !p.at(lexer.Text) {
+		return "", p.errAt(p.cur(), "expected edge label text")
+	}
+	label := p.cur().Val
+	p.next()
+	if !p.at(lexer.Pipe) {
+		return "", p.errAt(p.cur(), "expected closing '|'")
+	}
+	p.next()
+	return label, nil
 }
 
 // parseNodeList reads one or more node references joined by "&". Mermaid uses

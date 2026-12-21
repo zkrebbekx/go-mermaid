@@ -5,12 +5,13 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+
 	"github.com/zkrebbekx/go-mermaid/internal/domain"
 )
 
 // primarySpan returns the extent of a node along the layout's rank axis.
-func primarySpan(n *domain.Node, vertical bool) (lo, hi float64) {
-	if vertical {
+func primarySpan(n *domain.Node, ax axis) (lo, hi float64) {
+	if ax == axisVertical {
 		return n.Pos.Y, n.Pos.Y + n.Size.H
 	}
 	return n.Pos.X, n.Pos.X + n.Size.W
@@ -22,12 +23,12 @@ func TestElbowSitsInTheGap(t *testing.T) {
 		g.NodeByID("Huge").Size = domain.Size{W: 90, H: 460}
 
 		Convey("When computing the layout", func() {
-			_, err := Compute(g, opts)
+			_, err := Compute(g, testOpts())
 
 			Convey("Then no edge point falls inside the box it leaves", func() {
 				So(err, ShouldBeNil)
 				huge := g.NodeByID("Huge")
-				top, bottom := primarySpan(huge, true)
+				top, bottom := primarySpan(huge, axisVertical)
 				for _, e := range g.Edges {
 					for i, p := range e.Points {
 						if i == 0 {
@@ -61,7 +62,7 @@ func TestElbowSitsInTheGap(t *testing.T) {
 		g := graphFrom("graph TD\nA --> B\nA --> C")
 
 		Convey("When computing the layout", func() {
-			_, err := Compute(g, opts)
+			_, err := Compute(g, testOpts())
 
 			Convey("Then the elbow still sits between the ranks", func() {
 				So(err, ShouldBeNil)
@@ -104,7 +105,7 @@ func TestSubgraphMembersStayTogether(t *testing.T) {
 		g := graphFrom(src)
 
 		Convey("When computing the layout", func() {
-			_, err := Compute(g, opts)
+			_, err := Compute(g, testOpts())
 
 			Convey("Then no outsider sits between two members on the same rank", func() {
 				So(err, ShouldBeNil)
@@ -151,7 +152,7 @@ func TestSubgraphMembersStayTogether(t *testing.T) {
 		g := graphFrom(src)
 
 		Convey("When computing the layout", func() {
-			_, err := Compute(g, opts)
+			_, err := Compute(g, testOpts())
 
 			Convey("Then each subgraph's members are contiguous on their rank", func() {
 				So(err, ShouldBeNil)
@@ -199,7 +200,7 @@ func TestSubgraphMembersStayTogether(t *testing.T) {
 		g := graphFrom("flowchart TD\nA --> B\nA --> C\nB --> D\nC --> D")
 
 		Convey("When computing the layout", func() {
-			_, err := Compute(g, opts)
+			_, err := Compute(g, testOpts())
 
 			Convey("Then the ordering pass leaves it alone", func() {
 				So(err, ShouldBeNil)

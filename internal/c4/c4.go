@@ -68,45 +68,47 @@ func Parse(src string) (*Diagram, error) {
 			headerSeen = true
 			continue
 		}
-		switch {
-		case strings.HasPrefix(line, "title "):
-			d.Title = strings.TrimSpace(line[len("title "):])
-		case strings.HasPrefix(line, "Update"):
-			// UpdateElementStyle / UpdateRelStyle / UpdateLayoutConfig are
-			// styling directives. They contain "(", so without this case they
-			// fell through and drew an element box holding the style argument.
-
-		case strings.HasPrefix(line, "Rel") && strings.Contains(line, "("):
-			args := parseArgs(line)
-			if len(args) >= 2 {
-				r := &Rel{From: args[0], To: args[1]}
-				if len(args) >= 3 {
-					r.Label = args[2]
-				}
-				if len(args) >= 4 {
-					r.Tech = args[3]
-				}
-				d.Rels = append(d.Rels, r)
-			}
-		case strings.HasPrefix(line, "Boundary"), strings.HasPrefix(line, "Enterprise_Boundary"),
-			strings.HasPrefix(line, "System_Boundary"), strings.HasPrefix(line, "}"), line == "{":
-			// boundaries are not yet drawn; skip
-		case strings.Contains(line, "("):
-			kind := line[:strings.IndexByte(line, '(')]
-			args := parseArgs(line)
-			if len(args) >= 2 {
-				e := &Element{ID: args[0], Kind: strings.TrimSpace(kind), Label: args[1]}
-				if len(args) >= 3 {
-					e.Descr = args[2]
-				}
-				d.Elements = append(d.Elements, e)
-			}
-		}
+		d.parseStatement(line)
 	}
 	if !headerSeen {
 		return nil, syntax.Errorf(1, 1, "expected a C4 header")
 	}
 	return d, nil
+}
+
+// parseStatement adds one statement after the header to the diagram.
+// Unknown statements are skipped.
+func (d *Diagram) parseStatement(line string) {
+	switch {
+	case strings.HasPrefix(line, "title "):
+		d.Title = strings.TrimSpace(line[len("title "):])
+	case strings.HasPrefix(line, "Update"):
+		// UpdateElementStyle / UpdateRelStyle / UpdateLayoutConfig are
+		// styling directives. They contain "(", so without this case they
+		// fell through and drew an element box holding the style argument.
+	case strings.HasPrefix(line, "Rel") && strings.Contains(line, "("):
+		if args := parseArgs(line); len(args) >= 2 {
+			d.Rels = append(d.Rels, &Rel{From: args[0], To: args[1], Label: argAt(args, 2), Tech: argAt(args, 3)})
+		}
+	case strings.HasPrefix(line, "Boundary"), strings.HasPrefix(line, "Enterprise_Boundary"),
+		strings.HasPrefix(line, "System_Boundary"), strings.HasPrefix(line, "}"), line == "{":
+		// boundaries are not yet drawn; skip
+	case strings.Contains(line, "("):
+		kind := line[:strings.IndexByte(line, '(')]
+		if args := parseArgs(line); len(args) >= 2 {
+			d.Elements = append(d.Elements, &Element{
+				ID: args[0], Kind: strings.TrimSpace(kind), Label: args[1], Descr: argAt(args, 2),
+			})
+		}
+	}
+}
+
+// argAt returns args[i], or "" when there are fewer arguments.
+func argAt(args []string, i int) string {
+	if i < len(args) {
+		return args[i]
+	}
+	return ""
 }
 
 // parseArgs returns the comma-separated arguments inside the first (...) on the
@@ -140,8 +142,8 @@ func parseArgs(line string) []string {
 }
 
 func stripComment(s string) string {
-	if i := strings.Index(s, "%%"); i >= 0 {
-		return s[:i]
+	if before, _, ok := strings.Cut(s, "%%"); ok {
+		return before
 	}
 	return s
 }

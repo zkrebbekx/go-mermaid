@@ -1,18 +1,21 @@
 package class
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/zkrebbekx/go-mermaid/internal/syntax"
 )
 
-// relOps are class relationship operators, ordered so the longest match at a
-// position wins. Every operator contains "--" or ".." as its line.
-var relOps = []string{
-	"<|--", "--|>", "<|..", "..|>",
-	"*--", "--*", "o--", "--o",
-	"-->", "<--", "..>", "<..",
-	"--", "..",
+// relOps returns the class relationship operators, ordered so the longest
+// match at a position wins. Every operator contains "--" or ".." as its line.
+func relOps() [14]string {
+	return [...]string{
+		"<|--", "--|>", "<|..", "..|>",
+		"*--", "--*", "o--", "--o",
+		"-->", "<--", "..>", "<..",
+		"--", "..",
+	}
 }
 
 // Parse builds a Diagram from class diagram source.
@@ -99,10 +102,8 @@ func (d *Diagram) declare(name, ns string) *Class {
 	if ns != "" {
 		c.Namespace = ns
 		if n := d.namespace(ns); n != nil {
-			for _, m := range n.Members {
-				if m == c.Name {
-					return c
-				}
+			if slices.Contains(n.Members, c.Name) {
+				return c
 			}
 			n.Members = append(n.Members, c.Name)
 		}
@@ -119,16 +120,16 @@ func (d *Diagram) parseShorthandMember(line string) {
 func (d *Diagram) parseRelation(line string, lineNo int) error {
 	core := line
 	label := ""
-	if c := strings.Index(line, ":"); c >= 0 {
-		core = line[:c]
-		label = strings.TrimSpace(line[c+1:])
+	if before, after, ok := strings.Cut(line, ":"); ok {
+		core = before
+		label = strings.TrimSpace(after)
 	}
 	idx, op := findRelOp(core)
 	if idx < 0 {
 		return syntax.Errorf(lineNo, 1, "invalid relationship")
 	}
-	leftName, leftCard := splitCardinality(core[:idx], true)
-	rightName, rightCard := splitCardinality(core[idx+len(op):], false)
+	leftName, leftCard := splitTrailingCard(core[:idx])
+	rightName, rightCard := splitLeadingCard(core[idx+len(op):])
 	from := className(leftName)
 	to := className(rightName)
 	if from == "" || to == "" {
@@ -147,20 +148,24 @@ func (d *Diagram) parseRelation(line string, lineNo int) error {
 	return nil
 }
 
-// splitCardinality separates a quoted multiplicity from the class name beside
-// it. Mermaid writes the multiplicity next to the operator, so it trails the
-// name on the left of the arrow and leads it on the right. Without this the
-// quoted text became part of the class name.
-func splitCardinality(s string, trailing bool) (name, card string) {
+// splitTrailingCard separates a quoted multiplicity from the class name on
+// the left of the arrow. Mermaid writes the multiplicity next to the
+// operator, so on the left it trails the name. Without this the quoted text
+// became part of the class name.
+func splitTrailingCard(s string) (name, card string) {
 	s = strings.TrimSpace(s)
-	if trailing {
-		if i := strings.LastIndexByte(s, '"'); i == len(s)-1 {
-			if j := strings.LastIndexByte(s[:i], '"'); j >= 0 {
-				return strings.TrimSpace(s[:j]), s[j+1 : i]
-			}
+	if i := strings.LastIndexByte(s, '"'); i == len(s)-1 {
+		if j := strings.LastIndexByte(s[:i], '"'); j >= 0 {
+			return strings.TrimSpace(s[:j]), s[j+1 : i]
 		}
-		return s, ""
 	}
+	return s, ""
+}
+
+// splitLeadingCard handles the right side of the arrow, where the
+// multiplicity comes before the name.
+func splitLeadingCard(s string) (name, card string) {
+	s = strings.TrimSpace(s)
 	if strings.HasPrefix(s, `"`) {
 		if j := strings.IndexByte(s[1:], '"'); j >= 0 {
 			return strings.TrimSpace(s[j+2:]), s[1 : j+1]
@@ -188,8 +193,8 @@ func (c *Class) addMember(m string) {
 
 // className strips a generic suffix like "List~T~" down to "List".
 func className(s string) string {
-	if i := strings.IndexByte(s, '~'); i >= 0 {
-		return strings.TrimSpace(s[:i])
+	if before, _, ok := strings.Cut(s, "~"); ok {
+		return strings.TrimSpace(before)
 	}
 	return strings.TrimSpace(s)
 }
@@ -197,17 +202,17 @@ func className(s string) string {
 // relIndex reports the operator index in a line (ignoring any label), or -1.
 func relIndex(line string) int {
 	core := line
-	if c := strings.Index(line, ":"); c >= 0 {
-		core = line[:c]
+	if before, _, ok := strings.Cut(line, ":"); ok {
+		core = before
 	}
 	idx, _ := findRelOp(core)
 	return idx
 }
 
 // findRelOp returns the earliest (longest at that position) operator in s.
-func findRelOp(s string) (int, string) {
+func findRelOp(s string) (index int, match string) {
 	for i := 0; i < len(s); i++ {
-		for _, op := range relOps {
+		for _, op := range relOps() {
 			if strings.HasPrefix(s[i:], op) {
 				return i, op
 			}
@@ -252,8 +257,8 @@ func firstWord(s string) string {
 }
 
 func stripComment(s string) string {
-	if i := strings.Index(s, "%%"); i >= 0 {
-		return s[:i]
+	if before, _, ok := strings.Cut(s, "%%"); ok {
+		return before
 	}
 	return s
 }

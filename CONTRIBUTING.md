@@ -14,7 +14,8 @@ Useful targets (`make help` lists all):
 
 - `make test` — run tests with the race detector
 - `make cover` — HTML coverage report
-- `make lint` — run golangci-lint
+- `make lint` — run golangci-lint and the ast-grep rules
+- `make check` — run every CI check (lint, tests, tidy, fmt, vet, `go fix`, gallery)
 - `make golden` — regenerate golden SVG files after intentional output changes
 
 ## Architecture
@@ -56,7 +57,10 @@ parser, and vice versa.
 
 1. Open an issue first for anything non-trivial.
 2. Add tests for new behavior; keep coverage from regressing.
-3. Run `make lint test` before pushing.
+3. Run `make check` before pushing. It needs
+   [golangci-lint](https://golangci-lint.run) v2.16.0 and
+   [ast-grep](https://ast-grep.github.io) 0.51.4. See "Lint and checks" in
+   `CLAUDE.md` for what each check enforces.
 4. Use [Conventional Commits](https://www.conventionalcommits.org) for messages.
 
 ## Code of conduct

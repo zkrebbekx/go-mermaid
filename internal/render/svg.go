@@ -3,6 +3,7 @@
 package render
 
 import (
+	"cmp"
 	"fmt"
 	"math"
 	"strings"
@@ -57,9 +58,9 @@ func SVG(res *layout.Result, opts Options) ([]byte, error) {
 	// and into negative coordinates) so nothing clips.
 	minX, minY, maxX, maxY := 0.0, 0.0, res.Width, res.Height
 	for _, sg := range res.Graph.Subgraphs {
-		if bx, by, bw, bh, ok := subgraphBox(sg, res.Graph, opts); ok {
-			minX, minY = math.Min(minX, bx), math.Min(minY, by)
-			maxX, maxY = math.Max(maxX, bx+bw), math.Max(maxY, by+bh)
+		if box, ok := subgraphBox(sg, res.Graph, opts); ok {
+			minX, minY = math.Min(minX, box.X), math.Min(minY, box.Y)
+			maxX, maxY = math.Max(maxX, box.X+box.W), math.Max(maxY, box.Y+box.H)
 		}
 	}
 	contentW := maxX - minX
@@ -90,7 +91,7 @@ func SVG(res *layout.Result, opts Options) ([]byte, error) {
 		writeSubgraph(&b, sg, res.Graph, pal, opts)
 	}
 	for _, e := range res.Graph.Edges {
-		writeEdge(&b, e, pal, markers, opts.Curved, face, opts.FontSize)
+		writeEdge(&b, e, pal, markers, opts.pathStyle(), face, opts.FontSize)
 	}
 	for _, n := range res.Graph.Nodes {
 		writeNode(&b, n, pal, opts)
@@ -150,7 +151,7 @@ func writeMarkers(b *strings.Builder, g *domain.Graph, pal theme.Palette) map[st
 	return suffixes
 }
 
-func writeEdge(b *strings.Builder, e *domain.Edge, pal theme.Palette, markers map[string]string, curved bool, face svgutil.Face, fontSize float64) {
+func writeEdge(b *strings.Builder, e *domain.Edge, pal theme.Palette, markers map[string]string, style pathStyle, face svgutil.Face, fontSize float64) {
 	if len(e.Points) < 2 {
 		return
 	}
@@ -160,39 +161,7 @@ func writeEdge(b *strings.Builder, e *domain.Edge, pal theme.Palette, markers ma
 		writeEdgeLabel(b, e, pal, face, fontSize)
 		return
 	}
-	var d strings.Builder
-	if curved && len(e.Points) > 2 {
-		d.WriteString(smoothPath(e.Points))
-	} else {
-		for i, p := range e.Points {
-			cmd := "L"
-			if i == 0 {
-				cmd = "M"
-			}
-			fmt.Fprintf(&d, "%s%s,%s ", cmd, num(p.X), num(p.Y))
-		}
-	}
-	dash := ""
-	if e.Arrow == domain.ArrowDotted {
-		dash = ` stroke-dasharray="4,4"`
-	}
-	width := "1.5"
-	if e.Arrow == domain.ArrowThick {
-		width = "3"
-	}
-	stroke := pal.Edge
-	// A linkStyle directive overrides the colour, width and dash pattern.
-	if st := e.Style; st != nil {
-		if st.Stroke != "" {
-			stroke = st.Stroke
-		}
-		if st.StrokeWidth != "" {
-			width = st.StrokeWidth
-		}
-		if st.StrokeDash != "" {
-			dash = fmt.Sprintf(` stroke-dasharray="%s"`, esc(st.StrokeDash))
-		}
-	}
+	stroke, width, dash := edgeStroke(e, pal)
 	// The markers take the colour of the line (see writeMarkers).
 	marker, suffix := "", markers[stroke]
 	if e.Tail != domain.HeadNone {
@@ -202,7 +171,7 @@ func writeEdge(b *strings.Builder, e *domain.Edge, pal theme.Palette, markers ma
 		marker += fmt.Sprintf(` marker-end="url(#%s%s)"`, e.Head, suffix)
 	}
 	fmt.Fprintf(b, `    <path d="%s" fill="none" stroke="%s" stroke-width="%s"%s%s/>`,
-		strings.TrimSpace(d.String()), esc(stroke), width, dash, marker)
+		edgePath(e.Points, style), esc(stroke), width, dash, marker)
 	b.WriteByte('\n')
 
 	writeEdgeLabel(b, e, pal, face, fontSize)
@@ -211,6 +180,62 @@ func writeEdge(b *strings.Builder, e *domain.Edge, pal theme.Palette, markers ma
 // writeEdgeLabel draws e's label, if it has one. Layout reserves room for
 // every label, so none paints over a node or another label. LabelPos is the
 // baseline of the last line, so a multi-line label grows upward.
+// pathStyle is how an edge runs between its points.
+type pathStyle int
+
+const (
+	straightPaths pathStyle = iota // straight segments
+	smoothPaths                    // one smooth curve through the points
+)
+
+func (o Options) pathStyle() pathStyle {
+	if o.Curved {
+		return smoothPaths
+	}
+	return straightPaths
+}
+
+// edgePath returns the path data through pts in the given style. A path
+// with no bend is always straight.
+func edgePath(pts []domain.Point, style pathStyle) string {
+	if style == smoothPaths && len(pts) > 2 {
+		return strings.TrimSpace(smoothPath(pts))
+	}
+	var d strings.Builder
+	for i, p := range pts {
+		cmd := "L"
+		if i == 0 {
+			cmd = "M"
+		}
+		fmt.Fprintf(&d, "%s%s,%s ", cmd, num(p.X), num(p.Y))
+	}
+	return strings.TrimSpace(d.String())
+}
+
+// edgeStroke returns the line colour, the width and the dash attribute of e.
+// A linkStyle directive overrides the arrow kind's defaults.
+func edgeStroke(e *domain.Edge, pal theme.Palette) (stroke, width, dash string) {
+	stroke, width = pal.Edge, "1.5"
+	switch e.Arrow {
+	case domain.ArrowDotted:
+		dash = ` stroke-dasharray="4,4"`
+	case domain.ArrowThick:
+		width = "3"
+	case domain.ArrowNormal, domain.ArrowOpen, domain.ArrowInvisible:
+		// A solid line at the default width.
+	}
+	st := e.Style
+	if st == nil {
+		return stroke, width, dash
+	}
+	stroke = cmp.Or(st.Stroke, stroke)
+	width = cmp.Or(st.StrokeWidth, width)
+	if st.StrokeDash != "" {
+		dash = fmt.Sprintf(` stroke-dasharray="%s"`, esc(st.StrokeDash))
+	}
+	return stroke, width, dash
+}
+
 func writeEdgeLabel(b *strings.Builder, e *domain.Edge, pal theme.Palette, face svgutil.Face, fontSize float64) {
 	if e.Label != "" {
 		midX, midY := e.LabelPos.X, e.LabelPos.Y
@@ -225,31 +250,18 @@ func writeEdgeLabel(b *strings.Builder, e *domain.Edge, pal theme.Palette, face 
 	}
 }
 
-// subgraphBox returns the cluster box (x, y, w, h) enclosing a subgraph's
-// member nodes, with padding and title space. ok is false if it has no
-// positioned members.
-func subgraphBox(sg *domain.Subgraph, g *domain.Graph, opts Options) (x, y, w, h float64, ok bool) {
+// subgraphBox returns the cluster box enclosing a subgraph's member nodes,
+// with padding and title space. ok is false if it has no positioned members.
+func subgraphBox(sg *domain.Subgraph, g *domain.Graph, opts Options) (svgutil.Box, bool) {
 	const pad = 14.0
-	first := true
-	var minX, minY, maxX, maxY float64
+	var bd svgutil.Bounds
 	for _, id := range sg.NodeIDs {
-		n := g.NodeByID(id)
-		if n == nil {
-			continue
+		if n := g.NodeByID(id); n != nil {
+			bd.AddRect(n.Pos.X, n.Pos.Y, n.Size.W, n.Size.H)
 		}
-		if first {
-			minX, minY = n.Pos.X, n.Pos.Y
-			maxX, maxY = n.Pos.X+n.Size.W, n.Pos.Y+n.Size.H
-			first = false
-			continue
-		}
-		minX = math.Min(minX, n.Pos.X)
-		minY = math.Min(minY, n.Pos.Y)
-		maxX = math.Max(maxX, n.Pos.X+n.Size.W)
-		maxY = math.Max(maxY, n.Pos.Y+n.Size.H)
 	}
-	if first {
-		return 0, 0, 0, 0, false
+	if bd.Empty() {
+		return svgutil.Box{}, false
 	}
 	// The label of an edge between two members belongs inside the box too.
 	// Layout keeps such a label within the cluster, but it can be wider than
@@ -263,25 +275,17 @@ func subgraphBox(sg *domain.Subgraph, g *domain.Graph, opts Options) (x, y, w, h
 		if e.Label == "" || len(e.Points) == 0 || !members[e.From] || !members[e.To] {
 			continue
 		}
-		lx, ly, lw, lh := svgutil.LabelBox(e.Label, e.LabelPos.X, e.LabelPos.Y, face, opts.FontSize)
-		minX, minY = math.Min(minX, lx), math.Min(minY, ly)
-		maxX, maxY = math.Max(maxX, lx+lw), math.Max(maxY, ly+lh)
+		bd.AddBox(svgutil.LabelBox(e.Label, e.LabelPos.X, e.LabelPos.Y, face, opts.FontSize))
 	}
-	titleH := 0.0
-	if sg.Title != "" {
-		titleH = opts.FontSize + 6
+	if sg.Title == "" {
+		return bd.Frame(pad, 0), true
 	}
-	x, y = minX-pad, minY-pad-titleH
-	w, h = maxX-minX+2*pad, maxY-minY+2*pad+titleH
+	box := bd.Frame(pad, opts.FontSize+6)
 	// The title is drawn inside the box at x+titleInset. Widen the box to fit
 	// it, or a title longer than the member nodes overflows the cluster and
 	// then the canvas.
-	if sg.Title != "" {
-		if tw := face.Width(svgutil.DecodeEntities(sg.Title), opts.FontSize) + titleInset*2; tw > w {
-			w = tw
-		}
-	}
-	return x, y, w, h, true
+	box.W = max(box.W, face.Width(svgutil.DecodeEntities(sg.Title), opts.FontSize)+titleInset*2)
+	return box, true
 }
 
 // titleInset is the gap between a subgraph box edge and its title text.
@@ -289,18 +293,43 @@ const titleInset = 6.0
 
 // writeSubgraph draws a dashed cluster box around a subgraph's member nodes.
 func writeSubgraph(b *strings.Builder, sg *domain.Subgraph, g *domain.Graph, pal theme.Palette, opts Options) {
-	x, y, w, h, ok := subgraphBox(sg, g, opts)
+	box, ok := subgraphBox(sg, g, opts)
 	if !ok {
 		return
 	}
 	fmt.Fprintf(b, `    <rect x="%s" y="%s" width="%s" height="%s" fill="none" stroke="%s" stroke-dasharray="4,3" rx="4"/>`,
-		num(x), num(y), num(w), num(h), pal.NodeStroke)
+		num(box.X), num(box.Y), num(box.W), num(box.H), pal.NodeStroke)
 	b.WriteByte('\n')
 	if sg.Title != "" {
 		fmt.Fprintf(b, `    <text x="%s" y="%s" fill="%s">%s</text>`,
-			num(x+titleInset), num(y+opts.FontSize), pal.Text, esc(svgutil.DecodeEntities(sg.Title)))
+			num(box.X+titleInset), num(box.Y+opts.FontSize), pal.Text, esc(svgutil.DecodeEntities(sg.Title)))
 		b.WriteByte('\n')
 	}
+}
+
+// paint is the resolved look of one node: the theme colors with the node's
+// own style applied.
+type paint struct {
+	fill, stroke, text string
+	extra              string // stroke-width and stroke-dasharray attributes
+}
+
+func nodePaint(n *domain.Node, pal theme.Palette) paint {
+	p := paint{fill: pal.NodeFill, stroke: pal.NodeStroke, text: pal.Text}
+	st := n.Style
+	if st == nil {
+		return p
+	}
+	p.fill = cmp.Or(st.Fill, p.fill)
+	p.stroke = cmp.Or(st.Stroke, p.stroke)
+	p.text = cmp.Or(st.Color, p.text)
+	if st.StrokeWidth != "" {
+		p.extra += fmt.Sprintf(` stroke-width="%s"`, esc(st.StrokeWidth))
+	}
+	if st.StrokeDash != "" {
+		p.extra += fmt.Sprintf(` stroke-dasharray="%s"`, esc(st.StrokeDash))
+	}
+	return p
 }
 
 func writeNode(b *strings.Builder, n *domain.Node, pal theme.Palette, opts Options) {
@@ -308,32 +337,46 @@ func writeNode(b *strings.Builder, n *domain.Node, pal theme.Palette, opts Optio
 		fmt.Fprintf(b, `    <a href="%s" target="_blank">`, esc(n.Link))
 		b.WriteByte('\n')
 	}
-	x, y, w, h := n.Pos.X, n.Pos.Y, n.Size.W, n.Size.H
-	fill, stroke, textColor := pal.NodeFill, pal.NodeStroke, pal.Text
-	extra := ""
-	if n.Style != nil {
-		if n.Style.Fill != "" {
-			fill = n.Style.Fill
-		}
-		if n.Style.Stroke != "" {
-			stroke = n.Style.Stroke
-		}
-		if n.Style.Color != "" {
-			textColor = n.Style.Color
-		}
-		if n.Style.StrokeWidth != "" {
-			extra += fmt.Sprintf(` stroke-width="%s"`, esc(n.Style.StrokeWidth))
-		}
-		if n.Style.StrokeDash != "" {
-			extra += fmt.Sprintf(` stroke-dasharray="%s"`, esc(n.Style.StrokeDash))
-		}
-	}
+	p := nodePaint(n, pal)
 	// stroke-width and stroke-dasharray are inherited, so one wrapping group
 	// applies them to whichever shape is drawn below.
-	if extra != "" {
-		fmt.Fprintf(b, `    <g%s>`, extra)
+	if p.extra != "" {
+		fmt.Fprintf(b, `    <g%s>`, p.extra)
 		b.WriteByte('\n')
 	}
+	writeShape(b, n, p)
+	b.WriteByte('\n')
+
+	label := n.Label
+	if label == "" {
+		label = n.ID
+	}
+	if p.extra != "" {
+		b.WriteString("    </g>\n")
+	}
+	b.WriteString("    ")
+	x, y, w, h := n.Pos.X, n.Pos.Y, n.Size.W, n.Size.H
+	svgutil.MultilineText(b, svgutil.SplitLines(label), x+w/2, y+h/2+opts.FontSize*0.35, opts.FontSize+2, p.text, "")
+	b.WriteByte('\n')
+	if n.Link != "" {
+		b.WriteString("    </a>\n")
+	}
+}
+
+// writePolygon draws a closed polygon through the points given as x, y pairs.
+func writePolygon(b *strings.Builder, p paint, xy ...float64) {
+	pts := make([]string, 0, len(xy)/2)
+	for i := 0; i+1 < len(xy); i += 2 {
+		pts = append(pts, num(xy[i])+","+num(xy[i+1]))
+	}
+	fmt.Fprintf(b, `    <polygon points="%s" fill="%s" stroke="%s"/>`, strings.Join(pts, " "), p.fill, p.stroke)
+}
+
+// writeShape draws the outline of n in its shape, without the label.
+func writeShape(b *strings.Builder, n *domain.Node, p paint) {
+	x, y, w, h := n.Pos.X, n.Pos.Y, n.Size.W, n.Size.H
+	fill, stroke := p.fill, p.stroke
+	k := h / 2 // the slant of the sloped shapes
 	switch n.Shape {
 	case domain.ShapeRound, domain.ShapeStadium:
 		rx := h / 2
@@ -347,35 +390,17 @@ func writeNode(b *strings.Builder, n *domain.Node, pal theme.Palette, opts Optio
 			num(x+w/2), num(y+h/2), num(w/2), fill, stroke)
 	case domain.ShapeDiamond:
 		cx, cy := x+w/2, y+h/2
-		pts := fmt.Sprintf("%s,%s %s,%s %s,%s %s,%s",
-			num(cx), num(y), num(x+w), num(cy), num(cx), num(y+h), num(x), num(cy))
-		fmt.Fprintf(b, `    <polygon points="%s" fill="%s" stroke="%s"/>`, pts, fill, stroke)
+		writePolygon(b, p, cx, y, x+w, cy, cx, y+h, x, cy)
 	case domain.ShapeHexagon:
-		k := h / 2
-		pts := fmt.Sprintf("%s,%s %s,%s %s,%s %s,%s %s,%s %s,%s",
-			num(x), num(y+h/2), num(x+k), num(y), num(x+w-k), num(y),
-			num(x+w), num(y+h/2), num(x+w-k), num(y+h), num(x+k), num(y+h))
-		fmt.Fprintf(b, `    <polygon points="%s" fill="%s" stroke="%s"/>`, pts, fill, stroke)
+		writePolygon(b, p, x, y+h/2, x+k, y, x+w-k, y, x+w, y+h/2, x+w-k, y+h, x+k, y+h)
 	case domain.ShapeParallelogram:
-		k := h / 2
-		pts := fmt.Sprintf("%s,%s %s,%s %s,%s %s,%s",
-			num(x+k), num(y), num(x+w), num(y), num(x+w-k), num(y+h), num(x), num(y+h))
-		fmt.Fprintf(b, `    <polygon points="%s" fill="%s" stroke="%s"/>`, pts, fill, stroke)
+		writePolygon(b, p, x+k, y, x+w, y, x+w-k, y+h, x, y+h)
 	case domain.ShapeParallelogramAlt:
-		k := h / 2
-		pts := fmt.Sprintf("%s,%s %s,%s %s,%s %s,%s",
-			num(x), num(y), num(x+w-k), num(y), num(x+w), num(y+h), num(x+k), num(y+h))
-		fmt.Fprintf(b, `    <polygon points="%s" fill="%s" stroke="%s"/>`, pts, fill, stroke)
+		writePolygon(b, p, x, y, x+w-k, y, x+w, y+h, x+k, y+h)
 	case domain.ShapeTrapezoid:
-		k := h / 2
-		pts := fmt.Sprintf("%s,%s %s,%s %s,%s %s,%s",
-			num(x+k), num(y), num(x+w-k), num(y), num(x+w), num(y+h), num(x), num(y+h))
-		fmt.Fprintf(b, `    <polygon points="%s" fill="%s" stroke="%s"/>`, pts, fill, stroke)
+		writePolygon(b, p, x+k, y, x+w-k, y, x+w, y+h, x, y+h)
 	case domain.ShapeTrapezoidAlt:
-		k := h / 2
-		pts := fmt.Sprintf("%s,%s %s,%s %s,%s %s,%s",
-			num(x), num(y), num(x+w), num(y), num(x+w-k), num(y+h), num(x+k), num(y+h))
-		fmt.Fprintf(b, `    <polygon points="%s" fill="%s" stroke="%s"/>`, pts, fill, stroke)
+		writePolygon(b, p, x, y, x+w, y, x+w-k, y+h, x+k, y+h)
 	case domain.ShapeCylinder:
 		ry := h * 0.12
 		// Body: down the left, curve under the bottom, up the right, dome over
@@ -394,23 +419,10 @@ func writeNode(b *strings.Builder, n *domain.Node, pal theme.Palette, opts Optio
 		fmt.Fprintf(b, `<line x1="%s" y1="%s" x2="%s" y2="%s" stroke="%s"/><line x1="%s" y1="%s" x2="%s" y2="%s" stroke="%s"/>`,
 			num(x+6), num(y), num(x+6), num(y+h), stroke,
 			num(x+w-6), num(y), num(x+w-6), num(y+h), stroke)
-	default: // rect
+	case domain.ShapeRect:
+		fallthrough
+	default:
 		fmt.Fprintf(b, `    <rect x="%s" y="%s" width="%s" height="%s" fill="%s" stroke="%s"/>`,
 			num(x), num(y), num(w), num(h), fill, stroke)
-	}
-	b.WriteByte('\n')
-
-	label := n.Label
-	if label == "" {
-		label = n.ID
-	}
-	if extra != "" {
-		b.WriteString("    </g>\n")
-	}
-	b.WriteString("    ")
-	svgutil.MultilineText(b, svgutil.SplitLines(label), x+w/2, y+h/2+opts.FontSize*0.35, opts.FontSize+2, textColor, "")
-	b.WriteByte('\n')
-	if n.Link != "" {
-		b.WriteString("    </a>\n")
 	}
 }

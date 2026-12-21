@@ -3,26 +3,16 @@ package pie
 import (
 	"fmt"
 	"math"
+	"strconv"
 	"strings"
 
+	"github.com/zkrebbekx/go-mermaid/internal/diagram"
 	"github.com/zkrebbekx/go-mermaid/internal/svgutil"
 	"github.com/zkrebbekx/go-mermaid/internal/theme"
 )
 
 // RenderOptions controls pie chart appearance.
-type RenderOptions struct {
-	Palette  theme.Palette
-	FontFace string
-	FontSize float64
-	Padding  float64
-	Title    string
-}
-
-// sliceColors is the rotating wedge palette.
-var sliceColors = []string{
-	"#5B8FF9", "#61DDAA", "#65789B", "#F6BD16", "#7262FD",
-	"#78D3F8", "#9661BC", "#F6903D", "#008685", "#F08BB4",
-}
+type RenderOptions = diagram.Options
 
 // Render parses and renders pie chart source to SVG.
 func Render(src string, o RenderOptions) ([]byte, error) {
@@ -52,16 +42,8 @@ func svg(d *Diagram, o RenderOptions) []byte {
 	}
 
 	var b strings.Builder
-	fmt.Fprintf(&b, `<svg xmlns="http://www.w3.org/2000/svg" width="%s" height="%s" viewBox="0 0 %s %s" font-family="%s" font-size="%s">`,
-		svgutil.Num(w), svgutil.Num(h), svgutil.Num(w), svgutil.Num(h), svgutil.Esc(o.FontFace), svgutil.Num(o.FontSize))
-	b.WriteByte('\n')
-	fmt.Fprintf(&b, `  <rect width="100%%" height="100%%" fill="%s"/>`, pal.Background)
-	b.WriteByte('\n')
-	if o.Title != "" {
-		fmt.Fprintf(&b, `  <text x="%s" y="%s" fill="%s" text-anchor="middle" font-weight="bold">%s</text>`,
-			svgutil.Num(pad+r), svgutil.Num(pad+o.FontSize), pal.Text, svgutil.Esc(o.Title))
-		b.WriteByte('\n')
-	}
+	svgutil.Open(&b, w, h, o.FontFace, o.FontSize, pal.Background)
+	svgutil.Title(&b, o.Title, pad+r, pad+o.FontSize, pal.Text)
 
 	total := d.Total()
 	writeSlices(&b, d, total, cx, cy, r, pal)
@@ -78,7 +60,7 @@ func writeSlices(b *strings.Builder, d *Diagram, total, cx, cy, r float64, pal t
 	angle := -math.Pi / 2 // start at the top
 	for i, s := range d.Slices {
 		sweep := s.Value / total * 2 * math.Pi
-		color := sliceColors[i%len(sliceColors)]
+		color := theme.Category(i)
 		if len(d.Slices) == 1 || sweep >= 2*math.Pi {
 			fmt.Fprintf(b, `  <circle cx="%s" cy="%s" r="%s" fill="%s" stroke="%s"/>`,
 				svgutil.Num(cx), svgutil.Num(cy), svgutil.Num(r), color, pal.Background)
@@ -104,7 +86,7 @@ func writeLegend(b *strings.Builder, d *Diagram, total, x, y float64, o RenderOp
 	row := o.FontSize + 8
 	for i, s := range d.Slices {
 		cy := y + float64(i)*row
-		color := sliceColors[i%len(sliceColors)]
+		color := theme.Category(i)
 		fmt.Fprintf(b, `  <rect x="%s" y="%s" width="%s" height="%s" fill="%s"/>`,
 			svgutil.Num(x), svgutil.Num(cy), svgutil.Num(o.FontSize), svgutil.Num(o.FontSize), color)
 		b.WriteByte('\n')
@@ -132,7 +114,7 @@ func legendWidth(d *Diagram, fontSize float64) float64 {
 
 func trimNum(f float64) string {
 	if f == math.Trunc(f) {
-		return fmt.Sprintf("%d", int64(f))
+		return strconv.FormatInt(int64(f), 10)
 	}
 	return svgutil.Num(f)
 }

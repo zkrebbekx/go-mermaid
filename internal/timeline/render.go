@@ -4,20 +4,13 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/zkrebbekx/go-mermaid/internal/diagram"
 	"github.com/zkrebbekx/go-mermaid/internal/svgutil"
 	"github.com/zkrebbekx/go-mermaid/internal/theme"
 )
 
 // RenderOptions controls timeline appearance.
-type RenderOptions struct {
-	Palette  theme.Palette
-	FontFace string
-	FontSize float64
-	Padding  float64
-	Title    string
-}
-
-var sectionColors = []string{"#5B8FF9", "#61DDAA", "#F6BD16", "#7262FD", "#F6903D", "#008685"}
+type RenderOptions = diagram.Options
 
 const (
 	colW    = 150.0
@@ -58,16 +51,8 @@ func svg(d *Diagram, o RenderOptions) []byte {
 	h := axisY + 16 + float64(maxEvents)*eventH + pad
 
 	var b strings.Builder
-	fmt.Fprintf(&b, `<svg xmlns="http://www.w3.org/2000/svg" width="%s" height="%s" viewBox="0 0 %s %s" font-family="%s" font-size="%s">`,
-		svgutil.Num(w), svgutil.Num(h), svgutil.Num(w), svgutil.Num(h), svgutil.Esc(o.FontFace), svgutil.Num(o.FontSize))
-	b.WriteByte('\n')
-	fmt.Fprintf(&b, `  <rect width="100%%" height="100%%" fill="%s"/>`, pal.Background)
-	b.WriteByte('\n')
-	if o.Title != "" {
-		fmt.Fprintf(&b, `  <text x="%s" y="%s" fill="%s" text-anchor="middle" font-weight="bold">%s</text>`,
-			svgutil.Num(w/2), svgutil.Num(pad+o.FontSize), pal.Text, svgutil.Esc(o.Title))
-		b.WriteByte('\n')
-	}
+	svgutil.Open(&b, w, h, o.FontFace, o.FontSize, pal.Background)
+	svgutil.Title(&b, o.Title, w/2, pad+o.FontSize, pal.Text)
 
 	// Axis line.
 	fmt.Fprintf(&b, `  <line x1="%s" y1="%s" x2="%s" y2="%s" stroke="%s" stroke-width="2"/>`,
@@ -82,7 +67,7 @@ func svg(d *Diagram, o RenderOptions) []byte {
 		}
 		x := pad + float64(idx)*colW
 		bw := float64(len(sec.Periods)) * colW
-		color := sectionColors[si%len(sectionColors)]
+		color := theme.Series(si)
 		fmt.Fprintf(&b, `  <rect x="%s" y="%s" width="%s" height="%s" fill="%s" fill-opacity="0.3"/>`,
 			svgutil.Num(x), svgutil.Num(bandY), svgutil.Num(bw), svgutil.Num(bandH), color)
 		b.WriteByte('\n')

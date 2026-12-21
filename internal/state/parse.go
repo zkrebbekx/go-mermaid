@@ -1,6 +1,7 @@
 package state
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/zkrebbekx/go-mermaid/internal/syntax"
@@ -8,16 +9,13 @@ import (
 
 // Parse builds a Diagram from state diagram source.
 func Parse(src string) (*Diagram, error) {
-	d := &Diagram{}
-	lines := strings.Split(src, "\n")
-
-	headerSeen := false
 	// scopes is the stack of enclosing composite state IDs. The empty string
 	// at the bottom is the diagram itself.
-	scopes := []string{""}
-	for i := 0; i < len(lines); i++ {
-		lineNo := i + 1
-		line := strings.TrimSpace(stripComment(lines[i]))
+	p := &stateParser{d: &Diagram{}, lines: strings.Split(src, "\n"), scopes: []string{""}}
+	headerSeen := false
+	for ; p.i < len(p.lines); p.i++ {
+		lineNo := p.i + 1
+		line := strings.TrimSpace(stripComment(p.lines[p.i]))
 		if line == "" {
 			continue
 		}
@@ -29,91 +27,96 @@ func Parse(src string) (*Diagram, error) {
 			headerSeen = true
 			continue
 		}
-
-		parent := scopes[len(scopes)-1]
-
-		switch {
-		case line == "}":
-			if len(scopes) > 1 {
-				scopes = scopes[:len(scopes)-1]
-			}
-
-		case isCompositeOpen(line):
-			id, label := declaredState(strings.TrimSuffix(line, "{"))
-			s := d.ensureState(id)
-			s.Label = label
-			s.Parent = parent
-			d.addMember(parent, id)
-			if d.composite(id) == nil {
-				d.Composites = append(d.Composites, &Composite{ID: id, Label: label})
-			}
-			scopes = append(scopes, id)
-
-		case isDirection(line):
-			d.Direction = strings.ToUpper(strings.TrimSpace(line[len("direction"):]))
-
-		case isNoteOpen(line):
-			note, body, ok := parseNote(line)
-			if !ok {
-				break
-			}
-			if body != "" {
-				note.Text = body
-				d.Notes = append(d.Notes, note)
-				break
-			}
-			// A note with no inline text runs until `end note`.
-			var text []string
-			for i+1 < len(lines) {
-				i++
-				n := strings.TrimSpace(stripComment(lines[i]))
-				if strings.EqualFold(n, "end note") {
-					break
-				}
-				text = append(text, n)
-			}
-			note.Text = strings.Join(text, " ")
-			d.Notes = append(d.Notes, note)
-
-		case line == "--":
-			// A concurrency separator between regions of a composite state.
-			// The regions are laid out together, so nothing is drawn for it.
-
-		// A transition has "-->"; but a description like `S : text --> more`
-		// also contains it, so only treat the line as a transition when the
-		// arrow comes before any ':' (which would start a description).
-		case isTransition(line):
-			d.parseTransition(line, parent)
-
-		case isStereotype(line):
-			id, kind := parseStereotype(line)
-			s := d.ensureState(id)
-			s.Kind = kind
-			s.Label = ""
-			s.Parent = parent
-			d.addMember(parent, id)
-
-		case strings.Contains(line, ":"):
-			d.parseDescription(line, parent)
-
-		case strings.HasPrefix(line, "state "):
-			id, label := declaredState(line)
-			s := d.ensureState(id)
-			s.Label = label
-			s.Parent = parent
-			d.addMember(parent, id)
-
-		default:
-			s := d.ensureState(line) // bare state declaration
-			s.Parent = parent
-			d.addMember(parent, line)
-		}
+		p.statement(line)
 	}
 
 	if !headerSeen {
 		return nil, syntax.Errorf(1, 1, "expected 'stateDiagram-v2' header")
 	}
-	return d, nil
+	return p.d, nil
+}
+
+// stateParser holds the position in the source and the open composites.
+type stateParser struct {
+	d      *Diagram
+	lines  []string
+	i      int      // the index of the current line
+	scopes []string // enclosing composite IDs; "" at the bottom is the diagram
+}
+
+// statement applies one line after the header.
+func (p *stateParser) statement(line string) {
+	d := p.d
+	parent := p.scopes[len(p.scopes)-1]
+	switch {
+	case line == "}":
+		if len(p.scopes) > 1 {
+			p.scopes = p.scopes[:len(p.scopes)-1]
+		}
+	case isCompositeOpen(line):
+		id, label := declaredState(strings.TrimSuffix(line, "{"))
+		d.declare(id, label, parent)
+		if d.composite(id) == nil {
+			d.Composites = append(d.Composites, &Composite{ID: id, Label: label})
+		}
+		p.scopes = append(p.scopes, id)
+	case isDirection(line):
+		d.Direction = strings.ToUpper(strings.TrimSpace(line[len("direction"):]))
+	case isNoteOpen(line):
+		p.note(line)
+	case line == "--":
+		// A concurrency separator between regions of a composite state.
+		// The regions are laid out together, so nothing is drawn for it.
+	// A transition has "-->"; but a description like `S : text --> more`
+	// also contains it, so only treat the line as a transition when the
+	// arrow comes before any ':' (which would start a description).
+	case isTransition(line):
+		d.parseTransition(line, parent)
+	case isStereotype(line):
+		id, kind := parseStereotype(line)
+		d.declare(id, "", parent).Kind = kind
+	case strings.Contains(line, ":"):
+		d.parseDescription(line, parent)
+	case strings.HasPrefix(line, "state "):
+		id, label := declaredState(line)
+		d.declare(id, label, parent)
+	default:
+		s := d.ensureState(line) // bare state declaration
+		s.Parent = parent
+		d.addMember(parent, line)
+	}
+}
+
+// note reads a note. A note with no inline text runs until `end note`, and
+// note consumes those lines.
+func (p *stateParser) note(line string) {
+	note, body, ok := parseNote(line)
+	if !ok {
+		return
+	}
+	if body == "" {
+		var text []string
+		for p.i+1 < len(p.lines) {
+			p.i++
+			n := strings.TrimSpace(stripComment(p.lines[p.i]))
+			if strings.EqualFold(n, "end note") {
+				break
+			}
+			text = append(text, n)
+		}
+		body = strings.Join(text, " ")
+	}
+	note.Text = body
+	p.d.Notes = append(p.d.Notes, note)
+}
+
+// declare records a state with its label inside the parent scope.
+func (d *Diagram) declare(id, label, parent string) *State {
+	s := d.ensureState(id)
+	s.Label = label
+	s.Parent = parent
+	d.addMember(parent, id)
+	return s
 }
 
 // addMember records that id belongs to the composite parent. Top-level states
@@ -126,26 +129,24 @@ func (d *Diagram) addMember(parent, id string) {
 	if c == nil {
 		return
 	}
-	for _, m := range c.Members {
-		if m == id {
-			return
-		}
+	if slices.Contains(c.Members, id) {
+		return
 	}
 	c.Members = append(c.Members, id)
 }
 
 func (d *Diagram) parseTransition(line, parent string) {
-	idx := strings.Index(line, "-->")
-	from := strings.TrimSpace(line[:idx])
-	rest := line[idx+3:]
+	before, after, _ := strings.Cut(line, "-->")
+	from := strings.TrimSpace(before)
+	rest := after
 	label := ""
 	if c := strings.IndexByte(rest, ':'); c >= 0 {
 		label = strings.TrimSpace(rest[c+1:])
 		rest = rest[:c]
 	}
 	to := strings.TrimSpace(rest)
-	fromID := d.resolve(from, parent, false)
-	toID := d.resolve(to, parent, true)
+	fromID := d.resolve(from, parent, pseudoStart)
+	toID := d.resolve(to, parent, pseudoEnd)
 	d.Transitions = append(d.Transitions, &Transition{From: fromID, To: toID, Label: label})
 }
 
@@ -160,12 +161,12 @@ func (d *Diagram) parseDescription(line, parent string) {
 	d.addMember(parent, id)
 }
 
-// resolve maps a token to a state ID, turning [*] into the start or end
-// pseudostate of the enclosing scope depending on whether it is a target.
-func (d *Diagram) resolve(token, parent string, asTarget bool) string {
+// resolve maps a token to a state ID, turning [*] into the kind pseudostate
+// of the enclosing scope: the start for a source, the end for a target.
+func (d *Diagram) resolve(token, parent string, kind pseudoKind) string {
 	token = strings.TrimSpace(token)
 	if token == "[*]" {
-		p := d.ensurePseudo(parent, asTarget)
+		p := d.ensurePseudo(parent, kind)
 		// A composite's own entry and exit belong inside its box.
 		d.addMember(parent, p.ID)
 		return p.ID
@@ -238,9 +239,9 @@ func isStereotype(line string) bool {
 // parseStereotype reads the ID and kind out of `state ID <<kind>>`.
 func parseStereotype(line string) (id string, kind Kind) {
 	rest := strings.TrimSpace(strings.TrimPrefix(line, "state "))
-	i := strings.Index(rest, "<<")
-	id = strings.TrimSpace(rest[:i])
-	switch strings.ToLower(strings.TrimSuffix(strings.TrimSpace(rest[i+2:]), ">>")) {
+	before, after, _ := strings.Cut(rest, "<<")
+	id = strings.TrimSpace(before)
+	switch strings.ToLower(strings.TrimSuffix(strings.TrimSpace(after), ">>")) {
 	case "fork":
 		kind = KindFork
 	case "join":
@@ -271,8 +272,8 @@ func firstWord(s string) string {
 }
 
 func stripComment(s string) string {
-	if i := strings.Index(s, "%%"); i >= 0 {
-		return s[:i]
+	if before, _, ok := strings.Cut(s, "%%"); ok {
+		return before
 	}
 	return s
 }

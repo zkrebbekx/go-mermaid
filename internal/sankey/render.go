@@ -2,22 +2,16 @@ package sankey
 
 import (
 	"fmt"
+	"maps"
 	"strings"
 
+	"github.com/zkrebbekx/go-mermaid/internal/diagram"
 	"github.com/zkrebbekx/go-mermaid/internal/svgutil"
 	"github.com/zkrebbekx/go-mermaid/internal/theme"
 )
 
 // RenderOptions controls sankey appearance.
-type RenderOptions struct {
-	Palette  theme.Palette
-	FontFace string
-	FontSize float64
-	Padding  float64
-	Title    string
-}
-
-var nodeColors = []string{"#5B8FF9", "#61DDAA", "#65789B", "#F6BD16", "#7262FD", "#78D3F8", "#9661BC", "#F6903D", "#008685", "#F08BB4"}
+type RenderOptions = diagram.Options
 
 const (
 	chartH = 360.0
@@ -69,16 +63,8 @@ func svg(d *Diagram, o RenderOptions) []byte {
 	h := top + chartH + pad
 
 	var b strings.Builder
-	fmt.Fprintf(&b, `<svg xmlns="http://www.w3.org/2000/svg" width="%s" height="%s" viewBox="0 0 %s %s" font-family="%s" font-size="%s">`,
-		svgutil.Num(w), svgutil.Num(h), svgutil.Num(w), svgutil.Num(h), svgutil.Esc(o.FontFace), svgutil.Num(o.FontSize))
-	b.WriteByte('\n')
-	fmt.Fprintf(&b, `  <rect width="100%%" height="100%%" fill="%s"/>`, pal.Background)
-	b.WriteByte('\n')
-	if o.Title != "" {
-		fmt.Fprintf(&b, `  <text x="%s" y="%s" fill="%s" text-anchor="middle" font-weight="bold">%s</text>`,
-			svgutil.Num(w/2), svgutil.Num(pad+o.FontSize), pal.Text, svgutil.Esc(o.Title))
-		b.WriteByte('\n')
-	}
+	svgutil.Open(&b, w, h, o.FontFace, o.FontSize, pal.Background)
+	svgutil.Title(&b, o.Title, w/2, pad+o.FontSize, pal.Text)
 
 	byName := map[string]*placed{}
 	for _, n := range nodes {
@@ -100,7 +86,7 @@ func svg(d *Diagram, o RenderOptions) []byte {
 		x0 := s.x + nodeW
 		x1 := t.x
 		mx := (x0 + x1) / 2
-		color := nodeColors[s.colorIdx%len(nodeColors)]
+		color := theme.Category(s.colorIdx)
 		fmt.Fprintf(&b, `  <path d="M%s,%s C%s,%s %s,%s %s,%s L%s,%s C%s,%s %s,%s %s,%s Z" fill="%s" fill-opacity="0.4"/>`,
 			svgutil.Num(x0), svgutil.Num(sy), svgutil.Num(mx), svgutil.Num(sy), svgutil.Num(mx), svgutil.Num(ty), svgutil.Num(x1), svgutil.Num(ty),
 			svgutil.Num(x1), svgutil.Num(ty+thick), svgutil.Num(mx), svgutil.Num(ty+thick), svgutil.Num(mx), svgutil.Num(sy+thick), svgutil.Num(x0), svgutil.Num(sy+thick),
@@ -110,7 +96,7 @@ func svg(d *Diagram, o RenderOptions) []byte {
 
 	// Node bars and labels.
 	for _, n := range nodes {
-		color := nodeColors[n.colorIdx%len(nodeColors)]
+		color := theme.Category(n.colorIdx)
 		fmt.Fprintf(&b, `  <rect x="%s" y="%s" width="%s" height="%s" fill="%s"/>`,
 			svgutil.Num(n.x), svgutil.Num(n.yTop), svgutil.Num(nodeW), svgutil.Num(n.h), color)
 		b.WriteByte('\n')
@@ -146,9 +132,7 @@ func layoutNodes(d *Diagram) []*placed {
 	// Longest-path columns via Kahn's algorithm.
 	col := map[string]int{}
 	deg := map[string]int{}
-	for k, v := range indeg {
-		deg[k] = v
-	}
+	maps.Copy(deg, indeg)
 	var queue []string
 	for _, name := range d.Nodes {
 		if deg[name] == 0 {

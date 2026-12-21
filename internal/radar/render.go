@@ -5,20 +5,18 @@ import (
 	"math"
 	"strings"
 
+	"github.com/zkrebbekx/go-mermaid/internal/diagram"
 	"github.com/zkrebbekx/go-mermaid/internal/svgutil"
-	"github.com/zkrebbekx/go-mermaid/internal/theme"
 )
 
 // RenderOptions controls radar appearance.
-type RenderOptions struct {
-	Palette  theme.Palette
-	FontFace string
-	FontSize float64
-	Padding  float64
-	Title    string
-}
+type RenderOptions = diagram.Options
 
-var curveColors = []string{"#5B8FF9", "#F6903D", "#61DDAA", "#7262FD", "#F6BD16"}
+// curveColor returns the stroke for the i-th curve.
+func curveColor(i int) string {
+	colors := [...]string{"#5B8FF9", "#F6903D", "#61DDAA", "#7262FD", "#F6BD16"}
+	return colors[i%len(colors)]
+}
 
 const (
 	radius = 150.0
@@ -37,95 +35,103 @@ func Render(src string, o RenderOptions) ([]byte, error) {
 	return svg(d, o), nil
 }
 
-func svg(d *Diagram, o RenderOptions) []byte {
-	pal := o.Palette
-	pad := o.Padding
-	titleH := svgutil.TitleHeight(o.Title, o.FontSize)
+// chart is the geometry of the radar and the options it draws with.
+type chart struct {
+	o      RenderOptions
+	titleH float64
+	cx, cy float64 // centre
+	n      int     // number of axes
+}
 
-	cx := pad + margin + radius
-	cy := pad + titleH + margin + radius
-	w := cx + radius + margin + pad
-	h := cy + radius + margin + pad
-	n := len(d.Axes)
-	maxV := d.Max()
+// point returns the position at frac of the radius along axis i.
+func (c chart) point(i int, frac float64) (x, y float64) {
+	a := -math.Pi/2 + 2*math.Pi*float64(i)/float64(c.n)
+	return c.cx + radius*frac*math.Cos(a), c.cy + radius*frac*math.Sin(a)
+}
 
-	angle := func(i int) float64 { return -math.Pi/2 + 2*math.Pi*float64(i)/float64(n) }
-	point := func(i int, frac float64) (float64, float64) {
-		a := angle(i)
-		return cx + radius*frac*math.Cos(a), cy + radius*frac*math.Sin(a)
+// polygon returns closed path data through one point per axis, at the
+// fraction of the radius that frac gives for the axis.
+func (c chart) polygon(frac func(i int) float64) string {
+	var p strings.Builder
+	for i := range c.n {
+		x, y := c.point(i, frac(i))
+		cmd := "L"
+		if i == 0 {
+			cmd = "M"
+		}
+		fmt.Fprintf(&p, "%s%s,%s ", cmd, svgutil.Num(x), svgutil.Num(y))
 	}
+	return p.String() + "Z"
+}
+
+func svg(d *Diagram, o RenderOptions) []byte {
+	titleH := svgutil.TitleHeight(o.Title, o.FontSize)
+	c := chart{
+		o:      o,
+		titleH: titleH,
+		cx:     o.Padding + margin + radius,
+		cy:     o.Padding + titleH + margin + radius,
+		n:      len(d.Axes),
+	}
+	w := c.cx + radius + margin + o.Padding
+	h := c.cy + radius + margin + o.Padding
 
 	var b strings.Builder
-	fmt.Fprintf(&b, `<svg xmlns="http://www.w3.org/2000/svg" width="%s" height="%s" viewBox="0 0 %s %s" font-family="%s" font-size="%s">`,
-		svgutil.Num(w), svgutil.Num(h), svgutil.Num(w), svgutil.Num(h), svgutil.Esc(o.FontFace), svgutil.Num(o.FontSize))
-	b.WriteByte('\n')
-	fmt.Fprintf(&b, `  <rect width="100%%" height="100%%" fill="%s"/>`, pal.Background)
-	b.WriteByte('\n')
-	if o.Title != "" {
-		fmt.Fprintf(&b, `  <text x="%s" y="%s" fill="%s" text-anchor="middle" font-weight="bold">%s</text>`,
-			svgutil.Num(w/2), svgutil.Num(pad+o.FontSize), pal.Text, svgutil.Esc(o.Title))
-		b.WriteByte('\n')
-	}
+	svgutil.Open(&b, w, h, o.FontFace, o.FontSize, o.Palette.Background)
+	svgutil.Title(&b, o.Title, w/2, o.Padding+o.FontSize, o.Palette.Text)
+	c.writeGrid(&b, d)
+	c.writeCurves(&b, d)
+	c.writeLegend(&b, d)
+	b.WriteString("</svg>\n")
+	return []byte(b.String())
+}
 
-	// Concentric grid rings.
+// writeGrid draws the concentric rings, the spokes and the axis labels.
+func (c chart) writeGrid(b *strings.Builder, d *Diagram) {
+	pal := c.o.Palette
 	for _, frac := range []float64{0.25, 0.5, 0.75, 1.0} {
-		var ring strings.Builder
-		for i := 0; i < n; i++ {
-			x, y := point(i, frac)
-			cmd := "L"
-			if i == 0 {
-				cmd = "M"
-			}
-			fmt.Fprintf(&ring, "%s%s,%s ", cmd, svgutil.Num(x), svgutil.Num(y))
-		}
-		fmt.Fprintf(&b, `  <path d="%sZ" fill="none" stroke="%s" stroke-opacity="0.4"/>`, ring.String(), pal.NodeStroke)
+		ring := c.polygon(func(int) float64 { return frac })
+		fmt.Fprintf(b, `  <path d="%s" fill="none" stroke="%s" stroke-opacity="0.4"/>`, ring, pal.NodeStroke)
 		b.WriteByte('\n')
 	}
-
-	// Spokes and axis labels.
 	for i, ax := range d.Axes {
-		x, y := point(i, 1)
-		fmt.Fprintf(&b, `  <line x1="%s" y1="%s" x2="%s" y2="%s" stroke="%s" stroke-opacity="0.4"/>`,
-			svgutil.Num(cx), svgutil.Num(cy), svgutil.Num(x), svgutil.Num(y), pal.NodeStroke)
+		x, y := c.point(i, 1)
+		fmt.Fprintf(b, `  <line x1="%s" y1="%s" x2="%s" y2="%s" stroke="%s" stroke-opacity="0.4"/>`,
+			svgutil.Num(c.cx), svgutil.Num(c.cy), svgutil.Num(x), svgutil.Num(y), pal.NodeStroke)
 		b.WriteByte('\n')
-		lx, ly := point(i, 1.12)
-		fmt.Fprintf(&b, `  <text x="%s" y="%s" fill="%s" text-anchor="middle">%s</text>`,
+		lx, ly := c.point(i, 1.12)
+		fmt.Fprintf(b, `  <text x="%s" y="%s" fill="%s" text-anchor="middle">%s</text>`,
 			svgutil.Num(lx), svgutil.Num(ly), pal.Text, svgutil.Esc(ax))
 		b.WriteByte('\n')
 	}
+}
 
-	// Curves.
-	for ci, c := range d.Curves {
-		color := curveColors[ci%len(curveColors)]
-		var poly strings.Builder
-		for i := 0; i < n; i++ {
-			v := 0.0
-			if i < len(c.Values) {
-				v = c.Values[i]
+// writeCurves draws one filled polygon per curve. A missing value is zero.
+func (c chart) writeCurves(b *strings.Builder, d *Diagram) {
+	maxV := d.Max()
+	for ci, cv := range d.Curves {
+		color := curveColor(ci)
+		poly := c.polygon(func(i int) float64 {
+			if i < len(cv.Values) {
+				return cv.Values[i] / maxV
 			}
-			x, y := point(i, v/maxV)
-			cmd := "L"
-			if i == 0 {
-				cmd = "M"
-			}
-			fmt.Fprintf(&poly, "%s%s,%s ", cmd, svgutil.Num(x), svgutil.Num(y))
-		}
-		fmt.Fprintf(&b, `  <path d="%sZ" fill="%s" fill-opacity="0.2" stroke="%s" stroke-width="2"/>`, poly.String(), color, color)
+			return 0
+		})
+		fmt.Fprintf(b, `  <path d="%s" fill="%s" fill-opacity="0.2" stroke="%s" stroke-width="2"/>`, poly, color, color)
 		b.WriteByte('\n')
 	}
+}
 
-	// Legend.
-	for ci, c := range d.Curves {
-		ly := pad + titleH + float64(ci)*(o.FontSize+6)
-		color := curveColors[ci%len(curveColors)]
-		fmt.Fprintf(&b, `  <rect x="%s" y="%s" width="%s" height="%s" fill="%s"/>`,
-			svgutil.Num(pad), svgutil.Num(ly), svgutil.Num(o.FontSize), svgutil.Num(o.FontSize), color)
+// writeLegend lists each curve's color and name in the top-left corner.
+func (c chart) writeLegend(b *strings.Builder, d *Diagram) {
+	o := c.o
+	for ci, cv := range d.Curves {
+		ly := o.Padding + c.titleH + float64(ci)*(o.FontSize+6)
+		fmt.Fprintf(b, `  <rect x="%s" y="%s" width="%s" height="%s" fill="%s"/>`,
+			svgutil.Num(o.Padding), svgutil.Num(ly), svgutil.Num(o.FontSize), svgutil.Num(o.FontSize), curveColor(ci))
 		b.WriteByte('\n')
-		fmt.Fprintf(&b, `  <text x="%s" y="%s" fill="%s">%s</text>`,
-			svgutil.Num(pad+o.FontSize+5), svgutil.Num(ly+o.FontSize*0.85), pal.Text, svgutil.Esc(c.Name))
+		fmt.Fprintf(b, `  <text x="%s" y="%s" fill="%s">%s</text>`,
+			svgutil.Num(o.Padding+o.FontSize+5), svgutil.Num(ly+o.FontSize*0.85), o.Palette.Text, svgutil.Esc(cv.Name))
 		b.WriteByte('\n')
 	}
-
-	b.WriteString("</svg>\n")
-	return []byte(b.String())
 }

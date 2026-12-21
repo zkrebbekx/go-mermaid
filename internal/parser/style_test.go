@@ -19,7 +19,8 @@ func TestPreprocess(t *testing.T) {
 		}, "\n")
 
 		Convey("When preprocessing", func() {
-			cleaned, styles, _, _ := Preprocess(src)
+			cleaned, ds := Preprocess(src)
+			styles := ds.Styles
 
 			Convey("Then styling directives are removed from the source", func() {
 				So(cleaned, ShouldNotContainSubstring, "classDef")
@@ -44,7 +45,8 @@ func TestPreprocess(t *testing.T) {
 
 	Convey("Given click directives", t, func() {
 		Convey("When preprocessing", func() {
-			cleaned, _, links, _ := Preprocess("graph TD\nA --> B\nclick A href \"https://x.dev\"\nclick B \"https://y.dev\"")
+			cleaned, ds := Preprocess("graph TD\nA --> B\nclick A href \"https://x.dev\"\nclick B \"https://y.dev\"")
+			links := ds.Links
 
 			Convey("Then links are extracted and stripped", func() {
 				So(links["A"], ShouldEqual, "https://x.dev")
@@ -56,7 +58,8 @@ func TestPreprocess(t *testing.T) {
 
 	Convey("Given source with no styling", t, func() {
 		Convey("When preprocessing", func() {
-			cleaned, styles, _, _ := Preprocess("graph TD\nA --> B")
+			cleaned, ds := Preprocess("graph TD\nA --> B")
+			styles := ds.Styles
 
 			Convey("Then the source is unchanged and styles are empty", func() {
 				So(cleaned, ShouldEqual, "graph TD\nA --> B")

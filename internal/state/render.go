@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/zkrebbekx/go-mermaid/internal/diagram"
 	"github.com/zkrebbekx/go-mermaid/internal/domain"
 	"github.com/zkrebbekx/go-mermaid/internal/layout"
 	"github.com/zkrebbekx/go-mermaid/internal/svgutil"
@@ -11,13 +12,7 @@ import (
 )
 
 // RenderOptions controls state diagram appearance.
-type RenderOptions struct {
-	Palette  theme.Palette
-	FontFace string
-	FontSize float64
-	Padding  float64
-	Title    string
-}
+type RenderOptions = diagram.Options
 
 const pseudoSize = 18.0
 
@@ -51,7 +46,7 @@ func Render(src string, o RenderOptions) ([]byte, error) {
 		g.Nodes = append(g.Nodes, n)
 	}
 	for _, t := range d.Transitions {
-		from, to := d.anchor(t.From, false), d.anchor(t.To, true)
+		from, to := d.anchor(t.From, pseudoEnd), d.anchor(t.To, pseudoStart)
 		if from == "" || to == "" || from == to {
 			continue
 		}
@@ -90,13 +85,14 @@ func directionOf(dir string) domain.Direction {
 
 // anchor maps a transition endpoint onto a node that exists in the layout
 // graph. A composite state has no node of its own, so an arrow into it lands
-// on its entry pseudostate and an arrow out of it leaves from its exit.
-func (d *Diagram) anchor(id string, asTarget bool) string {
+// on its entry pseudostate and an arrow out of it leaves from its exit. kind
+// names which one: pseudoStart for a target, pseudoEnd for a source.
+func (d *Diagram) anchor(id string, kind pseudoKind) string {
 	c := d.composite(id)
 	if c == nil {
 		return id
 	}
-	if p := d.state(pseudoID(id, !asTarget)); p != nil {
+	if p := d.state(pseudoID(id, kind)); p != nil {
 		return p.ID
 	}
 	for _, m := range c.Members {
@@ -109,12 +105,12 @@ func (d *Diagram) anchor(id string, asTarget bool) string {
 
 // clusterBox returns the box enclosing a composite state's members, with room
 // for its title. ok is false when no member was placed.
-func clusterBox(c *Composite, d *Diagram, g *domain.Graph, fontSize float64) (x, y, w, h float64, ok bool) {
+func clusterBox(c *Composite, d *Diagram, g *domain.Graph, fontSize float64) (svgutil.Box, bool) {
 	var bd svgutil.Bounds
 	for _, id := range c.Members {
 		if inner := d.composite(id); inner != nil {
-			if ix, iy, iw, ih, iok := clusterBox(inner, d, g, fontSize); iok {
-				bd.AddRect(ix, iy, iw, ih)
+			if box, ok := clusterBox(inner, d, g, fontSize); ok {
+				bd.AddBox(box)
 			}
 			continue
 		}
@@ -125,28 +121,24 @@ func clusterBox(c *Composite, d *Diagram, g *domain.Graph, fontSize float64) (x,
 		bd.AddRect(n.Pos.X, n.Pos.Y, n.Size.W, n.Size.H)
 	}
 	if bd.Empty() {
-		return 0, 0, 0, 0, false
+		return svgutil.Box{}, false
 	}
-	titleH := fontSize + 6
-	return bd.MinX - clusterPad, bd.MinY - clusterPad - titleH,
-		bd.MaxX - bd.MinX + clusterPad*2, bd.MaxY - bd.MinY + clusterPad*2 + titleH, true
+	return bd.Frame(clusterPad, fontSize+6), true
 }
 
 // noteBox returns the box of a note placed beside its target state.
-func noteBox(n *Note, g *domain.Graph, face svgutil.Face, fontSize float64) (x, y, w, h float64, ok bool) {
+func noteBox(n *Note, g *domain.Graph, face svgutil.Face, fontSize float64) (svgutil.Box, bool) {
 	target := g.NodeByID(n.Target)
 	if target == nil {
-		return 0, 0, 0, 0, false
+		return svgutil.Box{}, false
 	}
-	w = face.Width(n.Text, fontSize) + 20
-	h = fontSize + 12
-	y = target.Center().Y - h/2
+	w := face.Width(n.Text, fontSize) + 20
+	h := fontSize + 12
+	box := svgutil.Box{X: target.Pos.X + target.Size.W + noteGap, Y: target.Center().Y - h/2, W: w, H: h}
 	if n.Side == SideLeft {
-		x = target.Pos.X - noteGap - w
-	} else {
-		x = target.Pos.X + target.Size.W + noteGap
+		box.X = target.Pos.X - noteGap - w
 	}
-	return x, y, w, h, true
+	return box, true
 }
 
 func svg(d *Diagram, g *domain.Graph, res *layout.Result, o RenderOptions) []byte {
@@ -161,13 +153,13 @@ func svg(d *Diagram, g *domain.Graph, res *layout.Result, o RenderOptions) []byt
 	var bd svgutil.Bounds
 	bd.AddRect(0, 0, res.Width, res.Height)
 	for _, c := range d.Composites {
-		if cx, cy, cw, ch, ok := clusterBox(c, d, g, o.FontSize); ok {
-			bd.AddRect(cx, cy, cw, ch)
+		if box, ok := clusterBox(c, d, g, o.FontSize); ok {
+			bd.AddBox(box)
 		}
 	}
 	for _, n := range d.Notes {
-		if nx, ny, nw, nh, ok := noteBox(n, g, face, o.FontSize); ok {
-			bd.AddRect(nx, ny, nw, nh)
+		if box, ok := noteBox(n, g, face, o.FontSize); ok {
+			bd.AddBox(box)
 		}
 	}
 	shiftX, shiftY := bd.Offset()
@@ -183,11 +175,7 @@ func svg(d *Diagram, g *domain.Graph, res *layout.Result, o RenderOptions) []byt
 	b.WriteByte('\n')
 	fmt.Fprintf(&b, `  <rect width="100%%" height="100%%" fill="%s"/>`, pal.Background)
 	b.WriteByte('\n')
-	if o.Title != "" {
-		fmt.Fprintf(&b, `  <text x="%s" y="%s" fill="%s" text-anchor="middle" font-weight="bold">%s</text>`,
-			svgutil.Num(w/2), svgutil.Num(pad+o.FontSize), pal.Text, svgutil.Esc(o.Title))
-		b.WriteByte('\n')
-	}
+	svgutil.Title(&b, o.Title, w/2, pad+o.FontSize, pal.Text)
 	fmt.Fprintf(&b, `  <g transform="translate(%s,%s)">`, svgutil.Num(pad+shiftX), svgutil.Num(pad+titleH+shiftY))
 	b.WriteByte('\n')
 
@@ -247,34 +235,34 @@ func writeState(b *strings.Builder, s *State, n *domain.Node, pal theme.Palette,
 
 // writeCluster draws the dashed box and title of a composite state.
 func writeCluster(b *strings.Builder, c *Composite, d *Diagram, g *domain.Graph, pal theme.Palette, o RenderOptions) {
-	x, y, w, h, ok := clusterBox(c, d, g, o.FontSize)
+	box, ok := clusterBox(c, d, g, o.FontSize)
 	if !ok {
 		return
 	}
 	fmt.Fprintf(b, `    <rect x="%s" y="%s" width="%s" height="%s" fill="none" stroke="%s" stroke-dasharray="4,3" rx="6"/>`,
-		svgutil.Num(x), svgutil.Num(y), svgutil.Num(w), svgutil.Num(h), pal.NodeStroke)
+		svgutil.Num(box.X), svgutil.Num(box.Y), svgutil.Num(box.W), svgutil.Num(box.H), pal.NodeStroke)
 	b.WriteByte('\n')
 	fmt.Fprintf(b, `    <text x="%s" y="%s" fill="%s">%s</text>`,
-		svgutil.Num(x+6), svgutil.Num(y+o.FontSize), pal.Text, svgutil.Esc(c.Label))
+		svgutil.Num(box.X+6), svgutil.Num(box.Y+o.FontSize), pal.Text, svgutil.Esc(c.Label))
 	b.WriteByte('\n')
 }
 
 // writeNote draws a note box beside the state it annotates.
 func writeNote(b *strings.Builder, n *Note, g *domain.Graph, pal theme.Palette, face svgutil.Face, o RenderOptions) {
-	x, y, w, h, ok := noteBox(n, g, face, o.FontSize)
+	box, ok := noteBox(n, g, face, o.FontSize)
 	if !ok {
 		return
 	}
 	fmt.Fprintf(b, `    <rect x="%s" y="%s" width="%s" height="%s" fill="#FFF5AD" stroke="%s"/>`,
-		svgutil.Num(x), svgutil.Num(y), svgutil.Num(w), svgutil.Num(h), pal.NodeStroke)
+		svgutil.Num(box.X), svgutil.Num(box.Y), svgutil.Num(box.W), svgutil.Num(box.H), pal.NodeStroke)
 	b.WriteByte('\n')
 	fmt.Fprintf(b, `    <text x="%s" y="%s" fill="%s" text-anchor="middle">%s</text>`,
-		svgutil.Num(x+w/2), svgutil.Num(y+h/2+o.FontSize*0.35), pal.Text, svgutil.Esc(n.Text))
+		svgutil.Num(box.X+box.W/2), svgutil.Num(box.Y+box.H/2+o.FontSize*0.35), pal.Text, svgutil.Esc(n.Text))
 	b.WriteByte('\n')
 }
 
 func writeTransition(b *strings.Builder, t *Transition, dia *Diagram, g *domain.Graph, pal theme.Palette, o RenderOptions) {
-	from, to := dia.anchor(t.From, false), dia.anchor(t.To, true)
+	from, to := dia.anchor(t.From, pseudoEnd), dia.anchor(t.To, pseudoStart)
 	var e *domain.Edge
 	for _, ed := range g.Edges {
 		if ed.From == from && ed.To == to && ed.Label == t.Label {

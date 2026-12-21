@@ -1,0 +1,22 @@
+id: no-panic-in-library
+valid:
+  - |
+    func NewStore(db *DB) *Store {
+    	if db == nil {
+    		panic("nil db")
+    	}
+    	return &Store{db}
+    }
+  - |
+    func MustParse(s string) T {
+    	panic(s)
+    }
+invalid:
+  - |
+    func Parse(s string) T {
+    	panic(s)
+    }
+  - |
+    func (p *parser) next() {
+    	panic("eof")
+    }

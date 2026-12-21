@@ -16,6 +16,7 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -24,6 +25,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	mermaid "github.com/zkrebbekx/go-mermaid"
 	"github.com/zkrebbekx/go-mermaid/raster"
@@ -32,162 +34,244 @@ import (
 // version is set at build time via -ldflags "-X main.version=...".
 var version = "dev"
 
+// maxServeScale bounds the ?scale= of a served PNG. The image area grows with
+// the square of the scale, so an unbounded value lets one request allocate
+// gigabytes.
+const maxServeScale = 8
+
+// usageWidth is the column width that the diagram list in -help wraps at.
+const usageWidth = 78
+
+var (
+	errOutWithBatch = errors.New("-o cannot be used with multiple input files")
+	errBadScale     = fmt.Errorf("scale must be a number in (0, %d]", maxServeScale)
+)
+
 func main() {
-	if err := run(); err != nil {
+	if err := run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr); err != nil {
 		fmt.Fprintln(os.Stderr, "mermaid:", err)
 		os.Exit(1)
 	}
 }
 
-func run() error {
-	if len(os.Args) >= 2 && os.Args[1] == "serve" {
-		fs := flag.NewFlagSet("serve", flag.ContinueOnError)
-		addr := fs.String("addr", ":8080", "listen address")
-		if err := fs.Parse(os.Args[2:]); err != nil {
-			return err
-		}
-		fmt.Fprintln(os.Stderr, "mermaid serving on", *addr)
-		return http.ListenAndServe(*addr, renderHandler())
+// output says how to turn diagram source into bytes and where they go.
+type output struct {
+	opts  []mermaid.Option
+	png   bool
+	scale float64
+}
+
+// render produces SVG or PNG bytes for src.
+func (o output) render(src string) ([]byte, error) {
+	if o.png {
+		return raster.PNG(src, o.scale, o.opts...)
+	}
+	return mermaid.Render(src, o.opts...)
+}
+
+// ext is the file extension of the output format.
+func (o output) ext() string {
+	if o.png {
+		return ".png"
+	}
+	return ".svg"
+}
+
+func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
+	if len(args) >= 1 && args[0] == "serve" {
+		return serve(args[1:], stderr)
 	}
 
-	theme := flag.String("theme", "default", "color theme: default, dark, neutral")
-	out := flag.String("o", "", "output file (single-input mode only; default stdout)")
-	padding := flag.Float64("padding", 16, "outer padding in pixels")
-	showVersion := flag.Bool("version", false, "print version and exit")
-	listThemes := flag.Bool("list-themes", false, "list available themes and exit")
-	listTypes := flag.Bool("list-types", false, "list supported diagram types and exit")
-	pngOut := flag.Bool("png", false, "output PNG instead of SVG")
-	scale := flag.Float64("scale", 1, "PNG scale factor")
-	flag.Usage = usage
-	flag.Parse()
+	fs := flag.NewFlagSet("mermaid", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	theme := fs.String("theme", "default", "color theme: default, dark, neutral")
+	out := fs.String("o", "", "output file (single-input mode only; default stdout)")
+	padding := fs.Float64("padding", 16, "outer padding in pixels")
+	showVersion := fs.Bool("version", false, "print version and exit")
+	listThemes := fs.Bool("list-themes", false, "list available themes and exit")
+	listTypes := fs.Bool("list-types", false, "list supported diagram types and exit")
+	pngOut := fs.Bool("png", false, "output PNG instead of SVG")
+	scale := fs.Float64("scale", 1, "PNG scale factor")
+	fs.Usage = func() { usage(fs) }
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
 
 	switch {
 	case *showVersion:
-		fmt.Println("mermaid", version)
-		return nil
+		_, err := fmt.Fprintln(stdout, "mermaid", version)
+		return err
 	case *listThemes:
-		for _, t := range mermaid.Themes() {
-			fmt.Println(t)
-		}
-		return nil
+		return printLines(stdout, mermaid.Themes())
 	case *listTypes:
-		for _, t := range mermaid.DiagramTypes() {
-			fmt.Println(t)
-		}
-		return nil
+		return printLines(stdout, mermaid.DiagramTypes())
 	}
 
-	opts := []mermaid.Option{
-		mermaid.WithTheme(mermaid.Theme(*theme)),
-		mermaid.WithPadding(*padding),
+	o := output{
+		opts: []mermaid.Option{
+			mermaid.WithTheme(mermaid.Theme(*theme)),
+			mermaid.WithPadding(*padding),
+		},
+		png:   *pngOut || strings.HasSuffix(*out, ".png"),
+		scale: *scale,
 	}
-	asPNG := *pngOut || strings.HasSuffix(*out, ".png")
 
-	args := flag.Args()
-	if len(args) > 1 {
+	inputs := fs.Args()
+	if len(inputs) > 1 {
 		if *out != "" {
-			return fmt.Errorf("-o cannot be used with multiple input files")
+			return errOutWithBatch
 		}
-		return renderBatch(args, opts, asPNG, *scale)
+		return renderBatch(inputs, o, stderr)
 	}
 
-	src, err := readInput(firstArg(args))
+	src, err := readInput(firstArg(inputs), stdin)
 	if err != nil {
 		return err
 	}
-	data, err := renderBytes(string(src), opts, asPNG, *scale)
+	data, err := o.render(string(src))
 	if err != nil {
 		return err
 	}
 	if *out == "" || *out == "-" {
-		_, err = os.Stdout.Write(data)
+		_, err = stdout.Write(data)
 		return err
 	}
-	return os.WriteFile(*out, data, 0o644)
+	return writeFile(*out, data)
 }
 
-// renderBytes produces SVG or PNG bytes for the given source.
-func renderBytes(src string, opts []mermaid.Option, asPNG bool, scale float64) ([]byte, error) {
-	if asPNG {
-		return raster.PNG(src, scale, opts...)
+// serve runs the render HTTP server until it fails.
+func serve(args []string, stderr io.Writer) error {
+	fs := flag.NewFlagSet("serve", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	addr := fs.String("addr", ":8080", "listen address")
+	if err := fs.Parse(args); err != nil {
+		return err
 	}
-	return mermaid.Render(src, opts...)
+	srv := &http.Server{
+		Addr:              *addr,
+		Handler:           renderHandler(),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+	if _, err := fmt.Fprintln(stderr, "mermaid serving on", *addr); err != nil {
+		return err
+	}
+	return srv.ListenAndServe()
+}
+
+func printLines(w io.Writer, lines []string) error {
+	for _, l := range lines {
+		if _, err := fmt.Fprintln(w, l); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // renderBatch renders each input file to a sibling .svg or .png file.
-func renderBatch(files []string, opts []mermaid.Option, asPNG bool, scale float64) error {
-	ext := ".svg"
-	if asPNG {
-		ext = ".png"
-	}
+func renderBatch(files []string, o output, stderr io.Writer) error {
 	for _, f := range files {
-		src, err := os.ReadFile(f)
+		src, err := os.ReadFile(filepath.Clean(f))
 		if err != nil {
 			return err
 		}
-		data, err := renderBytes(string(src), opts, asPNG, scale)
+		data, err := o.render(string(src))
 		if err != nil {
 			return fmt.Errorf("%s: %w", f, err)
 		}
-		dst := strings.TrimSuffix(f, filepath.Ext(f)) + ext
-		if err := os.WriteFile(dst, data, 0o644); err != nil {
+		dst := strings.TrimSuffix(f, filepath.Ext(f)) + o.ext()
+		if err := writeFile(dst, data); err != nil {
 			return err
 		}
-		fmt.Fprintln(os.Stderr, "wrote", dst)
+		if _, err := fmt.Fprintln(stderr, "wrote", dst); err != nil {
+			return err
+		}
 	}
 	return nil
+}
+
+// writeFile writes data to path with os.Create, so the file mode follows the
+// user's umask like any other command's output.
+func writeFile(path string, data []byte) error {
+	f, err := os.Create(filepath.Clean(path))
+	if err != nil {
+		return err
+	}
+	if _, err := f.Write(data); err != nil {
+		_ = f.Close()
+		return err
+	}
+	return f.Close()
 }
 
 // renderHandler renders the request body (POST) or ?src= (GET) to SVG, or to
 // PNG when ?format=png. Optional queries: ?theme=, ?scale= (PNG).
 func renderHandler() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		var src string
-		if r.Method == http.MethodGet {
-			src = r.URL.Query().Get("src")
-		} else {
-			body, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))
-			if err != nil {
-				http.Error(w, err.Error(), http.StatusBadRequest)
-				return
-			}
-			src = string(body)
-		}
-		opts := []mermaid.Option{}
-		if t := r.URL.Query().Get("theme"); t != "" {
-			opts = append(opts, mermaid.WithTheme(mermaid.Theme(t)))
-		}
-
-		if r.URL.Query().Get("format") == "png" {
-			scale := 1.0
-			if s, err := strconv.ParseFloat(r.URL.Query().Get("scale"), 64); err == nil && s > 0 {
-				scale = s
-			}
-			data, err := raster.PNG(src, scale, opts...)
-			if err != nil {
-				http.Error(w, err.Error(), http.StatusBadRequest)
-				return
-			}
-			w.Header().Set("Content-Type", "image/png")
-			_, _ = w.Write(data)
-			return
-		}
-
-		svg, err := mermaid.Render(src, opts...)
+		src, err := requestSource(r)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
-		w.Header().Set("Content-Type", "image/svg+xml")
-		_, _ = w.Write(svg)
+		o := output{scale: 1}
+		if t := r.URL.Query().Get("theme"); t != "" {
+			o.opts = append(o.opts, mermaid.WithTheme(mermaid.Theme(t)))
+		}
+		if r.URL.Query().Get("format") == "png" {
+			o.png = true
+			if o.scale, err = requestScale(r); err != nil {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
+		}
+		data, err := o.render(src)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		contentType := "image/svg+xml"
+		if o.png {
+			contentType = "image/png"
+		}
+		h := w.Header()
+		h.Set("Content-Type", contentType)
+		// The SVG is built from the request, so a browser must never sniff
+		// it as HTML or run anything inside it.
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox")
+		_, _ = w.Write(data) //nolint:gosec // G705: the headers above stop the browser from running the response.
 	}
 }
 
-func readInput(path string) ([]byte, error) {
-	if path == "" || path == "-" {
-		return io.ReadAll(os.Stdin)
+// requestSource returns ?src= for GET and the body, up to 1 MiB, otherwise.
+func requestSource(r *http.Request) (string, error) {
+	if r.Method == http.MethodGet {
+		return r.URL.Query().Get("src"), nil
 	}
-	return os.ReadFile(path)
+	body, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))
+	return string(body), err
+}
+
+// requestScale returns ?scale=, 1 when it is absent.
+func requestScale(r *http.Request) (float64, error) {
+	q := r.URL.Query().Get("scale")
+	if q == "" {
+		return 1, nil
+	}
+	s, err := strconv.ParseFloat(q, 64)
+	if err != nil || s <= 0 || s > maxServeScale {
+		return 0, errBadScale
+	}
+	return s, nil
+}
+
+func readInput(path string, stdin io.Reader) ([]byte, error) {
+	if path == "" || path == "-" {
+		return io.ReadAll(stdin)
+	}
+	return os.ReadFile(filepath.Clean(path))
 }
 
 func firstArg(args []string) string {
@@ -197,9 +281,8 @@ func firstArg(args []string) string {
 	return args[0]
 }
 
-func usage() {
-	out := flag.CommandLine.Output()
-	_, _ = fmt.Fprintf(out, `mermaid %s - render Mermaid diagrams to SVG (pure Go)
+func usage(fs *flag.FlagSet) {
+	_, _ = fmt.Fprintf(fs.Output(), `mermaid %s - render Mermaid diagrams to SVG (pure Go)
 
 Usage:
   mermaid [flags] [input ...]
@@ -207,14 +290,15 @@ Usage:
 Supported diagrams:
 %s
 Flags:
-`, version, wrapList(mermaid.DiagramTypes(), "  ", 78))
-	flag.PrintDefaults()
+`, version, wrapList(mermaid.DiagramTypes(), usageWidth))
+	fs.PrintDefaults()
 }
 
-// wrapList joins items with ", " into indented lines that fit in width
-// columns where possible. It breaks only between items, so an item longer
-// than width gets a line of its own.
-func wrapList(items []string, indent string, width int) string {
+// wrapList joins items with ", " into lines indented by two spaces that fit in
+// width columns where possible. It breaks only between items, so an item
+// longer than width gets a line of its own.
+func wrapList(items []string, width int) string {
+	const indent = "  "
 	if len(items) == 0 {
 		return ""
 	}

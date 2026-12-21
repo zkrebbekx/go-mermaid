@@ -24,7 +24,6 @@ func TestFaceFor(t *testing.T) {
 			{"  MONOSPACE  ", FaceMono},
 		}
 		for _, c := range cases {
-			c := c
 			Convey("When mapping "+c.in, func() {
 				Convey("Then it picks the matching metric table", func() {
 					So(FaceFor(c.in), ShouldEqual, c.want)

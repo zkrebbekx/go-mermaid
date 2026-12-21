@@ -16,7 +16,6 @@ func kinds(toks []Token) []Kind {
 
 func TestLex(t *testing.T) {
 	Convey("Given Mermaid flowchart source", t, func() {
-
 		Convey("When lexing a header and a simple edge", func() {
 			toks, err := Lex("graph TD\nA --> B")
 
@@ -68,7 +67,6 @@ func TestLexTable(t *testing.T) {
 			{"comment skipped", "graph TD\n%% note\nA --> B", []Kind{Keyword, Ident, Newline, Newline, Ident, Arrow, Ident, EOF}},
 		}
 		for _, c := range cases {
-			c := c
 			Convey("When lexing the "+c.name+" case", func() {
 				toks, err := Lex(c.in)
 

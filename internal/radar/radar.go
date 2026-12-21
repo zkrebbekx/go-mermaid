@@ -64,7 +64,7 @@ func Parse(src string) (*Diagram, error) {
 		case strings.HasPrefix(line, "title "):
 			d.Title = strings.TrimSpace(line[len("title "):])
 		case strings.HasPrefix(line, "axis "):
-			for _, tok := range strings.Split(line[len("axis "):], ",") {
+			for tok := range strings.SplitSeq(line[len("axis "):], ",") {
 				if name := labelOf(strings.TrimSpace(tok)); name != "" {
 					d.Axes = append(d.Axes, name)
 				}
@@ -84,13 +84,13 @@ func Parse(src string) (*Diagram, error) {
 
 func parseCurve(s string) *Curve {
 	c := &Curve{}
-	if o := strings.IndexByte(s, '{'); o >= 0 {
-		c.Name = labelOf(strings.TrimSpace(s[:o]))
-		inner := s[o+1:]
+	if before, after, ok := strings.Cut(s, "{"); ok {
+		c.Name = labelOf(strings.TrimSpace(before))
+		inner := after
 		if cl := strings.IndexByte(inner, '}'); cl >= 0 {
 			inner = inner[:cl]
 		}
-		for _, f := range strings.Split(inner, ",") {
+		for f := range strings.SplitSeq(inner, ",") {
 			if v, err := strconv.ParseFloat(strings.TrimSpace(f), 64); err == nil {
 				c.Values = append(c.Values, v)
 			}
@@ -117,8 +117,8 @@ func firstWord(s string) string {
 }
 
 func stripComment(s string) string {
-	if i := strings.Index(s, "%%"); i >= 0 {
-		return s[:i]
+	if before, _, ok := strings.Cut(s, "%%"); ok {
+		return before
 	}
 	return s
 }

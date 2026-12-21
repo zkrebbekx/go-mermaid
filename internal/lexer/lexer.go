@@ -23,8 +23,14 @@ type lexer struct {
 	col  int
 }
 
-var keywords = map[string]bool{
-	"graph": true, "flowchart": true, "subgraph": true, "end": true,
+// isKeyword reports whether an identifier is a flowchart keyword.
+func isKeyword(s string) bool {
+	switch s {
+	case "graph", "flowchart", "subgraph", "end":
+		return true
+	default:
+		return false
+	}
 }
 
 func (l *lexer) run() ([]Token, error) {
@@ -106,7 +112,7 @@ func (l *lexer) lexIdent() Token {
 	}
 	val := string(l.src[start:l.pos])
 	k := Ident
-	if keywords[val] {
+	if isKeyword(val) {
 		k = Keyword
 	}
 	return Token{Kind: k, Val: val, Line: l.line, Col: col}
@@ -165,7 +171,7 @@ func (l *lexer) endsLink() bool {
 func (l *lexer) lexShape() ([]Token, error) {
 	col := l.col
 	open := l.readOpener()
-	candidates := shapeClosers[open]
+	candidates := shapeClosers(open)
 	start := l.pos
 	var closer string
 	for l.pos < len(l.src) {
@@ -262,25 +268,41 @@ func (l *lexer) lexQuoted() (Token, error) {
 
 // shapeOpeners lists opening delimiters, longest first so the longest match
 // at a position wins (e.g. "[[" before "[").
-var shapeOpeners = []string{"[[", "[(", "[/", "[\\", "([", "((", "{{", "[", "(", "{"}
+func shapeOpeners() [10]string {
+	return [...]string{"[[", "[(", "[/", "[\\", "([", "((", "{{", "[", "(", "{"}
+}
 
-// shapeClosers maps each opener to its candidate closing delimiters.
-var shapeClosers = map[string][]string{
-	"[[":  {"]]"},
-	"[(":  {")]"},
-	"[/":  {"/]", "\\]"}, // parallelogram or trapezoid
-	"[\\": {"\\]", "/]"}, // parallelogram-alt or trapezoid-alt
-	"([":  {"])"},
-	"((":  {"))"},
-	"{{":  {"}}"},
-	"[":   {"]"},
-	"(":   {")"},
-	"{":   {"}"},
+// shapeClosers returns the candidate closing delimiters for an opener.
+func shapeClosers(open string) []string {
+	switch open {
+	case "[[":
+		return []string{"]]"}
+	case "[(":
+		return []string{")]"}
+	case "[/":
+		return []string{"/]", "\\]"} // parallelogram or trapezoid
+	case "[\\":
+		return []string{"\\]", "/]"} // parallelogram-alt or trapezoid-alt
+	case "([":
+		return []string{"])"}
+	case "((":
+		return []string{"))"}
+	case "{{":
+		return []string{"}}"}
+	case "[":
+		return []string{"]"}
+	case "(":
+		return []string{")"}
+	case "{":
+		return []string{"}"}
+	default:
+		return nil
+	}
 }
 
 // readOpener consumes the longest valid opening delimiter at pos.
 func (l *lexer) readOpener() string {
-	for _, o := range shapeOpeners {
+	for _, o := range shapeOpeners() {
 		if l.hasPrefix(o) {
 			for range o {
 				l.advance()

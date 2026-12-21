@@ -8,6 +8,14 @@ const (
 	endID   = "__end__"
 )
 
+// pseudoKind says which [*] pseudostate of a scope is meant.
+type pseudoKind int
+
+const (
+	pseudoStart pseudoKind = iota // the entry: [*] as the source of a transition
+	pseudoEnd                     // the exit: [*] as the target of a transition
+)
+
 // Kind distinguishes an ordinary state from the pseudostates that Mermaid
 // writes with a stereotype, such as `state f <<fork>>`.
 type Kind int
@@ -111,9 +119,9 @@ func (d *Diagram) composite(id string) *Composite {
 // pseudoID names the start or end pseudostate belonging to a scope. Mermaid
 // scopes [*] to the enclosing composite, so a nested machine gets its own
 // entry and exit rather than sharing the diagram's.
-func pseudoID(parent string, end bool) string {
+func pseudoID(parent string, kind pseudoKind) string {
 	base := startID
-	if end {
+	if kind == pseudoEnd {
 		base = endID
 	}
 	if parent == "" {
@@ -124,12 +132,12 @@ func pseudoID(parent string, end bool) string {
 
 // ensurePseudo returns the start or end pseudostate for a scope, creating it
 // once.
-func (d *Diagram) ensurePseudo(parent string, end bool) *State {
-	id := pseudoID(parent, end)
+func (d *Diagram) ensurePseudo(parent string, kind pseudoKind) *State {
+	id := pseudoID(parent, kind)
 	if s := d.state(id); s != nil {
 		return s
 	}
-	s := &State{ID: id, Start: !end, End: end, Parent: parent}
+	s := &State{ID: id, Start: kind == pseudoStart, End: kind == pseudoEnd, Parent: parent}
 	d.States = append(d.States, s)
 	return s
 }
