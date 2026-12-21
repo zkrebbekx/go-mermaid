@@ -9,6 +9,10 @@
 // Rasterizing to PNG is not: it differs in the last bit between amd64 and
 // arm64, so comparing image bytes would fail on whichever architecture did
 // not generate them.
+//
+// A change in the raster package alone leaves every SVG the same, so the
+// manifest also records raster.Version. When that number changes, every image
+// is stale.
 package gallery
 
 import (
@@ -18,6 +22,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 
 	mermaid "github.com/zkrebbekx/go-mermaid"
@@ -29,6 +34,10 @@ const Scale = 2
 
 // ManifestName is the file recording the SVG digest behind each image.
 const ManifestName = "manifest.txt"
+
+// rasterKey is the manifest entry that records raster.Version. It cannot
+// clash with a fixture name, because those have no "@".
+const rasterKey = "@raster"
 
 // Names are the diagram fixtures shown in the README, without extensions.
 // Each must exist as <sourceDir>/<name>.mmd.
@@ -89,7 +98,8 @@ func Write(sourceDir, targetDir string) error {
 }
 
 // Stale returns the names whose committed image was rendered from a different
-// SVG than the code produces now, plus any image file that is missing.
+// SVG than the code produces now, plus any image file that is missing. If the
+// images were drawn by another raster.Version, all of them are stale.
 func Stale(sourceDir, targetDir string) ([]string, error) {
 	images, err := Render(sourceDir)
 	if err != nil {
@@ -100,8 +110,9 @@ func Stale(sourceDir, targetDir string) ([]string, error) {
 		return nil, err
 	}
 	var stale []string
+	rasterChanged := recorded[rasterKey] != strconv.Itoa(raster.Version)
 	for _, img := range images {
-		if recorded[img.Name] != img.Digest {
+		if rasterChanged || recorded[img.Name] != img.Digest {
 			stale = append(stale, img.Name)
 			continue
 		}
@@ -137,11 +148,13 @@ func ReadManifest(path string) (map[string]string, error) {
 	return out, nil
 }
 
-// writeManifest records one "name digest" line per image, sorted by name.
+// writeManifest records raster.Version, then one "name digest" line per
+// image, sorted by name.
 func writeManifest(path string, images []Image) error {
 	var b strings.Builder
 	b.WriteString("# SHA-256 of the SVG each README image was rendered from.\n")
 	b.WriteString("# Regenerate with: go run ./internal/gallery/cmd\n")
+	fmt.Fprintf(&b, "%s %d\n", rasterKey, raster.Version)
 	for _, img := range images {
 		fmt.Fprintf(&b, "%s %s\n", img.Name, img.Digest)
 	}

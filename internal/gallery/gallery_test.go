@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+	"github.com/zkrebbekx/go-mermaid/raster"
 )
 
 // repoPath resolves a path relative to the repository root, which is two
@@ -34,9 +36,10 @@ func TestGalleryIsUpToDate(t *testing.T) {
 		recorded, err := ReadManifest(filepath.Join(targetDir(), ManifestName))
 
 		Convey("When reading it", func() {
-			Convey("Then it records one digest per gallery image", func() {
+			Convey("Then it records the raster version and one digest per gallery image", func() {
 				So(err, ShouldBeNil)
-				So(len(recorded), ShouldEqual, len(Names))
+				So(recorded[rasterKey], ShouldEqual, strconv.Itoa(raster.Version))
+				So(len(recorded), ShouldEqual, len(Names)+1)
 				for _, name := range Names {
 					So(recorded[name], ShouldNotBeEmpty)
 				}
@@ -99,6 +102,28 @@ func TestGalleryErrors(t *testing.T) {
 		Convey("Then every image is reported stale", func() {
 			So(err, ShouldBeNil)
 			So(len(stale), ShouldEqual, len(Names))
+		})
+	})
+}
+
+func TestRasterVersionMakesImagesStale(t *testing.T) {
+	Convey("Given gallery images drawn by an older raster version", t, func() {
+		dir := t.TempDir()
+		So(Write(sourceDir(), dir), ShouldBeNil)
+		path := filepath.Join(dir, ManifestName)
+		data, err := os.ReadFile(path)
+		So(err, ShouldBeNil)
+		old := bytes.Replace(data, []byte(rasterKey+" "+strconv.Itoa(raster.Version)), []byte(rasterKey+" 0"), 1)
+		So(bytes.Equal(old, data), ShouldBeFalse)
+		So(os.WriteFile(path, old, 0o644), ShouldBeNil)
+
+		Convey("When checking them", func() {
+			stale, err := Stale(sourceDir(), dir)
+
+			Convey("Then every image is stale, though no SVG changed", func() {
+				So(err, ShouldBeNil)
+				So(stale, ShouldHaveLength, len(Names))
+			})
 		})
 	})
 }

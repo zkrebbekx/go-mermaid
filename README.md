@@ -19,7 +19,9 @@ single static binary.
 Rendered by go-mermaid (PNG at 2x) from the fixtures in `testdata/golden`.
 Regenerate them after any rendering change with
 `go run ./internal/gallery/cmd`. CI checks that each image still matches the
-diagram it came from.
+diagram it came from. A change that alters PNG output must also bump
+`raster.Version` and re-pin `raster/testdata` with
+`go test ./raster -run TestPinnedPixels -update`.
 
 | Flowchart | Sequence | Class |
 | --- | --- | --- |
