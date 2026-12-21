@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/zkrebbekx/go-mermaid/compare/v0.2.0...v0.2.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **deps:** update oksvg to v0.1.0 and x/image to v0.49.0 ([#80](https://github.com/zkrebbekx/go-mermaid/issues/80)) ([7657250](https://github.com/zkrebbekx/go-mermaid/commit/765725030dab43251bee9dc48745681e3629a446))
+
 ## [0.2.0](https://github.com/zkrebbekx/go-mermaid/compare/v0.1.7...v0.2.0) (2026-12-21)
 
 
