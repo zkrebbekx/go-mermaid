@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.7](https://github.com/zkrebbekx/go-mermaid/compare/v0.1.6...v0.1.7) (2026-12-21)
+
+
+### Bug Fixes
+
+* **cli:** list every supported diagram type in help ([#52](https://github.com/zkrebbekx/go-mermaid/issues/52)) ([631c7f3](https://github.com/zkrebbekx/go-mermaid/commit/631c7f3d80917b9e0607be9b30a5fa300dc88f1c)), refs [#51](https://github.com/zkrebbekx/go-mermaid/issues/51)
+* **flowchart:** draw cross, circle and two-ended link heads ([#54](https://github.com/zkrebbekx/go-mermaid/issues/54)) ([7bf8afa](https://github.com/zkrebbekx/go-mermaid/commit/7bf8afa6205d511037b115da7b7dca6b3e496e57)), refs [#53](https://github.com/zkrebbekx/go-mermaid/issues/53)
+* **layout:** reserve room for edge labels with label dummies ([#45](https://github.com/zkrebbekx/go-mermaid/issues/45)) ([c69543f](https://github.com/zkrebbekx/go-mermaid/commit/c69543f0533f0046db1973662b87bbf6f6cda150))
+* **lexer:** accept quoted middle-form edge labels ([#48](https://github.com/zkrebbekx/go-mermaid/issues/48)) ([c5e37c0](https://github.com/zkrebbekx/go-mermaid/commit/c5e37c0a060e95cbfdb88e07fef8ce2f5916471e)), refs [#47](https://github.com/zkrebbekx/go-mermaid/issues/47)
+* **raster:** round rects that set only rx or ry ([#50](https://github.com/zkrebbekx/go-mermaid/issues/50)) ([2dad047](https://github.com/zkrebbekx/go-mermaid/commit/2dad047cf2d34c6b51baf5da371d17fb7587a78f)), refs [#49](https://github.com/zkrebbekx/go-mermaid/issues/49)
+* **raster:** scale stroke widths and dashes with the image ([#63](https://github.com/zkrebbekx/go-mermaid/issues/63)) ([25449aa](https://github.com/zkrebbekx/go-mermaid/commit/25449aa496e372a183dce8c4fc12123d2eb95f2f)), refs [#59](https://github.com/zkrebbekx/go-mermaid/issues/59)
+* **sequence:** stop frame labels overlapping the first message ([#67](https://github.com/zkrebbekx/go-mermaid/issues/67)) ([734be22](https://github.com/zkrebbekx/go-mermaid/commit/734be225a36be2b4ce6fc3ea91b0f8bda16c8005))
+
 ## [0.1.6](https://github.com/zkrebbekx/go-mermaid/compare/v0.1.5...v0.1.6) (2026-09-10)
 
 
