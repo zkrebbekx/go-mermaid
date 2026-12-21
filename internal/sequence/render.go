@@ -132,7 +132,12 @@ func writeMessage(b *strings.Builder, m *Message, lay *Layout, pal theme.Palette
 	b.WriteByte('\n')
 
 	if m.Arrow.Head == HeadCross {
-		writeCross(b, to.X, m.Y, from.X < to.X, pal)
+		// The X sits just short of the receiver, on the sender's side.
+		cx := to.X + crossHalf
+		if from.X < to.X {
+			cx = to.X - crossHalf
+		}
+		writeCross(b, cx, m.Y, pal)
 	}
 	writeMsgText(b, label, (from.X+to.X)/2, m.Y-4, pal, "middle")
 }
@@ -223,13 +228,12 @@ func writeNote(b *strings.Builder, n *Note, lay *Layout, pal theme.Palette, o Re
 	b.WriteByte('\n')
 }
 
-// writeCross draws an X at the receiving end of a -x / --x message.
-func writeCross(b *strings.Builder, x, y float64, pointingRight bool, pal theme.Palette) {
-	const s = 5
-	cx := x + s
-	if pointingRight {
-		cx = x - s
-	}
+// crossHalf is half the width of the X drawn for a -x / --x message.
+const crossHalf = 5
+
+// writeCross draws an X centred on (cx, y).
+func writeCross(b *strings.Builder, cx, y float64, pal theme.Palette) {
+	const s = crossHalf
 	fmt.Fprintf(b, `    <path d="M%s,%s L%s,%s M%s,%s L%s,%s" stroke="%s"/>`,
 		svgutil.Num(cx-s), svgutil.Num(y-s), svgutil.Num(cx+s), svgutil.Num(y+s),
 		svgutil.Num(cx-s), svgutil.Num(y+s), svgutil.Num(cx+s), svgutil.Num(y-s), pal.Edge)

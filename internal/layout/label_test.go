@@ -323,7 +323,7 @@ func TestShiftPortKeepsInteriorPoints(t *testing.T) {
 		e := &domain.Edge{Points: []domain.Point{{X: 50, Y: 0}, {X: 50, Y: 40}, {X: 50, Y: 80}}}
 
 		Convey("When its start moves along the face", func() {
-			shiftPort(e, false, 30, true, 0)
+			shiftPort(e, firstEnd, 30, axisVertical, 0)
 
 			Convey("Then a jog is inserted and the dummy stays put", func() {
 				So(e.Points, ShouldResemble, []domain.Point{
@@ -333,7 +333,7 @@ func TestShiftPortKeepsInteriorPoints(t *testing.T) {
 		})
 
 		Convey("When its end moves along the face", func() {
-			shiftPort(e, true, 70, true, 0)
+			shiftPort(e, lastEnd, 70, axisVertical, 0)
 
 			Convey("Then the jog is inserted before the end", func() {
 				So(e.Points, ShouldResemble, []domain.Point{
@@ -350,7 +350,7 @@ func TestShiftPortKeepsInteriorPoints(t *testing.T) {
 		}
 
 		Convey("When its start moves along the face", func() {
-			shiftPort(e, false, 30, true, 10)
+			shiftPort(e, firstEnd, 30, axisVertical, 10)
 
 			Convey("Then the jog sits halfway to the label's edge, not its centre", func() {
 				So(e.Points[1], ShouldResemble, domain.Point{X: 30, Y: 15})
@@ -366,7 +366,7 @@ func TestShiftPortKeepsInteriorPoints(t *testing.T) {
 		}
 
 		Convey("When its end moves along the face", func() {
-			shiftPort(e, true, 70, true, 10)
+			shiftPort(e, lastEnd, 70, axisVertical, 10)
 
 			Convey("Then the jog sits halfway between the label's edge and the end", func() {
 				So(e.Points[2], ShouldResemble, domain.Point{X: 50, Y: 65})
@@ -380,7 +380,7 @@ func TestShiftPortKeepsInteriorPoints(t *testing.T) {
 		e := &domain.Edge{Points: slices.Clone(pts)}
 
 		Convey("When it is moved to the same port", func() {
-			shiftPort(e, false, 50, true, 0)
+			shiftPort(e, firstEnd, 50, axisVertical, 0)
 
 			Convey("Then the path is unchanged", func() {
 				So(e.Points, ShouldResemble, pts)
@@ -392,7 +392,7 @@ func TestShiftPortKeepsInteriorPoints(t *testing.T) {
 		e := &domain.Edge{Points: []domain.Point{{X: 50, Y: 0}, {X: 50, Y: 20}, {X: 90, Y: 20}, {X: 90, Y: 40}}}
 
 		Convey("When its start moves along the face", func() {
-			shiftPort(e, false, 30, true, 0)
+			shiftPort(e, firstEnd, 30, axisVertical, 0)
 
 			Convey("Then the elbow moves with it", func() {
 				So(e.Points, ShouldResemble, []domain.Point{

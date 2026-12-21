@@ -143,8 +143,8 @@ func (d *Diagram) parseTransition(line, parent string) {
 		rest = rest[:c]
 	}
 	to := strings.TrimSpace(rest)
-	fromID := d.resolve(from, parent, false)
-	toID := d.resolve(to, parent, true)
+	fromID := d.resolve(from, parent, pseudoStart)
+	toID := d.resolve(to, parent, pseudoEnd)
 	d.Transitions = append(d.Transitions, &Transition{From: fromID, To: toID, Label: label})
 }
 
@@ -159,12 +159,12 @@ func (d *Diagram) parseDescription(line, parent string) {
 	d.addMember(parent, id)
 }
 
-// resolve maps a token to a state ID, turning [*] into the start or end
-// pseudostate of the enclosing scope depending on whether it is a target.
-func (d *Diagram) resolve(token, parent string, asTarget bool) string {
+// resolve maps a token to a state ID, turning [*] into the kind pseudostate
+// of the enclosing scope: the start for a source, the end for a target.
+func (d *Diagram) resolve(token, parent string, kind pseudoKind) string {
 	token = strings.TrimSpace(token)
 	if token == "[*]" {
-		p := d.ensurePseudo(parent, asTarget)
+		p := d.ensurePseudo(parent, kind)
 		// A composite's own entry and exit belong inside its box.
 		d.addMember(parent, p.ID)
 		return p.ID

@@ -51,7 +51,7 @@ func Render(src string, o RenderOptions) ([]byte, error) {
 		g.Nodes = append(g.Nodes, n)
 	}
 	for _, t := range d.Transitions {
-		from, to := d.anchor(t.From, false), d.anchor(t.To, true)
+		from, to := d.anchor(t.From, pseudoEnd), d.anchor(t.To, pseudoStart)
 		if from == "" || to == "" || from == to {
 			continue
 		}
@@ -90,13 +90,14 @@ func directionOf(dir string) domain.Direction {
 
 // anchor maps a transition endpoint onto a node that exists in the layout
 // graph. A composite state has no node of its own, so an arrow into it lands
-// on its entry pseudostate and an arrow out of it leaves from its exit.
-func (d *Diagram) anchor(id string, asTarget bool) string {
+// on its entry pseudostate and an arrow out of it leaves from its exit. kind
+// names which one: pseudoStart for a target, pseudoEnd for a source.
+func (d *Diagram) anchor(id string, kind pseudoKind) string {
 	c := d.composite(id)
 	if c == nil {
 		return id
 	}
-	if p := d.state(pseudoID(id, !asTarget)); p != nil {
+	if p := d.state(pseudoID(id, kind)); p != nil {
 		return p.ID
 	}
 	for _, m := range c.Members {
@@ -270,7 +271,7 @@ func writeNote(b *strings.Builder, n *Note, g *domain.Graph, pal theme.Palette, 
 }
 
 func writeTransition(b *strings.Builder, t *Transition, dia *Diagram, g *domain.Graph, pal theme.Palette, o RenderOptions) {
-	from, to := dia.anchor(t.From, false), dia.anchor(t.To, true)
+	from, to := dia.anchor(t.From, pseudoEnd), dia.anchor(t.To, pseudoStart)
 	var e *domain.Edge
 	for _, ed := range g.Edges {
 		if ed.From == from && ed.To == to && ed.Label == t.Label {

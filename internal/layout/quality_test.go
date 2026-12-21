@@ -10,8 +10,8 @@ import (
 )
 
 // primarySpan returns the extent of a node along the layout's rank axis.
-func primarySpan(n *domain.Node, vertical bool) (lo, hi float64) {
-	if vertical {
+func primarySpan(n *domain.Node, ax axis) (lo, hi float64) {
+	if ax == axisVertical {
 		return n.Pos.Y, n.Pos.Y + n.Size.H
 	}
 	return n.Pos.X, n.Pos.X + n.Size.W
@@ -28,7 +28,7 @@ func TestElbowSitsInTheGap(t *testing.T) {
 			Convey("Then no edge point falls inside the box it leaves", func() {
 				So(err, ShouldBeNil)
 				huge := g.NodeByID("Huge")
-				top, bottom := primarySpan(huge, true)
+				top, bottom := primarySpan(huge, axisVertical)
 				for _, e := range g.Edges {
 					for i, p := range e.Points {
 						if i == 0 {

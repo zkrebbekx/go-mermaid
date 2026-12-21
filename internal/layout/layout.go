@@ -65,7 +65,7 @@ func Compute(g *domain.Graph, opts Options) (*Result, error) {
 	// right way on edges that were reversed to break cycles.
 	restoreReversed(g, reversed)
 	anchored := routeEdges(lg, g, totalPrimary)
-	vertical := isVertical(g.Direction)
+	ax := axisOf(g.Direction)
 	// Edges that join the same node pair share one path unless each has its
 	// own dummy, which is always so once ranks are doubled.
 	var parallel [][]*domain.Edge
@@ -73,18 +73,41 @@ func Compute(g *domain.Graph, opts Options) (*Result, error) {
 		parallel = parallelGroups(g)
 	}
 	separateParallel(g, parallel)
-	spreadPorts(g, vertical, parallel, anchored, opts)
+	spreadPorts(g, ax, parallel, anchored, opts)
 	dropRepeats(g)
-	placeLabels(g, anchored, vertical, opts)
+	placeLabels(g, anchored, ax, opts)
 	normalizeOrigin(g, opts)
 
 	w, h := bounds(g, opts)
 	return &Result{Graph: g, Width: w, Height: h}, nil
 }
 
-func isVertical(dir domain.Direction) bool {
-	return dir == domain.TopBottom || dir == domain.BottomTop
+// axis is the screen axis along which ranks advance.
+type axis int
+
+const (
+	axisHorizontal axis = iota // LR and RL: ranks advance along x.
+	axisVertical               // TD and BT: ranks advance along y.
+)
+
+func axisOf(dir domain.Direction) axis {
+	switch dir {
+	case domain.TopBottom, domain.BottomTop:
+		return axisVertical
+	case domain.LeftRight, domain.RightLeft:
+		fallthrough
+	default:
+		return axisHorizontal
+	}
 }
+
+// edgeEnd names one end of an edge's point list.
+type edgeEnd int
+
+const (
+	firstEnd edgeEnd = iota // the edge's first point, at its source
+	lastEnd                 // the edge's last point, at its target
+)
 
 // hasEdgeLabels reports whether any edge between two distinct nodes carries
 // a label. Self-loop labels sit beside their node and need no rank.
@@ -213,7 +236,7 @@ const labelGap = 4.0
 // nodes and labels. Self-loop labels stack in a column just outside the
 // outermost loop on their node. Any other edge anchors its label at the
 // midpoint of its path.
-func placeLabels(g *domain.Graph, anchored map[*domain.Edge]bool, vertical bool, opts Options) {
+func placeLabels(g *domain.Graph, anchored map[*domain.Edge]bool, ax axis, opts Options) {
 	baseline := func(c domain.Point, sz domain.Size) domain.Point {
 		return domain.Point{X: c.X, Y: c.Y + sz.H/2 - 4}
 	}
@@ -249,7 +272,7 @@ func placeLabels(g *domain.Graph, anchored map[*domain.Edge]bool, vertical bool,
 	// Unlabelled loops nest too, so the outermost may carry no label.
 	for _, e := range g.Edges {
 		if col := cols[e.From]; col != nil && e.From == e.To && len(e.Points) == 4 {
-			if vertical {
+			if ax == axisVertical {
 				col.outer = math.Max(col.outer, e.Points[1].X)
 			} else {
 				col.outer = math.Max(col.outer, e.Points[1].Y)
@@ -265,13 +288,13 @@ func placeLabels(g *domain.Graph, anchored map[*domain.Edge]bool, vertical bool,
 		// Labels run down from the top of the column, which is centred on
 		// the node in TD and starts just below the loops in LR.
 		at := nc.Y - col.height/2
-		if !vertical {
+		if ax == axisHorizontal {
 			at = col.outer + labelGap
 		}
 		for _, e := range col.edges {
 			sz := labelSize(e.Label, opts.face(), opts.FontSize)
 			c := domain.Point{X: nc.X, Y: at + sz.H/2}
-			if vertical {
+			if ax == axisVertical {
 				c.X = col.outer + labelGap + sz.W/2
 			}
 			e.LabelPos = baseline(c, sz)
@@ -322,10 +345,10 @@ func normalizeOrigin(g *domain.Graph, opts Options) {
 // follows its endpoint. Edges in parallel groups are left alone, since
 // separateParallel already fanned them out wider. anchored holds the edges
 // whose LabelPos is still the centre of their label dummy.
-func spreadPorts(g *domain.Graph, vertical bool, parallel [][]*domain.Edge, anchored map[*domain.Edge]bool, opts Options) {
+func spreadPorts(g *domain.Graph, ax axis, parallel [][]*domain.Edge, anchored map[*domain.Edge]bool, opts Options) {
 	type touch struct {
-		e    *domain.Edge
-		last bool // the edge's last point touches this node, not its first
+		e   *domain.Edge
+		end edgeEnd // the end of the edge that touches this node
 	}
 	separated := map[*domain.Edge]bool{}
 	for _, es := range parallel {
@@ -340,18 +363,18 @@ func spreadPorts(g *domain.Graph, vertical bool, parallel [][]*domain.Edge, anch
 		if e.From == e.To || len(e.Points) < 3 || separated[e] {
 			continue
 		}
-		byNode[e.From] = append(byNode[e.From], touch{e, false})
-		byNode[e.To] = append(byNode[e.To], touch{e, true})
+		byNode[e.From] = append(byNode[e.From], touch{e, firstEnd})
+		byNode[e.To] = append(byNode[e.To], touch{e, lastEnd})
 	}
 	// Ends are looked up on use: a jog inserted at one end shifts the other.
 	end := func(t touch) domain.Point {
-		if t.last {
+		if t.end == lastEnd {
 			return t.e.Points[len(t.e.Points)-1]
 		}
 		return t.e.Points[0]
 	}
 	far := func(t touch) domain.Point {
-		if t.last {
+		if t.end == lastEnd {
 			return t.e.Points[0]
 		}
 		return t.e.Points[len(t.e.Points)-1]
@@ -373,7 +396,7 @@ func spreadPorts(g *domain.Graph, vertical bool, parallel [][]*domain.Edge, anch
 		for _, t := range ts {
 			p := end(t)
 			pos := p.Y >= c.Y
-			if !vertical {
+			if ax == axisHorizontal {
 				pos = p.X >= c.X
 			}
 			faces[pos] = append(faces[pos], t)
@@ -383,7 +406,7 @@ func spreadPorts(g *domain.Graph, vertical bool, parallel [][]*domain.Edge, anch
 				continue
 			}
 			slices.SortStableFunc(grp, func(a, b touch) int {
-				if vertical {
+				if ax == axisVertical {
 					return cmp.Compare(far(a).X, far(b).X)
 				}
 				return cmp.Compare(far(a).Y, far(b).Y)
@@ -391,18 +414,18 @@ func spreadPorts(g *domain.Graph, vertical bool, parallel [][]*domain.Edge, anch
 			for k, t := range grp {
 				frac := float64(k+1) / float64(len(grp)+1)
 				port := n.Pos.Y + n.Size.H*frac
-				if vertical {
+				if ax == axisVertical {
 					port = n.Pos.X + n.Size.W*frac
 				}
 				var inset float64
 				if anchored[t.e] {
 					sz := labelSize(t.e.Label, opts.face(), opts.FontSize)
 					inset = sz.H / 2
-					if !vertical {
+					if ax == axisHorizontal {
 						inset = sz.W / 2
 					}
 				}
-				shiftPort(t.e, t.last, port, vertical, inset)
+				shiftPort(t.e, t.end, port, ax, inset)
 			}
 		}
 	}
@@ -415,27 +438,27 @@ func spreadPorts(g *domain.Graph, vertical bool, parallel [][]*domain.Edge, anch
 // label on it, stays put. If that dummy is e's label, inset is half the
 // label's extent along the path, and the jog goes halfway to the label's edge
 // rather than its centre so the label never hides it.
-func shiftPort(e *domain.Edge, last bool, port float64, vertical bool, inset float64) {
+func shiftPort(e *domain.Edge, end edgeEnd, port float64, ax axis, inset float64) {
 	pts := e.Points
-	if last {
+	if end == lastEnd {
 		pts = slices.Clone(pts)
 		slices.Reverse(pts)
 	}
 	primary := func(p domain.Point) float64 {
-		if vertical {
+		if ax == axisVertical {
 			return p.Y
 		}
 		return p.X
 	}
 	cur := pts[0].Y
-	if vertical {
+	if ax == axisVertical {
 		cur = pts[0].X
 	}
 	if cur == port {
 		return
 	}
 	set := func(p *domain.Point, v float64) {
-		if vertical {
+		if ax == axisVertical {
 			p.X = v
 		} else {
 			p.Y = v
@@ -456,7 +479,7 @@ func shiftPort(e *domain.Edge, last bool, port float64, vertical bool, inset flo
 			inset = -inset
 		}
 		jog := (a + b - inset) / 2
-		if vertical {
+		if ax == axisVertical {
 			mid.Y = jog
 		} else {
 			mid.X = jog
@@ -466,7 +489,7 @@ func shiftPort(e *domain.Edge, last bool, port float64, vertical bool, inset flo
 		set(&pts[0], port)
 		pts = slices.Insert(pts, 1, near, mid)
 	}
-	if last {
+	if end == lastEnd {
 		slices.Reverse(pts)
 	}
 	e.Points = pts
@@ -558,27 +581,27 @@ func writeBackNodes(lg *lgraph, g *domain.Graph, totalPrimary float64) {
 // and is reported in the returned set; placeLabels finishes the anchor.
 func routeEdges(lg *lgraph, g *domain.Graph, totalPrimary float64) map[*domain.Edge]bool {
 	anchored := map[*domain.Edge]bool{}
-	vertical := isVertical(g.Direction)
+	ax := axisOf(g.Direction)
 	for _, e := range g.Edges {
 		chain := lg.chains[e]
 		if len(chain) < 2 {
 			continue
 		}
 		if e.From == e.To {
-			e.Points = selfLoop(chain[0], lg.loopIdx[e], vertical, g.Direction, totalPrimary)
+			e.Points = selfLoop(chain[0], lg.loopIdx[e], ax, g.Direction, totalPrimary)
 			continue
 		}
 		pts := make([]domain.Point, len(chain))
 		half := make([]float64, len(chain))
 		for i, ln := range chain {
 			pts[i] = ln.center(g.Direction, totalPrimary)
-			half[i] = primarySize(ln, vertical) / 2
+			half[i] = primarySize(ln, ax) / 2
 			if ln.label == e {
 				e.LabelPos = pts[i]
 				anchored[e] = true
 			}
 		}
-		pts = orthogonalize(pts, half, vertical)
+		pts = orthogonalize(pts, half, ax)
 		from, to := chain[0], chain[len(chain)-1]
 		pts[0] = clipToBox(pts[0], domain.Size{W: from.w, H: from.h}, pts[1])
 		last := len(pts) - 1
@@ -605,7 +628,7 @@ func routeEdges(lg *lgraph, g *domain.Graph, totalPrimary float64) map[*domain.E
 // for a dummy. The elbow must sit in the gap, not at the midpoint of the two
 // centers: a node much taller than the rank gap puts that midpoint inside its
 // own box, and the edge then doubles back through the node it just left.
-func orthogonalize(pts []domain.Point, half []float64, vertical bool) []domain.Point {
+func orthogonalize(pts []domain.Point, half []float64, ax axis) []domain.Point {
 	if len(pts) < 2 {
 		return pts
 	}
@@ -613,7 +636,7 @@ func orthogonalize(pts []domain.Point, half []float64, vertical bool) []domain.P
 	for i := 1; i < len(pts); i++ {
 		a, b := pts[i-1], pts[i]
 		ha, hb := half[i-1], half[i]
-		if vertical {
+		if ax == axisVertical {
 			if a.X != b.X {
 				mid := gapMid(a.Y, ha, b.Y, hb)
 				out = append(out, domain.Point{X: a.X, Y: mid}, domain.Point{X: b.X, Y: mid})
@@ -660,13 +683,13 @@ func loopReach(n int) float64 {
 // node: the right in TD/BT, the bottom in LR/RL. That side never faces
 // another rank, so the loop stays clear of the node's other edges. Loop k
 // nests outside loops 0..k-1, reaching further and attaching wider apart.
-func selfLoop(ln *lnode, k int, vertical bool, dir domain.Direction, totalPrimary float64) []domain.Point {
+func selfLoop(ln *lnode, k int, ax axis, dir domain.Direction, totalPrimary float64) []domain.Point {
 	c := ln.center(dir, totalPrimary)
 	out := loopReach(k + 1)
 	spread := func(size float64) float64 {
 		return math.Min(size/4+float64(k)*loopStep/2, size/2)
 	}
-	if !vertical {
+	if ax == axisHorizontal {
 		by := c.Y + ln.h/2
 		qx := spread(ln.w)
 		return []domain.Point{

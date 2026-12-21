@@ -8,19 +8,19 @@ import "github.com/zkrebbekx/go-mermaid/internal/domain"
 // their children and edges run as straight as possible. Returns the total
 // primary extent. Mapping to screen x/y (and direction flips) happens later.
 func positionLG(lg *lgraph, dir domain.Direction, opts Options) float64 {
-	vertical := dir == domain.TopBottom || dir == domain.BottomTop
+	ax := axisOf(dir)
 
 	// Primary axis: stack ranks, centering each node in its rank band.
 	var primary float64
 	for _, layer := range lg.layers {
 		var band float64
 		for _, ln := range layer {
-			if s := primarySize(ln, vertical); s > band {
+			if s := primarySize(ln, ax); s > band {
 				band = s
 			}
 			// The loop label column can be taller (TD) or wider (LR) than
 			// the node itself.
-			if vertical {
+			if ax == axisVertical {
 				band = max(band, ln.loop.H)
 			} else {
 				band = max(band, ln.loop.W)
@@ -36,23 +36,23 @@ func positionLG(lg *lgraph, dir domain.Direction, opts Options) float64 {
 	for _, layer := range lg.layers {
 		var c float64
 		for _, ln := range layer {
-			ln.cross = c + crossSize(ln, vertical)/2
-			c = ln.cross + crossAfter(ln, vertical) + opts.NodeSep
+			ln.cross = c + crossSize(ln, ax)/2
+			c = ln.cross + crossAfter(ln, ax) + opts.NodeSep
 		}
 	}
 	for iter := range 8 {
 		if iter%2 == 0 {
 			for r := 1; r < len(lg.layers); r++ {
-				alignRank(lg.layers[r], lg.ups, vertical, opts)
+				alignRank(lg.layers[r], lg.ups, ax, opts)
 			}
 		} else {
 			for r := len(lg.layers) - 2; r >= 0; r-- {
-				alignRank(lg.layers[r], lg.downs, vertical, opts)
+				alignRank(lg.layers[r], lg.downs, ax, opts)
 			}
 		}
 	}
 
-	normalizeCross(lg, vertical)
+	normalizeCross(lg, ax)
 	if primary > 0 {
 		primary -= opts.RankSep // drop trailing gap
 	}
@@ -61,7 +61,7 @@ func positionLG(lg *lgraph, dir domain.Direction, opts Options) float64 {
 
 // alignRank pulls each node toward the average cross of its neighbors, then
 // resolves overlaps while preserving the rank's order.
-func alignRank(layer []*lnode, adj map[*lnode][]*lnode, vertical bool, opts Options) {
+func alignRank(layer []*lnode, adj map[*lnode][]*lnode, ax axis, opts Options) {
 	for _, ln := range layer {
 		ns := adj[ln]
 		if len(ns) == 0 {
@@ -77,7 +77,7 @@ func alignRank(layer []*lnode, adj map[*lnode][]*lnode, vertical bool, opts Opti
 	// group lopsided: two dummies that want the same spot end up right of it,
 	// and the node they share follows them out of line.
 	sep := func(i int) float64 {
-		return crossAfter(layer[i-1], vertical) + opts.NodeSep + crossSize(layer[i], vertical)/2
+		return crossAfter(layer[i-1], ax) + opts.NodeSep + crossSize(layer[i], ax)/2
 	}
 	fwd := make([]float64, len(layer))
 	bwd := make([]float64, len(layer))
@@ -96,12 +96,12 @@ func alignRank(layer []*lnode, adj map[*lnode][]*lnode, vertical bool, opts Opti
 }
 
 // normalizeCross shifts all nodes so the left-most box edge is at 0.
-func normalizeCross(lg *lgraph, vertical bool) {
+func normalizeCross(lg *lgraph, ax axis) {
 	minLeft := 0.0
 	first := true
 	for _, layer := range lg.layers {
 		for _, ln := range layer {
-			left := ln.cross - crossSize(ln, vertical)/2
+			left := ln.cross - crossSize(ln, ax)/2
 			if first || left < minLeft {
 				minLeft, first = left, false
 			}
@@ -117,8 +117,8 @@ func normalizeCross(lg *lgraph, vertical bool) {
 	}
 }
 
-func crossSize(ln *lnode, vertical bool) float64 {
-	if vertical {
+func crossSize(ln *lnode, ax axis) float64 {
+	if ax == axisVertical {
 		return ln.w
 	}
 	return ln.h
@@ -127,14 +127,14 @@ func crossSize(ln *lnode, vertical bool) float64 {
 // crossAfter is the room a node needs past its cross center: half its box,
 // plus its self-loops and their labels, which sit on that side. A lone
 // unlabelled loop fits in NodeSep and reserves nothing.
-func crossAfter(ln *lnode, vertical bool) float64 {
-	after := crossSize(ln, vertical) / 2
+func crossAfter(ln *lnode, ax axis) float64 {
+	after := crossSize(ln, ax) / 2
 	if ln.loops > 1 || ln.loop.W > 0 {
 		after += loopReach(ln.loops)
 	}
 	if ln.loop.W > 0 {
 		after += labelGap
-		if vertical {
+		if ax == axisVertical {
 			after += ln.loop.W
 		} else {
 			after += ln.loop.H
@@ -143,8 +143,8 @@ func crossAfter(ln *lnode, vertical bool) float64 {
 	return after
 }
 
-func primarySize(ln *lnode, vertical bool) float64 {
-	if vertical {
+func primarySize(ln *lnode, ax axis) float64 {
+	if ax == axisVertical {
 		return ln.h
 	}
 	return ln.w

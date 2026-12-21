@@ -128,8 +128,8 @@ func (d *Diagram) parseRelation(line string, lineNo int) error {
 	if idx < 0 {
 		return syntax.Errorf(lineNo, 1, "invalid relationship")
 	}
-	leftName, leftCard := splitCardinality(core[:idx], true)
-	rightName, rightCard := splitCardinality(core[idx+len(op):], false)
+	leftName, leftCard := splitTrailingCard(core[:idx])
+	rightName, rightCard := splitLeadingCard(core[idx+len(op):])
 	from := className(leftName)
 	to := className(rightName)
 	if from == "" || to == "" {
@@ -148,20 +148,24 @@ func (d *Diagram) parseRelation(line string, lineNo int) error {
 	return nil
 }
 
-// splitCardinality separates a quoted multiplicity from the class name beside
-// it. Mermaid writes the multiplicity next to the operator, so it trails the
-// name on the left of the arrow and leads it on the right. Without this the
-// quoted text became part of the class name.
-func splitCardinality(s string, trailing bool) (name, card string) {
+// splitTrailingCard separates a quoted multiplicity from the class name on
+// the left of the arrow. Mermaid writes the multiplicity next to the
+// operator, so on the left it trails the name. Without this the quoted text
+// became part of the class name.
+func splitTrailingCard(s string) (name, card string) {
 	s = strings.TrimSpace(s)
-	if trailing {
-		if i := strings.LastIndexByte(s, '"'); i == len(s)-1 {
-			if j := strings.LastIndexByte(s[:i], '"'); j >= 0 {
-				return strings.TrimSpace(s[:j]), s[j+1 : i]
-			}
+	if i := strings.LastIndexByte(s, '"'); i == len(s)-1 {
+		if j := strings.LastIndexByte(s[:i], '"'); j >= 0 {
+			return strings.TrimSpace(s[:j]), s[j+1 : i]
 		}
-		return s, ""
 	}
+	return s, ""
+}
+
+// splitLeadingCard handles the right side of the arrow, where the
+// multiplicity comes before the name.
+func splitLeadingCard(s string) (name, card string) {
+	s = strings.TrimSpace(s)
 	if strings.HasPrefix(s, `"`) {
 		if j := strings.IndexByte(s[1:], '"'); j >= 0 {
 			return strings.TrimSpace(s[j+2:]), s[1 : j+1]
