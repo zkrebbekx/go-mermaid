@@ -9,10 +9,13 @@ import (
 	"bytes"
 	"fmt"
 	"image"
+	"image/color"
+	"image/draw"
 	"image/png"
 	"math"
 	"regexp"
 	"strconv"
+	"strings"
 
 	"github.com/srwiley/oksvg"
 	"github.com/srwiley/rasterx"
@@ -47,6 +50,11 @@ func RasterizeSVG(svg []byte, scale float64) ([]byte, error) {
 	scaleStrokes(icon)
 
 	img := image.NewRGBA(image.Rect(0, 0, w, h))
+	// oksvg drops the page background, a rect sized 100% by 100%, because it
+	// reads a percentage as no size. Paint it first, as a browser does.
+	if bg, ok := pageFill(svg); ok {
+		draw.Draw(img, img.Bounds(), image.NewUniform(bg), image.Point{}, draw.Src)
+	}
 	scanner := rasterx.NewScannerGV(w, h, img, img.Bounds())
 	raster := rasterx.NewDasher(w, h, scanner)
 	icon.Draw(raster, 1.0)
@@ -150,6 +158,28 @@ func fillRadii(svg []byte) []byte {
 		out := []byte(`<rect ` + missing + `="` + string(val) + `"`)
 		return append(out, tag[len("<rect"):]...)
 	})
+}
+
+var pageRectRe = regexp.MustCompile(`<rect\s[^>]*>`)
+
+// pageFill returns the fill of the first rect that covers the whole page,
+// that is, with a width and a height of 100%. ok is false if there is none,
+// or if its fill is not a hex colour, such as none.
+func pageFill(svg []byte) (c color.Color, ok bool) {
+	for _, tag := range pageRectRe.FindAll(svg, -1) {
+		attrs := parseAttrs(string(tag[len("<rect") : len(tag)-1]))
+		if attrs["width"] != "100%" || attrs["height"] != "100%" {
+			continue
+		}
+		// colorOf reads only #rgb and #rrggbb; it gives black for anything
+		// else, which must not become the page colour.
+		fill := strings.TrimSpace(attrs["fill"])
+		if n := len(fill); !strings.HasPrefix(fill, "#") || (n != 4 && n != 7) {
+			return nil, false
+		}
+		return colorOf(fill), true
+	}
+	return nil, false
 }
 
 var rootSizeRe = regexp.MustCompile(`<svg\b[^>]*\bfont-size="([0-9.]+)"`)

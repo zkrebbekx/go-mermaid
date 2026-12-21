@@ -78,6 +78,7 @@ func TestPinnedPixels(t *testing.T) {
 			// raster.Version, so the gallery check sees the change.
 			_, statErr := os.Stat(pinnedPath())
 			So(os.IsNotExist(statErr), ShouldBeTrue)
+			So(os.MkdirAll(filepath.Dir(pinnedPath()), 0o755), ShouldBeNil)
 			So(os.WriteFile(pinnedPath(), out, 0o644), ShouldBeNil)
 		}
 
