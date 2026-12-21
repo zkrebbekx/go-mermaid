@@ -2,6 +2,7 @@ package sankey
 
 import (
 	"fmt"
+	"maps"
 	"strings"
 
 	"github.com/zkrebbekx/go-mermaid/internal/svgutil"
@@ -146,9 +147,7 @@ func layoutNodes(d *Diagram) []*placed {
 	// Longest-path columns via Kahn's algorithm.
 	col := map[string]int{}
 	deg := map[string]int{}
-	for k, v := range indeg {
-		deg[k] = v
-	}
+	maps.Copy(deg, indeg)
 	var queue []string
 	for _, name := range d.Nodes {
 		if deg[name] == 0 {

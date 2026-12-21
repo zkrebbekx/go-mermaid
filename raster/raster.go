@@ -7,6 +7,7 @@ package raster
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"image"
 	"image/color"
@@ -19,8 +20,12 @@ import (
 
 	"github.com/srwiley/oksvg"
 	"github.com/srwiley/rasterx"
+
 	mermaid "github.com/zkrebbekx/go-mermaid"
 )
+
+// errNoSize reports an SVG whose view box scales to zero pixels.
+var errNoSize = errors.New("rasterize: svg has no size")
 
 // PNG renders Mermaid source to SVG and rasterizes it to a PNG image. The
 // scale multiplies the SVG's intrinsic pixel size (1 = same size, 2 = 2x).
@@ -44,7 +49,7 @@ func RasterizeSVG(svg []byte, scale float64) ([]byte, error) {
 	w := int(icon.ViewBox.W * scale)
 	h := int(icon.ViewBox.H * scale)
 	if w <= 0 || h <= 0 {
-		return nil, fmt.Errorf("rasterize: svg has no size")
+		return nil, errNoSize
 	}
 	// Target the exact scaled size, not the whole-pixel image size. Rounding
 	// would make the x and y scales differ slightly, and oksvg then strokes
@@ -84,7 +89,7 @@ var (
 // without an explicit width twice as heavy as a browser does.
 func defaultStrokeWidth(svg []byte) []byte {
 	loc := rootTag(svg)
-	if loc == nil || strokeWidthRe.Match(svg[loc[0]+len("<svg"):loc[1]]) {
+	if len(loc) < 2 || strokeWidthRe.Match(svg[loc[0]+len("<svg"):loc[1]]) {
 		return svg
 	}
 	at := loc[0] + len("<svg")

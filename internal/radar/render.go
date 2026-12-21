@@ -70,7 +70,7 @@ func svg(d *Diagram, o RenderOptions) []byte {
 	// Concentric grid rings.
 	for _, frac := range []float64{0.25, 0.5, 0.75, 1.0} {
 		var ring strings.Builder
-		for i := 0; i < n; i++ {
+		for i := range n {
 			x, y := point(i, frac)
 			cmd := "L"
 			if i == 0 {
@@ -98,7 +98,7 @@ func svg(d *Diagram, o RenderOptions) []byte {
 	for ci, c := range d.Curves {
 		color := curveColors[ci%len(curveColors)]
 		var poly strings.Builder
-		for i := 0; i < n; i++ {
+		for i := range n {
 			v := 0.0
 			if i < len(c.Values) {
 				v = c.Values[i]

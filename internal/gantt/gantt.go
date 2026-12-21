@@ -101,7 +101,7 @@ func parseTask(line, section string, lineNo int) (*Task, error) {
 		return nil, syntax.Errorf(lineNo, 1, "expected 'name: spec'")
 	}
 	t := &Task{Name: strings.TrimSpace(name), Section: section, Line: lineNo}
-	for _, f := range strings.Split(rest, ",") {
+	for f := range strings.SplitSeq(rest, ",") {
 		f = strings.TrimSpace(f)
 		switch {
 		case f == "":
@@ -269,8 +269,8 @@ func firstWord(s string) string {
 }
 
 func stripComment(s string) string {
-	if i := strings.Index(s, "%%"); i >= 0 {
-		return s[:i]
+	if before, _, ok := strings.Cut(s, "%%"); ok {
+		return before
 	}
 	return s
 }

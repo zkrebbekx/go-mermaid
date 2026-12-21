@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+
 	"github.com/zkrebbekx/go-mermaid/internal/domain"
 	"github.com/zkrebbekx/go-mermaid/internal/lexer"
 )
@@ -19,7 +20,6 @@ func parse(src string) (*domain.Graph, error) {
 
 func TestParse(t *testing.T) {
 	Convey("Given a flowchart source", t, func() {
-
 		Convey("When parsing a header with direction and one edge", func() {
 			g, err := parse("graph LR\nA --> B")
 

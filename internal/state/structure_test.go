@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+
 	"github.com/zkrebbekx/go-mermaid/internal/theme"
 )
 

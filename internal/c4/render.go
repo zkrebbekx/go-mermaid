@@ -113,7 +113,7 @@ func writeElement(b *strings.Builder, e *Element, n *domain.Node, o RenderOption
 	if e.Descr != "" {
 		for j, ln := range svgutil.SplitLines(wrapText(e.Descr, 26)) {
 			fmt.Fprintf(b, `    <text x="%s" y="%s" fill="#f0f0f0" text-anchor="middle" font-size="%s">%s</text>`,
-				svgutil.Num(x+w/2), svgutil.Num(y+o.FontSize*3+float64(j)*(o.FontSize)), svgutil.Num(o.FontSize*0.8), svgutil.Esc(ln))
+				svgutil.Num(x+w/2), svgutil.Num(y+o.FontSize*3+float64(j)*o.FontSize), svgutil.Num(o.FontSize*0.8), svgutil.Esc(ln))
 			b.WriteByte('\n')
 		}
 	}

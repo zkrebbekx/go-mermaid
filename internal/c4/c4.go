@@ -140,8 +140,8 @@ func parseArgs(line string) []string {
 }
 
 func stripComment(s string) string {
-	if i := strings.Index(s, "%%"); i >= 0 {
-		return s[:i]
+	if before, _, ok := strings.Cut(s, "%%"); ok {
+		return before
 	}
 	return s
 }

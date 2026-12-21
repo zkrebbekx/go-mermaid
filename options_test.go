@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+
 	mermaid "github.com/zkrebbekx/go-mermaid"
 )
 
@@ -13,7 +14,6 @@ func TestOptions(t *testing.T) {
 	const src = "graph TD\nA --> B"
 
 	Convey("Given Render options", t, func() {
-
 		Convey("When setting font face and size", func() {
 			out, err := mermaid.Render(src, mermaid.WithFont("Inter", 20))
 			So(err, ShouldBeNil)

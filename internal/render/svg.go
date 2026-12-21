@@ -394,7 +394,9 @@ func writeNode(b *strings.Builder, n *domain.Node, pal theme.Palette, opts Optio
 		fmt.Fprintf(b, `<line x1="%s" y1="%s" x2="%s" y2="%s" stroke="%s"/><line x1="%s" y1="%s" x2="%s" y2="%s" stroke="%s"/>`,
 			num(x+6), num(y), num(x+6), num(y+h), stroke,
 			num(x+w-6), num(y), num(x+w-6), num(y+h), stroke)
-	default: // rect
+	case domain.ShapeRect:
+		fallthrough
+	default:
 		fmt.Fprintf(b, `    <rect x="%s" y="%s" width="%s" height="%s" fill="%s" stroke="%s"/>`,
 			num(x), num(y), num(w), num(h), fill, stroke)
 	}

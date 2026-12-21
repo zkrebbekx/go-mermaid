@@ -60,10 +60,7 @@ func svg(d *Diagram, o RenderOptions) []byte {
 		for _, blk := range row {
 			span := blk.Span
 			if col+span > d.Columns {
-				span = d.Columns - col
-				if span < 1 {
-					span = 1
-				}
+				span = max(d.Columns-col, 1)
 			}
 			if blk.Space {
 				// A gap in the grid: advance the column, draw nothing.

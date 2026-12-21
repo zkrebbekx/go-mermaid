@@ -1,6 +1,7 @@
 package state
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/zkrebbekx/go-mermaid/internal/syntax"
@@ -126,18 +127,16 @@ func (d *Diagram) addMember(parent, id string) {
 	if c == nil {
 		return
 	}
-	for _, m := range c.Members {
-		if m == id {
-			return
-		}
+	if slices.Contains(c.Members, id) {
+		return
 	}
 	c.Members = append(c.Members, id)
 }
 
 func (d *Diagram) parseTransition(line, parent string) {
-	idx := strings.Index(line, "-->")
-	from := strings.TrimSpace(line[:idx])
-	rest := line[idx+3:]
+	before, after, _ := strings.Cut(line, "-->")
+	from := strings.TrimSpace(before)
+	rest := after
 	label := ""
 	if c := strings.IndexByte(rest, ':'); c >= 0 {
 		label = strings.TrimSpace(rest[c+1:])
@@ -238,9 +237,9 @@ func isStereotype(line string) bool {
 // parseStereotype reads the ID and kind out of `state ID <<kind>>`.
 func parseStereotype(line string) (id string, kind Kind) {
 	rest := strings.TrimSpace(strings.TrimPrefix(line, "state "))
-	i := strings.Index(rest, "<<")
-	id = strings.TrimSpace(rest[:i])
-	switch strings.ToLower(strings.TrimSuffix(strings.TrimSpace(rest[i+2:]), ">>")) {
+	before, after, _ := strings.Cut(rest, "<<")
+	id = strings.TrimSpace(before)
+	switch strings.ToLower(strings.TrimSuffix(strings.TrimSpace(after), ">>")) {
 	case "fork":
 		kind = KindFork
 	case "join":
@@ -271,8 +270,8 @@ func firstWord(s string) string {
 }
 
 func stripComment(s string) string {
-	if i := strings.Index(s, "%%"); i >= 0 {
-		return s[:i]
+	if before, _, ok := strings.Cut(s, "%%"); ok {
+		return before
 	}
 	return s
 }

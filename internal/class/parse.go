@@ -1,6 +1,7 @@
 package class
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/zkrebbekx/go-mermaid/internal/syntax"
@@ -99,10 +100,8 @@ func (d *Diagram) declare(name, ns string) *Class {
 	if ns != "" {
 		c.Namespace = ns
 		if n := d.namespace(ns); n != nil {
-			for _, m := range n.Members {
-				if m == c.Name {
-					return c
-				}
+			if slices.Contains(n.Members, c.Name) {
+				return c
 			}
 			n.Members = append(n.Members, c.Name)
 		}
@@ -119,9 +118,9 @@ func (d *Diagram) parseShorthandMember(line string) {
 func (d *Diagram) parseRelation(line string, lineNo int) error {
 	core := line
 	label := ""
-	if c := strings.Index(line, ":"); c >= 0 {
-		core = line[:c]
-		label = strings.TrimSpace(line[c+1:])
+	if before, after, ok := strings.Cut(line, ":"); ok {
+		core = before
+		label = strings.TrimSpace(after)
 	}
 	idx, op := findRelOp(core)
 	if idx < 0 {
@@ -188,8 +187,8 @@ func (c *Class) addMember(m string) {
 
 // className strips a generic suffix like "List~T~" down to "List".
 func className(s string) string {
-	if i := strings.IndexByte(s, '~'); i >= 0 {
-		return strings.TrimSpace(s[:i])
+	if before, _, ok := strings.Cut(s, "~"); ok {
+		return strings.TrimSpace(before)
 	}
 	return strings.TrimSpace(s)
 }
@@ -197,8 +196,8 @@ func className(s string) string {
 // relIndex reports the operator index in a line (ignoring any label), or -1.
 func relIndex(line string) int {
 	core := line
-	if c := strings.Index(line, ":"); c >= 0 {
-		core = line[:c]
+	if before, _, ok := strings.Cut(line, ":"); ok {
+		core = before
 	}
 	idx, _ := findRelOp(core)
 	return idx
@@ -252,8 +251,8 @@ func firstWord(s string) string {
 }
 
 func stripComment(s string) string {
-	if i := strings.Index(s, "%%"); i >= 0 {
-		return s[:i]
+	if before, _, ok := strings.Cut(s, "%%"); ok {
+		return before
 	}
 	return s
 }

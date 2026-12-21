@@ -180,6 +180,8 @@ func Render(src string, opts ...Option) (out []byte, err error) {
 			Palette: cfg.palette(), FontFace: cfg.fontFace, FontSize: cfg.fontSize, Padding: cfg.padding, Title: title,
 		})
 		err = wrapParse(err)
+	case kindUnknown, kindEnd:
+		fallthrough
 	default:
 		return nil, fmt.Errorf("%w: unrecognized diagram type", ErrUnsupported)
 	}

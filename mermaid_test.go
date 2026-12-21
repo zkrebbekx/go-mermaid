@@ -9,15 +9,15 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+
 	mermaid "github.com/zkrebbekx/go-mermaid"
 )
 
-// update regenerates golden files: go test -run TestGolden -update
+// update regenerates golden files: go test -run TestGolden -update.
 var update = flag.Bool("update", false, "update golden SVG files")
 
 func TestRender(t *testing.T) {
 	Convey("Given the public Render API", t, func() {
-
 		Convey("When rendering a minimal flowchart", func() {
 			out, err := mermaid.Render("graph TD\nA --> B")
 
@@ -97,29 +97,37 @@ func TestRender(t *testing.T) {
 }
 
 func TestGolden(t *testing.T) {
+	goldenDir := filepath.Join("testdata", "golden")
+	// Golden files are written through a root scoped to their directory, so
+	// a fixture name can never address a file outside it.
+	root, err := os.OpenRoot(goldenDir)
+	if err != nil {
+		t.Fatalf("opening %s: %v", goldenDir, err)
+	}
+	t.Cleanup(func() { _ = root.Close() })
+
 	Convey("Given the golden diagram inputs", t, func() {
-		inputs, err := filepath.Glob(filepath.Join("testdata", "golden", "*.mmd"))
+		inputs, err := filepath.Glob(filepath.Join(goldenDir, "*.mmd"))
 		So(err, ShouldBeNil)
 		So(len(inputs), ShouldBeGreaterThan, 0)
 
 		for _, in := range inputs {
-			in := in
 			name := strings.TrimSuffix(filepath.Base(in), ".mmd")
 
 			Convey("When rendering "+name, func() {
-				src, readErr := os.ReadFile(in)
+				src, readErr := os.ReadFile(filepath.Clean(in))
 				So(readErr, ShouldBeNil)
 				got, renderErr := mermaid.Render(string(src))
 				So(renderErr, ShouldBeNil)
 
-				goldenPath := strings.TrimSuffix(in, ".mmd") + ".svg"
+				goldenName := name + ".svg"
 				if *update {
-					So(os.WriteFile(goldenPath, got, 0o644), ShouldBeNil)
+					So(root.WriteFile(goldenName, got, 0o600), ShouldBeNil)
 					return
 				}
 
 				Convey("Then it matches the committed golden SVG", func() {
-					want, goldErr := os.ReadFile(goldenPath)
+					want, goldErr := root.ReadFile(goldenName)
 					So(goldErr, ShouldBeNil)
 					So(string(got), ShouldEqual, string(want))
 				})

@@ -2,6 +2,7 @@ package xychart
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/zkrebbekx/go-mermaid/internal/svgutil"
@@ -169,7 +170,7 @@ func seriesIdx(d *Diagram, s *Series) int {
 
 func trimNum(f float64) string {
 	if f == float64(int64(f)) {
-		return fmt.Sprintf("%d", int64(f))
+		return strconv.FormatInt(int64(f), 10)
 	}
 	return svgutil.Num(f)
 }

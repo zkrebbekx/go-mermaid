@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+
 	"github.com/zkrebbekx/go-mermaid/internal/domain"
 	"github.com/zkrebbekx/go-mermaid/internal/lexer"
 )
@@ -182,7 +183,6 @@ A@{ shape: diamond, label: "Hi" }`, domain.ShapeDiamond},
 A@{ shape: cylinder, label: "Hi" }`, domain.ShapeCylinder},
 		}
 		for _, c := range cases {
-			c := c
 			Convey("When parsing "+string(c.shape), func() {
 				g := graphOf(c.src)
 

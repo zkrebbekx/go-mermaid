@@ -10,7 +10,7 @@ import (
 // and returns them with the cleaned body. These feed the SVG <title>/<desc>.
 func extractA11y(body string) (accTitle, accDescr, cleaned string) {
 	var kept []string
-	for _, line := range strings.Split(body, "\n") {
+	for line := range strings.SplitSeq(body, "\n") {
 		t := strings.TrimSpace(line)
 		switch {
 		case strings.HasPrefix(t, "accTitle:"):

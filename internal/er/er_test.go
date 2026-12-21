@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+
 	"github.com/zkrebbekx/go-mermaid/internal/theme"
 )
 
@@ -41,7 +42,6 @@ func TestParse(t *testing.T) {
 			{"o|", "0..1"},
 		}
 		for _, c := range cases {
-			c := c
 			Convey("When mapping "+c.tok, func() {
 				Convey("Then the label is "+c.want, func() {
 					So(cardLabel(c.tok), ShouldEqual, c.want)

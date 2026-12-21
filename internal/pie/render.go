@@ -3,6 +3,7 @@ package pie
 import (
 	"fmt"
 	"math"
+	"strconv"
 	"strings"
 
 	"github.com/zkrebbekx/go-mermaid/internal/svgutil"
@@ -132,7 +133,7 @@ func legendWidth(d *Diagram, fontSize float64) float64 {
 
 func trimNum(f float64) string {
 	if f == math.Trunc(f) {
-		return fmt.Sprintf("%d", int64(f))
+		return strconv.FormatInt(int64(f), 10)
 	}
 	return svgutil.Num(f)
 }

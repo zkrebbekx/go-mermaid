@@ -120,7 +120,7 @@ func parseStrings(line string) []string {
 		return nil
 	}
 	var out []string
-	for _, f := range strings.Split(inner, ",") {
+	for f := range strings.SplitSeq(inner, ",") {
 		if f = unquote(strings.TrimSpace(f)); f != "" {
 			out = append(out, f)
 		}
@@ -131,7 +131,7 @@ func parseStrings(line string) []string {
 func parseFloats(line string) []float64 {
 	inner := bracketInner(line)
 	var out []float64
-	for _, f := range strings.Split(inner, ",") {
+	for f := range strings.SplitSeq(inner, ",") {
 		if v, err := strconv.ParseFloat(strings.TrimSpace(f), 64); err == nil {
 			out = append(out, v)
 		}
@@ -164,8 +164,8 @@ func firstWord(s string) string {
 }
 
 func stripComment(s string) string {
-	if i := strings.Index(s, "%%"); i >= 0 {
-		return s[:i]
+	if before, _, ok := strings.Cut(s, "%%"); ok {
+		return before
 	}
 	return s
 }

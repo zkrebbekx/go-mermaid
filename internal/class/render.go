@@ -224,13 +224,12 @@ func writeRelation(b *strings.Builder, r *Relation, e *domain.Edge, pal theme.Pa
 
 // writeHead draws a relationship decoration at tip pointing in direction (dx,dy).
 func writeHead(b *strings.Builder, kind headKind, tip domain.Point, dx, dy float64, pal theme.Palette) {
-	if kind == headNone {
-		return
-	}
 	const l, hw = 12.0, 6.0
 	bx, by := tip.X+dx*l, tip.Y+dy*l // base, back along the line
 	px, py := -dy, dx                // perpendicular
 	switch kind {
+	case headNone:
+		return
 	case headArrow:
 		fmt.Fprintf(b, `    <path d="M%s,%s L%s,%s L%s,%s Z" fill="%s"/>`,
 			svgutil.Num(tip.X), svgutil.Num(tip.Y),

@@ -27,7 +27,6 @@ func TestShapeOpeners(t *testing.T) {
 			"graph TD\nA[\"quoted\"]": "quoted",
 		}
 		for src, want := range cases {
-			src, want := src, want
 			Convey("When lexing "+src, func() {
 				toks, err := Lex(src)
 
@@ -50,7 +49,6 @@ func TestUnterminated(t *testing.T) {
 			"bad character":    "graph TD\n#",
 		}
 		for name, src := range cases {
-			src := src
 			Convey("When lexing the "+name+" case", func() {
 				_, err := Lex(src)
 

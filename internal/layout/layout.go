@@ -512,6 +512,9 @@ func sizeNodes(g *domain.Graph, opts Options) {
 		case domain.ShapeHexagon, domain.ShapeParallelogram, domain.ShapeParallelogramAlt,
 			domain.ShapeTrapezoid, domain.ShapeTrapezoidAlt:
 			w += h // slant on each side eats horizontal room
+		case domain.ShapeRect, domain.ShapeRound, domain.ShapeStadium, domain.ShapeDiamond,
+			domain.ShapeSubroutine, domain.ShapeCylinder:
+			// The text box is the node box.
 		}
 		n.Size = domain.Size{W: w, H: h}
 	}
@@ -527,7 +530,9 @@ func (ln *lnode) center(dir domain.Direction, totalPrimary float64) domain.Point
 		return domain.Point{X: ln.pc, Y: ln.cross}
 	case domain.RightLeft:
 		return domain.Point{X: totalPrimary - ln.pc, Y: ln.cross}
-	default: // TopBottom
+	case domain.TopBottom:
+		fallthrough
+	default:
 		return domain.Point{X: ln.cross, Y: ln.pc}
 	}
 }

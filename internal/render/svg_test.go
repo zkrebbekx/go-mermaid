@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+
 	"github.com/zkrebbekx/go-mermaid/internal/layout"
 	"github.com/zkrebbekx/go-mermaid/internal/lexer"
 	"github.com/zkrebbekx/go-mermaid/internal/parser"
@@ -58,7 +59,6 @@ func TestSVG(t *testing.T) {
 			{"diamond", "graph TD\nA{D}", "<polygon"},
 		}
 		for _, c := range cases {
-			c := c
 			Convey("When rendering the "+c.name+" shape", func() {
 				out, err := SVG(laidOut(c.src), opts)
 
@@ -174,7 +174,6 @@ func TestNum(t *testing.T) {
 			{1.200, "1.2"},
 		}
 		for _, c := range cases {
-			c := c
 			Convey(fmt.Sprintf("When formatting %v (want %q)", c.in, c.want), func() {
 				Convey("Then trailing zeros and negative zero are normalized", func() {
 					So(num(c.in), ShouldEqual, c.want)
@@ -213,7 +212,7 @@ func TestParallelEdgeLabelsSVG(t *testing.T) {
 		Convey("Then the two label rects sit at different heights", func() {
 			So(err, ShouldBeNil)
 			var ys []string
-			for _, ln := range strings.Split(svg, "\n") {
+			for ln := range strings.SplitSeq(svg, "\n") {
 				if !strings.Contains(ln, `fill="#ffffff"/>`) || !strings.Contains(ln, `height="18"`) {
 					continue
 				}
@@ -293,7 +292,7 @@ func TestSubgraphHoldsMemberEdgeLabels(t *testing.T) {
 			So(ok, ShouldBeTrue)
 
 			Convey("Then the label box is inside the subgraph box", func() {
-				var e = res.Graph.Edges[0]
+				e := res.Graph.Edges[0]
 				So(e.Label, ShouldEqual, "a very long label indeed")
 				lx, ly, lw, lh := svgutil.LabelBox(e.Label, e.LabelPos.X, e.LabelPos.Y, svgutil.FaceFor(opts.FontFace), opts.FontSize)
 				So(lx, ShouldBeGreaterThan, x)

@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+
 	"github.com/zkrebbekx/go-mermaid/internal/theme"
 )
 
@@ -45,7 +46,6 @@ func TestParse(t *testing.T) {
 			"negative":       "pie\n\"Dogs\" : -3",
 		}
 		for name, src := range cases {
-			src := src
 			Convey("When parsing the "+name+" case", func() {
 				_, err := Parse(src)
 

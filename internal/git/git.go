@@ -130,15 +130,15 @@ func commitMeta(line string) (id, tag string) {
 }
 
 func quotedAfter(line, key string) string {
-	i := strings.Index(line, key)
-	if i < 0 {
+	_, after, ok := strings.Cut(line, key)
+	if !ok {
 		return ""
 	}
-	rest := line[i+len(key):]
+	rest := after
 	if q := strings.IndexByte(rest, '"'); q >= 0 {
 		rest = rest[q+1:]
-		if e := strings.IndexByte(rest, '"'); e >= 0 {
-			return rest[:e]
+		if before, _, ok := strings.Cut(rest, "\""); ok {
+			return before
 		}
 	}
 	return ""
@@ -152,8 +152,8 @@ func firstWord(s string) string {
 }
 
 func stripComment(s string) string {
-	if i := strings.Index(s, "%%"); i >= 0 {
-		return s[:i]
+	if before, _, ok := strings.Cut(s, "%%"); ok {
+		return before
 	}
 	return s
 }

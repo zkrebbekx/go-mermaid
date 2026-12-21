@@ -36,7 +36,7 @@ const (
 // leading keyword to a diagram kind. Detection is case-insensitive on the
 // keyword so "sequenceDiagram" and "flowchart" match regardless of casing.
 func detectKind(src string) kind {
-	for _, raw := range strings.Split(src, "\n") {
+	for raw := range strings.SplitSeq(src, "\n") {
 		line := strings.TrimSpace(raw)
 		if line == "" || strings.HasPrefix(line, "%%") {
 			continue

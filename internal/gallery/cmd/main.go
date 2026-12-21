@@ -8,6 +8,7 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -17,29 +18,32 @@ import (
 	"github.com/zkrebbekx/go-mermaid/internal/gallery"
 )
 
+var errStale = errors.New("these images are out of date, run `go run ./internal/gallery/cmd`")
+
 func main() {
 	check := flag.Bool("check", false, "report drift instead of writing")
 	source := flag.String("source", filepath.Join("testdata", "golden"), "directory holding the .mmd fixtures")
 	target := flag.String("target", filepath.Join("docs", "gallery"), "directory holding the .png images")
 	flag.Parse()
 
-	if err := run(*check, *source, *target); err != nil {
+	run := gallery.Write
+	if *check {
+		run = checkStale
+	}
+	if err := run(*source, *target); err != nil {
 		fmt.Fprintln(os.Stderr, "gallery:", err)
 		os.Exit(1)
 	}
 }
 
-func run(check bool, source, target string) error {
-	if !check {
-		return gallery.Write(source, target)
-	}
+// checkStale reports every image whose source now renders differently.
+func checkStale(source, target string) error {
 	stale, err := gallery.Stale(source, target)
 	if err != nil {
 		return err
 	}
 	if len(stale) > 0 {
-		return fmt.Errorf("these images are out of date, run `go run ./internal/gallery/cmd`:\n  %s",
-			strings.Join(stale, "\n  "))
+		return fmt.Errorf("%w:\n  %s", errStale, strings.Join(stale, "\n  "))
 	}
 	return nil
 }

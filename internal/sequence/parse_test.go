@@ -65,7 +65,6 @@ func TestParse(t *testing.T) {
 			{"sequenceDiagram\nA--xB: x", true, HeadCross},
 		}
 		for _, c := range cases {
-			c := c
 			Convey("When parsing "+c.src, func() {
 				d, err := Parse(c.src)
 

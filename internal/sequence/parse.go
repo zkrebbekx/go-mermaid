@@ -143,9 +143,9 @@ func (p *parser) parseParticipant(line string, lineNo int) error {
 		return syntax.Errorf(lineNo, 1, "participant requires a name")
 	}
 	id, label := rest, rest
-	if idx := strings.Index(rest, " as "); idx >= 0 {
-		id = strings.TrimSpace(rest[:idx])
-		label = strings.TrimSpace(rest[idx+4:])
+	if before, after, ok := strings.Cut(rest, " as "); ok {
+		id = strings.TrimSpace(before)
+		label = strings.TrimSpace(after)
 	}
 	p.ensureParticipant(id, label)
 	return nil
@@ -160,9 +160,9 @@ func (p *parser) parseMessage(line string, lineNo int) error {
 	rest := line[idx+len(tok):]
 
 	toRaw, text := rest, ""
-	if c := strings.IndexByte(rest, ':'); c >= 0 {
-		toRaw = rest[:c]
-		text = strings.TrimSpace(rest[c+1:])
+	if before, after, ok := strings.Cut(rest, ":"); ok {
+		toRaw = before
+		text = strings.TrimSpace(after)
 	}
 	toRaw = strings.TrimSpace(toRaw)
 
@@ -211,12 +211,12 @@ func (p *parser) parseNote(line string, lineNo int) error {
 		return syntax.Errorf(lineNo, 1, "note needs 'right of', 'left of', or 'over'")
 	}
 	who, text := rest, ""
-	if c := strings.IndexByte(rest, ':'); c >= 0 {
-		who = rest[:c]
-		text = strings.TrimSpace(rest[c+1:])
+	if before, after, ok := strings.Cut(rest, ":"); ok {
+		who = before
+		text = strings.TrimSpace(after)
 	}
 	var of []string
-	for _, w := range strings.Split(who, ",") {
+	for w := range strings.SplitSeq(who, ",") {
 		if w = strings.TrimSpace(w); w != "" {
 			of = append(of, w)
 			p.ensureParticipant(w, w)
@@ -250,10 +250,7 @@ func (p *parser) deactivate(name string, row int) {
 
 // closeOpenBars ends any activations left open at the last row.
 func (p *parser) closeOpenBars() {
-	end := p.d.rows - 1
-	if end < 0 {
-		end = 0
-	}
+	end := max(p.d.rows-1, 0)
 	for name, st := range p.act {
 		for _, start := range st {
 			p.d.Bars = append(p.d.Bars, &Bar{Participant: name, StartRow: start, EndRow: end})
@@ -288,8 +285,8 @@ func firstWord(s string) string {
 }
 
 func stripComment(s string) string {
-	if i := strings.Index(s, "%%"); i >= 0 {
-		return s[:i]
+	if before, _, ok := strings.Cut(s, "%%"); ok {
+		return before
 	}
 	return s
 }

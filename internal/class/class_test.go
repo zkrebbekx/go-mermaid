@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+
 	"github.com/zkrebbekx/go-mermaid/internal/theme"
 )
 
@@ -53,7 +54,6 @@ func TestParse(t *testing.T) {
 			{"classDiagram\nA ..|> B", headNone, headTriangle, true},
 		}
 		for _, c := range cases {
-			c := c
 			Convey("When parsing "+c.src, func() {
 				d, err := Parse(c.src)
 

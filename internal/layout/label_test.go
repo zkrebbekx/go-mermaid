@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+
 	"github.com/zkrebbekx/go-mermaid/internal/domain"
 	"github.com/zkrebbekx/go-mermaid/internal/parser"
 )
@@ -67,7 +68,7 @@ func labelCollisions(g *domain.Graph) []string {
 
 // isFlowchart reports whether a Mermaid source declares a flowchart.
 func isFlowchart(src string) bool {
-	for _, line := range strings.Split(src, "\n") {
+	for line := range strings.SplitSeq(src, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" || strings.HasPrefix(line, "%%") {
 			continue
@@ -83,7 +84,7 @@ func TestLabelsNeverCollideInGoldenCorpus(t *testing.T) {
 		So(err, ShouldBeNil)
 		flows := map[string]string{}
 		for _, p := range paths {
-			src, err := os.ReadFile(p)
+			src, err := os.ReadFile(filepath.Clean(p))
 			So(err, ShouldBeNil)
 			if isFlowchart(string(src)) {
 				flows[p] = string(src)

@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+
 	"github.com/zkrebbekx/go-mermaid/internal/domain"
 )
 
@@ -17,7 +18,6 @@ func TestDirections(t *testing.T) {
 			"graph RL\nA": domain.RightLeft,
 		}
 		for src, want := range cases {
-			src, want := src, want
 			Convey("When parsing "+src, func() {
 				g, err := parse(src)
 
@@ -39,7 +39,6 @@ func TestArrowKinds(t *testing.T) {
 			"graph TD\nA ==> B":  domain.ArrowThick,
 		}
 		for src, want := range cases {
-			src, want := src, want
 			Convey("When parsing "+src, func() {
 				g, err := parse(src)
 
@@ -62,7 +61,6 @@ func TestParseErrors(t *testing.T) {
 			"unterminated label": "graph TD\nA -->|x B",
 		}
 		for name, src := range cases {
-			src := src
 			Convey("When parsing the "+name+" case", func() {
 				_, err := parse(src)
 
@@ -94,7 +92,6 @@ func TestNodeShapes(t *testing.T) {
 			{"graph TD\nA[\\r/]", domain.ShapeTrapezoidAlt},
 		}
 		for _, c := range cases {
-			c := c
 			Convey("When parsing "+c.src, func() {
 				g, err := parse(c.src)
 
@@ -120,7 +117,6 @@ func TestMiddleFormLabels(t *testing.T) {
 			{"graph LR\nA -- two words --> B", "two words", domain.ArrowNormal},
 		}
 		for _, c := range cases {
-			c := c
 			Convey("When parsing "+c.src, func() {
 				g, err := parse(c.src)
 

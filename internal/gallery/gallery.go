@@ -18,7 +18,9 @@ package gallery
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
@@ -63,7 +65,7 @@ func Render(sourceDir string) ([]Image, error) {
 	out := make([]Image, 0, len(names))
 	for _, name := range names {
 		path := filepath.Join(sourceDir, name+".mmd")
-		src, err := os.ReadFile(path)
+		src, err := os.ReadFile(filepath.Clean(path))
 		if err != nil {
 			return nil, fmt.Errorf("read %s: %w", path, err)
 		}
@@ -90,7 +92,7 @@ func Write(sourceDir, targetDir string) error {
 	}
 	for _, img := range images {
 		path := filepath.Join(targetDir, img.Name+".png")
-		if err := os.WriteFile(path, img.PNG, 0o644); err != nil {
+		if err := writeFile(path, img.PNG); err != nil {
 			return fmt.Errorf("write %s: %w", path, err)
 		}
 	}
@@ -127,14 +129,14 @@ func Stale(sourceDir, targetDir string) ([]string, error) {
 // the first run reports every image as stale rather than failing.
 func ReadManifest(path string) (map[string]string, error) {
 	out := map[string]string{}
-	data, err := os.ReadFile(path)
-	if os.IsNotExist(err) {
+	data, err := os.ReadFile(filepath.Clean(path))
+	if errors.Is(err, fs.ErrNotExist) {
 		return out, nil
 	}
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", path, err)
 	}
-	for _, line := range strings.Split(string(data), "\n") {
+	for line := range strings.SplitSeq(string(data), "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
@@ -158,8 +160,22 @@ func writeManifest(path string, images []Image) error {
 	for _, img := range images {
 		fmt.Fprintf(&b, "%s %s\n", img.Name, img.Digest)
 	}
-	if err := os.WriteFile(path, []byte(b.String()), 0o644); err != nil {
+	if err := writeFile(path, []byte(b.String())); err != nil {
 		return fmt.Errorf("write %s: %w", path, err)
 	}
 	return nil
+}
+
+// writeFile writes data to path with os.Create, so the file mode follows the
+// user's umask.
+func writeFile(path string, data []byte) error {
+	f, err := os.Create(filepath.Clean(path))
+	if err != nil {
+		return err
+	}
+	if _, err := f.Write(data); err != nil {
+		_ = f.Close()
+		return err
+	}
+	return f.Close()
 }

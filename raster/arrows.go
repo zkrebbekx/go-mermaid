@@ -18,7 +18,7 @@ import (
 var (
 	markerElemRe = regexp.MustCompile(`(?s)<(path|line)\b([^>]*marker-(?:end|start)="url\([^"]*"[^>]*)>`)
 	markerIDRe   = regexp.MustCompile(`url\(#([^)]*)\)`)
-	numRe        = regexp.MustCompile(`-?[0-9]+(?:\.[0-9]+)?`)
+	numRe        = regexp.MustCompile(`-?\d+(?:\.\d+)?`)
 )
 
 // drawArrows draws the end markers of marked edges onto img.

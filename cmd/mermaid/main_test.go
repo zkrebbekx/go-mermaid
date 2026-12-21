@@ -3,36 +3,61 @@ package main
 import (
 	"bytes"
 	"flag"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+
 	mermaid "github.com/zkrebbekx/go-mermaid"
 )
 
-func resetFlags(args ...string) {
-	flag.CommandLine = flag.NewFlagSet("mermaid", flag.ContinueOnError)
-	os.Args = append([]string{"mermaid"}, args...)
+// runArgs runs the command with no stdin and discarded output.
+func runArgs(args ...string) error {
+	return run(args, strings.NewReader(""), io.Discard, io.Discard)
+}
+
+// writeTemp writes data to name in dir and returns the path.
+func writeTemp(t *testing.T, dir, name, data string) string {
+	t.Helper()
+	path := filepath.Join(dir, name)
+	f, err := os.Create(filepath.Clean(path))
+	if err != nil {
+		t.Fatalf("creating %s: %v", path, err)
+	}
+	if _, err := f.WriteString(data); err != nil {
+		t.Fatalf("writing %s: %v", path, err)
+	}
+	if err := f.Close(); err != nil {
+		t.Fatalf("closing %s: %v", path, err)
+	}
+	return path
+}
+
+// readFile reads a file the test itself created.
+func readFile(t *testing.T, path string) string {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Clean(path))
+	if err != nil {
+		t.Fatalf("reading %s: %v", path, err)
+	}
+	return string(data)
 }
 
 func TestRunFileToFile(t *testing.T) {
 	Convey("Given a diagram file and an output path", t, func() {
 		dir := t.TempDir()
-		in := filepath.Join(dir, "d.mmd")
-		So(os.WriteFile(in, []byte("graph TD\nA --> B"), 0o644), ShouldBeNil)
+		in := writeTemp(t, dir, "d.mmd", "graph TD\nA --> B")
 		out := filepath.Join(dir, "d.svg")
 
 		Convey("When running with -o", func() {
-			resetFlags("-theme", "dark", "-o", out, in)
-			err := run()
+			err := runArgs("-theme", "dark", "-o", out, in)
 
 			Convey("Then it writes SVG to the output file", func() {
 				So(err, ShouldBeNil)
-				got, readErr := os.ReadFile(out)
-				So(readErr, ShouldBeNil)
-				So(string(got), ShouldStartWith, "<svg")
+				So(readFile(t, out), ShouldStartWith, "<svg")
 			})
 		})
 	})
@@ -40,32 +65,15 @@ func TestRunFileToFile(t *testing.T) {
 
 func TestRunStdinToStdout(t *testing.T) {
 	Convey("Given source on stdin", t, func() {
-		dir := t.TempDir()
-		stdin := filepath.Join(dir, "in")
-		So(os.WriteFile(stdin, []byte("graph LR\nA --> B"), 0o644), ShouldBeNil)
-		f, err := os.Open(stdin)
-		So(err, ShouldBeNil)
-		defer func() { _ = f.Close() }()
-
-		oldIn, oldOut := os.Stdin, os.Stdout
-		defer func() { os.Stdin, os.Stdout = oldIn, oldOut }()
-		os.Stdin = f
-
-		outFile := filepath.Join(dir, "captured")
-		w, err := os.Create(outFile)
-		So(err, ShouldBeNil)
-		os.Stdout = w
+		stdin := strings.NewReader("graph LR\nA --> B")
+		var stdout bytes.Buffer
 
 		Convey("When running with '-'", func() {
-			resetFlags("-")
-			runErr := run()
-			_ = w.Close()
-			os.Stdout = oldOut
+			err := run([]string{"-"}, stdin, &stdout, io.Discard)
 
 			Convey("Then it writes SVG to stdout", func() {
-				So(runErr, ShouldBeNil)
-				got, _ := os.ReadFile(outFile)
-				So(string(got), ShouldContainSubstring, "<svg")
+				So(err, ShouldBeNil)
+				So(stdout.String(), ShouldContainSubstring, "<svg")
 			})
 		})
 	})
@@ -74,12 +82,10 @@ func TestRunStdinToStdout(t *testing.T) {
 func TestRunBadSource(t *testing.T) {
 	Convey("Given a file with invalid diagram syntax", t, func() {
 		dir := t.TempDir()
-		in := filepath.Join(dir, "bad.mmd")
-		So(os.WriteFile(in, []byte("graph TD\nA[oops"), 0o644), ShouldBeNil)
+		in := writeTemp(t, dir, "bad.mmd", "graph TD\nA[oops")
 
 		Convey("When running", func() {
-			resetFlags(in)
-			err := run()
+			err := runArgs(in)
 
 			Convey("Then it returns an error", func() {
 				So(err, ShouldNotBeNil)
@@ -91,14 +97,11 @@ func TestRunBadSource(t *testing.T) {
 func TestRunBatch(t *testing.T) {
 	Convey("Given multiple input files", t, func() {
 		dir := t.TempDir()
-		a := filepath.Join(dir, "a.mmd")
-		bf := filepath.Join(dir, "b.mmd")
-		So(os.WriteFile(a, []byte("graph TD\nA-->B"), 0o644), ShouldBeNil)
-		So(os.WriteFile(bf, []byte("pie\n\"X\" : 1"), 0o644), ShouldBeNil)
+		a := writeTemp(t, dir, "a.mmd", "graph TD\nA-->B")
+		bf := writeTemp(t, dir, "b.mmd", "pie\n\"X\" : 1")
 
 		Convey("When running in batch mode", func() {
-			resetFlags(a, bf)
-			err := run()
+			err := runArgs(a, bf)
 
 			Convey("Then each input is rendered to a sibling .svg", func() {
 				So(err, ShouldBeNil)
@@ -110,11 +113,10 @@ func TestRunBatch(t *testing.T) {
 		})
 
 		Convey("When -o is combined with multiple files", func() {
-			resetFlags("-o", filepath.Join(dir, "x.svg"), a, bf)
-			err := run()
+			err := runArgs("-o", filepath.Join(dir, "x.svg"), a, bf)
 
-			Convey("Then it returns an error", func() {
-				So(err, ShouldNotBeNil)
+			Convey("Then it refuses", func() {
+				So(err, ShouldEqual, errOutWithBatch)
 			})
 		})
 	})
@@ -123,11 +125,12 @@ func TestRunBatch(t *testing.T) {
 func TestRunVersion(t *testing.T) {
 	Convey("Given the -version flag", t, func() {
 		Convey("When running", func() {
-			resetFlags("-version")
-			err := run()
+			var stdout bytes.Buffer
+			err := run([]string{"-version"}, strings.NewReader(""), &stdout, io.Discard)
 
-			Convey("Then it succeeds without needing input", func() {
+			Convey("Then it prints the version without needing input", func() {
 				So(err, ShouldBeNil)
+				So(stdout.String(), ShouldStartWith, "mermaid ")
 			})
 		})
 	})
@@ -136,8 +139,7 @@ func TestRunVersion(t *testing.T) {
 func TestRunMissingFile(t *testing.T) {
 	Convey("Given a path that does not exist", t, func() {
 		Convey("When running", func() {
-			resetFlags(filepath.Join(t.TempDir(), "nope.mmd"))
-			err := run()
+			err := runArgs(filepath.Join(t.TempDir(), "nope.mmd"))
 
 			Convey("Then it returns an error", func() {
 				So(err, ShouldNotBeNil)
@@ -148,12 +150,12 @@ func TestRunMissingFile(t *testing.T) {
 
 func TestUsageListsEveryDiagramType(t *testing.T) {
 	Convey("Given the CLI flags", t, func() {
-		resetFlags()
+		fs := flag.NewFlagSet("mermaid", flag.ContinueOnError)
 		var out bytes.Buffer
-		flag.CommandLine.SetOutput(&out)
+		fs.SetOutput(&out)
 
 		Convey("When printing usage", func() {
-			usage()
+			usage(fs)
 			text := strings.Join(strings.Fields(out.String()), " ")
 
 			Convey("Then every type from -list-types is named", func() {
@@ -170,18 +172,18 @@ func TestWrapList(t *testing.T) {
 		items := []string{"alpha", "beta / gamma", "delta", "epsilon"}
 
 		Convey("When wrapping at 20 columns", func() {
-			got := wrapList(items, "  ", 20)
+			got := wrapList(items, 20)
 
 			Convey("Then lines break between items and stay within the width", func() {
 				So(got, ShouldEqual, "  alpha,\n  beta / gamma,\n  delta, epsilon\n")
-				for _, ln := range strings.Split(strings.TrimSuffix(got, "\n"), "\n") {
+				for ln := range strings.SplitSeq(strings.TrimSuffix(got, "\n"), "\n") {
 					So(len(ln), ShouldBeLessThanOrEqualTo, 20)
 				}
 			})
 		})
 
 		Convey("When an item is wider than the line", func() {
-			got := wrapList([]string{"a", "abcdefghijklmnopqrstuvwxyz", "b"}, "  ", 10)
+			got := wrapList([]string{"a", "abcdefghijklmnopqrstuvwxyz", "b"}, 10)
 
 			Convey("Then it gets a line of its own", func() {
 				So(got, ShouldEqual, "  a,\n  abcdefghijklmnopqrstuvwxyz,\n  b\n")
@@ -190,7 +192,7 @@ func TestWrapList(t *testing.T) {
 
 		Convey("When there are no items", func() {
 			Convey("Then nothing is printed", func() {
-				So(wrapList(nil, "  ", 20), ShouldEqual, "")
+				So(wrapList(nil, 20), ShouldEqual, "")
 			})
 		})
 	})

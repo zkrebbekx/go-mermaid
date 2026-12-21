@@ -75,10 +75,7 @@ func svg(d *Diagram, o RenderOptions) []byte {
 		for bit := f.Start; bit <= f.End; {
 			row := bit / bitsPerRow
 			rowEnd := (row+1)*bitsPerRow - 1
-			segEnd := f.End
-			if rowEnd < segEnd {
-				segEnd = rowEnd
-			}
+			segEnd := min(rowEnd, f.End)
 			col := bit % bitsPerRow
 			x := left + float64(col)*bitW
 			y := top + float64(row)*rowH

@@ -27,7 +27,7 @@ func Preprocess(src string) (string, map[string]*domain.Style, map[string]string
 	var pending []classAssign
 
 	var kept []string
-	for _, line := range strings.Split(src, "\n") {
+	for line := range strings.SplitSeq(src, "\n") {
 		t := strings.TrimSpace(line)
 		switch {
 		case strings.HasPrefix(t, "classDef "):
@@ -215,7 +215,7 @@ func parseStyleStmt(line string) (string, *domain.Style) {
 // parseProps parses "fill:#f9f,stroke:#333,color:#fff" into a Style.
 func parseProps(s string) *domain.Style {
 	st := &domain.Style{}
-	for _, kv := range strings.Split(s, ",") {
+	for kv := range strings.SplitSeq(s, ",") {
 		k, v, ok := strings.Cut(kv, ":")
 		if !ok {
 			continue
@@ -292,7 +292,7 @@ func parseLinkStyle(line string, into *LinkStyles) {
 		into.Default = st
 		return
 	}
-	for _, part := range strings.Split(sel, ",") {
+	for part := range strings.SplitSeq(sel, ",") {
 		n, err := strconv.Atoi(strings.TrimSpace(part))
 		if err != nil {
 			continue

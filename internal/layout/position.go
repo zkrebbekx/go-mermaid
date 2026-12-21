@@ -40,7 +40,7 @@ func positionLG(lg *lgraph, dir domain.Direction, opts Options) float64 {
 			c = ln.cross + crossAfter(ln, vertical) + opts.NodeSep
 		}
 	}
-	for iter := 0; iter < 8; iter++ {
+	for iter := range 8 {
 		if iter%2 == 0 {
 			for r := 1; r < len(lg.layers); r++ {
 				alignRank(lg.layers[r], lg.ups, vertical, opts)

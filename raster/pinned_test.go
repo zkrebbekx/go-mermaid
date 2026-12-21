@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+
 	"github.com/zkrebbekx/go-mermaid/raster"
 )
 
@@ -39,7 +40,7 @@ func pinnedPath() string {
 // antialiasing noise between CPU architectures. That noise moves a channel by
 // a few levels at the edges of shapes. A real change to the output moves
 // whole strokes, fills or glyphs.
-func differs(a, b image.Image) (bool, string) {
+func differs(a, b image.Image) (changed bool, detail string) {
 	if a.Bounds() != b.Bounds() {
 		return true, fmt.Sprintf("size %v, pinned %v", a.Bounds(), b.Bounds())
 	}
@@ -78,8 +79,8 @@ func TestPinnedPixels(t *testing.T) {
 			// raster.Version, so the gallery check sees the change.
 			_, statErr := os.Stat(pinnedPath())
 			So(os.IsNotExist(statErr), ShouldBeTrue)
-			So(os.MkdirAll(filepath.Dir(pinnedPath()), 0o755), ShouldBeNil)
-			So(os.WriteFile(pinnedPath(), out, 0o644), ShouldBeNil)
+			So(os.MkdirAll(filepath.Dir(pinnedPath()), 0o750), ShouldBeNil)
+			So(os.WriteFile(pinnedPath(), out, 0o600), ShouldBeNil)
 		}
 
 		Convey("When it is compared with the image pinned for raster.Version", func() {

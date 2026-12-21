@@ -104,9 +104,9 @@ func (d *Diagram) consumeBlock(n *Node, lines []string, start int) int {
 }
 
 func (d *Diagram) parseRel(line string) {
-	idx := strings.Index(line, "->")
-	to := strings.TrimSpace(line[idx+2:])
-	lhs := strings.TrimSpace(line[:idx])
+	before, after, _ := strings.Cut(line, "->")
+	to := strings.TrimSpace(after)
+	lhs := strings.TrimSpace(before)
 	from, typ := lhs, ""
 	if di := strings.LastIndex(lhs, "-"); di >= 0 {
 		from = strings.TrimSpace(lhs[:di])
@@ -134,8 +134,8 @@ func firstWord(s string) string {
 }
 
 func stripComment(s string) string {
-	if i := strings.Index(s, "%%"); i >= 0 {
-		return s[:i]
+	if before, _, ok := strings.Cut(s, "%%"); ok {
+		return before
 	}
 	return s
 }

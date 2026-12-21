@@ -16,7 +16,6 @@ func TestSplitLines(t *testing.T) {
 			"single":         {"single"},
 		}
 		for in, want := range cases {
-			in, want := in, want
 			Convey("When splitting "+in, func() {
 				Convey("Then the lines match", func() {
 					So(SplitLines(in), ShouldResemble, want)

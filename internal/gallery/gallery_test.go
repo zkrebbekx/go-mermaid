@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+
 	"github.com/zkrebbekx/go-mermaid/raster"
 )
 
@@ -51,7 +52,7 @@ func TestGalleryIsUpToDate(t *testing.T) {
 		Convey("When looking for it on disk", func() {
 			Convey("Then it exists and holds PNG data", func() {
 				for _, name := range Names {
-					data, err := os.ReadFile(filepath.Join(targetDir(), name+".png"))
+					data, err := os.ReadFile(filepath.Clean(filepath.Join(targetDir(), name+".png")))
 					So(err, ShouldBeNil)
 					So(bytes.HasPrefix(data, []byte("\x89PNG")), ShouldBeTrue)
 				}
@@ -110,12 +111,14 @@ func TestRasterVersionMakesImagesStale(t *testing.T) {
 	Convey("Given gallery images drawn by an older raster version", t, func() {
 		dir := t.TempDir()
 		So(Write(sourceDir(), dir), ShouldBeNil)
-		path := filepath.Join(dir, ManifestName)
-		data, err := os.ReadFile(path)
+		root, err := os.OpenRoot(dir)
+		So(err, ShouldBeNil)
+		defer func() { _ = root.Close() }()
+		data, err := root.ReadFile(ManifestName)
 		So(err, ShouldBeNil)
 		old := bytes.Replace(data, []byte(rasterKey+" "+strconv.Itoa(raster.Version)), []byte(rasterKey+" 0"), 1)
 		So(bytes.Equal(old, data), ShouldBeFalse)
-		So(os.WriteFile(path, old, 0o644), ShouldBeNil)
+		So(root.WriteFile(ManifestName, old, 0o600), ShouldBeNil)
 
 		Convey("When checking them", func() {
 			stale, err := Stale(sourceDir(), dir)

@@ -160,7 +160,7 @@ func (lg *lgraph) renumber() {
 // reduceCrossings reorders nodes within each rank using the median heuristic,
 // alternating downward and upward sweeps to lower edge crossings.
 func reduceCrossings(lg *lgraph) {
-	for iter := 0; iter < 6; iter++ {
+	for iter := range 6 {
 		if iter%2 == 0 {
 			for r := 1; r < len(lg.layers); r++ {
 				sortByMedian(lg.layers[r], lg.ups)

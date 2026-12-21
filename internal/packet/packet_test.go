@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+
 	"github.com/zkrebbekx/go-mermaid/internal/theme"
 )
 
@@ -34,7 +35,6 @@ func TestParse(t *testing.T) {
 			"no header": "0-15: \"a\"",
 		}
 		for name, src := range cases {
-			src := src
 			Convey("When parsing the "+name+" case", func() {
 				_, err := Parse(src)
 				Convey("Then it returns an error", func() {
