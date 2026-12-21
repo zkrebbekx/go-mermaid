@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.2.0](https://github.com/zkrebbekx/go-mermaid/compare/v0.1.7...v0.2.0) (2026-12-21)
+
+
+### Bug Fixes
+
+* **flowchart:** colour arrowheads like their line and keep one size ([#75](https://github.com/zkrebbekx/go-mermaid/issues/75)) ([061da2d](https://github.com/zkrebbekx/go-mermaid/commit/061da2d4746933f77f5285bc6de6c9a995bc0b48)), refs [#60](https://github.com/zkrebbekx/go-mermaid/issues/60)
+* **flowchart:** decode entity codes such as #quot; in labels ([#73](https://github.com/zkrebbekx/go-mermaid/issues/73)) ([9c957e3](https://github.com/zkrebbekx/go-mermaid/commit/9c957e3ad7c0b6196b75c2139d6f5efb78f216a6)), refs [#57](https://github.com/zkrebbekx/go-mermaid/issues/57)
+* **flowchart:** do not draw invisible ~~~ links ([#71](https://github.com/zkrebbekx/go-mermaid/issues/71)) ([e69a51c](https://github.com/zkrebbekx/go-mermaid/commit/e69a51c6370fd378bdd7023a241296a17a2931cf)), refs [#61](https://github.com/zkrebbekx/go-mermaid/issues/61)
+* **flowchart:** size subgraph boxes to hold member edge labels ([#74](https://github.com/zkrebbekx/go-mermaid/issues/74)) ([f75d706](https://github.com/zkrebbekx/go-mermaid/commit/f75d70679f5b39008a77ee6e2e12b45eef71d34a)), refs [#56](https://github.com/zkrebbekx/go-mermaid/issues/56)
+* **gallery:** detect stale PNGs after raster-only changes ([#76](https://github.com/zkrebbekx/go-mermaid/issues/76)) ([2760be4](https://github.com/zkrebbekx/go-mermaid/commit/2760be442387b25eb636b1f6427c4fecb4abf4f4)), refs [#62](https://github.com/zkrebbekx/go-mermaid/issues/62)
+* **raster:** draw PNG text in a font with the widths layout measures ([#78](https://github.com/zkrebbekx/go-mermaid/issues/78)) ([526e4d0](https://github.com/zkrebbekx/go-mermaid/commit/526e4d0ab12bc40d18c7fb7424bd89b1ba5e1b1b)), refs [#55](https://github.com/zkrebbekx/go-mermaid/issues/55)
+* **raster:** paint the theme page colour into PNGs ([#77](https://github.com/zkrebbekx/go-mermaid/issues/77)) ([ee33f5c](https://github.com/zkrebbekx/go-mermaid/commit/ee33f5c322010a21d57f2050eeecc695dbfa5aad)), refs [#58](https://github.com/zkrebbekx/go-mermaid/issues/58)
+
+
+### Documentation
+
+* describe the PNG page colour and font ([#79](https://github.com/zkrebbekx/go-mermaid/issues/79)) ([d7cf3b6](https://github.com/zkrebbekx/go-mermaid/commit/d7cf3b6d6ae0257238fd5af53238dc08f504a741))
+
 ## [0.1.7](https://github.com/zkrebbekx/go-mermaid/compare/v0.1.6...v0.1.7) (2026-12-21)
 
 
