@@ -13,13 +13,17 @@ func TestFrames(t *testing.T) {
 		Convey("When parsing", func() {
 			d, err := Parse(src)
 
-			Convey("Then the frame spans the contained rows", func() {
+			Convey("Then the frame spans its label row and the contained rows", func() {
 				So(err, ShouldBeNil)
 				So(len(d.Frames), ShouldEqual, 1)
 				So(d.Frames[0].Type, ShouldEqual, "loop")
 				So(d.Frames[0].Label, ShouldEqual, "every minute")
 				So(d.Frames[0].StartRow, ShouldEqual, 1)
-				So(d.Frames[0].EndRow, ShouldEqual, 1)
+				So(d.Frames[0].EndRow, ShouldEqual, 2)
+			})
+
+			Convey("Then the first message inside the frame is below the label row", func() {
+				So(d.Messages[1].Row, ShouldEqual, 2)
 			})
 		})
 	})
@@ -35,6 +39,14 @@ func TestFrames(t *testing.T) {
 				So(d.Frames[0].Type, ShouldEqual, "alt")
 				So(len(d.Frames[0].Sections), ShouldEqual, 1)
 				So(d.Frames[0].Sections[0].Label, ShouldEqual, "not ok")
+			})
+
+			Convey("Then the labels and messages each get their own row", func() {
+				So(d.Frames[0].StartRow, ShouldEqual, 0)
+				So(d.Messages[0].Row, ShouldEqual, 1)
+				So(d.Frames[0].Sections[0].Row, ShouldEqual, 2)
+				So(d.Messages[1].Row, ShouldEqual, 3)
+				So(d.Frames[0].EndRow, ShouldEqual, 3)
 			})
 		})
 	})
