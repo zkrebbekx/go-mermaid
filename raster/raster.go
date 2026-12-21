@@ -46,7 +46,10 @@ func RasterizeSVG(svg []byte, scale float64) ([]byte, error) {
 	if w <= 0 || h <= 0 {
 		return nil, fmt.Errorf("rasterize: svg has no size")
 	}
-	icon.SetTarget(0, 0, float64(w), float64(h))
+	// Target the exact scaled size, not the whole-pixel image size. Rounding
+	// would make the x and y scales differ slightly, and oksvg then strokes
+	// in local space, which scales line widths that scaleStrokes scales too.
+	icon.SetTarget(0, 0, icon.ViewBox.W*scale, icon.ViewBox.H*scale)
 	scaleStrokes(icon)
 
 	img := image.NewRGBA(image.Rect(0, 0, w, h))

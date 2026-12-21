@@ -268,3 +268,28 @@ func opacityAt(img image.Image, p image.Point) uint32 {
 	_, _, _, a := img.At(p.X, p.Y).RGBA()
 	return a >> 8
 }
+
+func TestStrokesScaleOnFractionalViewBox(t *testing.T) {
+	Convey("Given a 2-unit line in a viewBox whose scaled size is not whole pixels", t, func() {
+		// At scale 2 the image is 200x81 pixels for 100.3x40.7 units, so the
+		// x and y scales of the whole-pixel size would differ slightly.
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="100.3" height="40.7" viewBox="0 0 100.3 40.7">` +
+			`<path d="M0,10 L100,10" stroke="#000000" stroke-width="2"/></svg>`
+
+		Convey("When rasterizing at scale 2", func() {
+			out, err := raster.RasterizeSVG([]byte(svg), 2)
+			So(err, ShouldBeNil)
+			img, err := png.Decode(bytes.NewReader(out))
+			So(err, ShouldBeNil)
+
+			Convey("Then the line is 4 pixels wide, not scaled twice", func() {
+				var sum float64
+				for y := 10; y <= 30; y++ {
+					_, _, _, a := img.At(100, y).RGBA()
+					sum += float64(a) / 0xffff
+				}
+				So(sum, ShouldAlmostEqual, 4, 0.5)
+			})
+		})
+	})
+}
