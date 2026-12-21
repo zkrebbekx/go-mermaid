@@ -4,18 +4,13 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/zkrebbekx/go-mermaid/internal/diagram"
 	"github.com/zkrebbekx/go-mermaid/internal/svgutil"
 	"github.com/zkrebbekx/go-mermaid/internal/theme"
 )
 
 // RenderOptions controls sequence diagram appearance.
-type RenderOptions struct {
-	Palette  theme.Palette
-	FontFace string
-	FontSize float64
-	Padding  float64
-	Title    string
-}
+type RenderOptions = diagram.Options
 
 // Render parses, lays out, and renders sequence diagram source to SVG.
 func Render(src string, o RenderOptions) ([]byte, error) {
@@ -48,11 +43,7 @@ func svg(lay *Layout, o RenderOptions) []byte {
 	b.WriteByte('\n')
 	fmt.Fprintf(&b, `  <rect width="100%%" height="100%%" fill="%s"/>`, pal.Background)
 	b.WriteByte('\n')
-	if o.Title != "" {
-		fmt.Fprintf(&b, `  <text x="%s" y="%s" fill="%s" text-anchor="middle" font-weight="bold">%s</text>`,
-			svgutil.Num(w/2), svgutil.Num(pad+o.FontSize), pal.Text, svgutil.Esc(o.Title))
-		b.WriteByte('\n')
-	}
+	svgutil.Title(&b, o.Title, w/2, pad+o.FontSize, pal.Text)
 	fmt.Fprintf(&b, `  <g transform="translate(%s,%s)">`, svgutil.Num(pad+lay.OffsetX), svgutil.Num(pad+titleH))
 	b.WriteByte('\n')
 

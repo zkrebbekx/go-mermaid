@@ -31,6 +31,7 @@ import (
 	"github.com/zkrebbekx/go-mermaid/internal/block"
 	"github.com/zkrebbekx/go-mermaid/internal/c4"
 	"github.com/zkrebbekx/go-mermaid/internal/class"
+	"github.com/zkrebbekx/go-mermaid/internal/diagram"
 	"github.com/zkrebbekx/go-mermaid/internal/er"
 	"github.com/zkrebbekx/go-mermaid/internal/gantt"
 	gitgraph "github.com/zkrebbekx/go-mermaid/internal/git"
@@ -81,110 +82,7 @@ func Render(src string, opts ...Option) (out []byte, err error) {
 	title, body := parseFrontmatter(src)
 	accTitle, accDescr, body := extractA11y(body)
 
-	var raw []byte
-	switch detectKind(body) {
-	case kindFlowchart:
-		raw, err = renderFlowchart(body, cfg, title)
-	case kindSequence:
-		raw, err = sequence.Render(body, sequence.RenderOptions{
-			Palette: cfg.palette(), FontFace: cfg.fontFace, FontSize: cfg.fontSize, Padding: cfg.padding, Title: title,
-		})
-		err = wrapParse(err)
-	case kindPie:
-		raw, err = pie.Render(body, pie.RenderOptions{
-			Palette: cfg.palette(), FontFace: cfg.fontFace, FontSize: cfg.fontSize, Padding: cfg.padding, Title: title,
-		})
-		err = wrapParse(err)
-	case kindClass:
-		raw, err = class.Render(body, class.RenderOptions{
-			Palette: cfg.palette(), FontFace: cfg.fontFace, FontSize: cfg.fontSize, Padding: cfg.padding, Title: title,
-		})
-		err = wrapParse(err)
-	case kindState:
-		raw, err = state.Render(body, state.RenderOptions{
-			Palette: cfg.palette(), FontFace: cfg.fontFace, FontSize: cfg.fontSize, Padding: cfg.padding, Title: title,
-		})
-		err = wrapParse(err)
-	case kindER:
-		raw, err = er.Render(body, er.RenderOptions{
-			Palette: cfg.palette(), FontFace: cfg.fontFace, FontSize: cfg.fontSize, Padding: cfg.padding, Title: title,
-		})
-		err = wrapParse(err)
-	case kindJourney:
-		raw, err = journey.Render(body, journey.RenderOptions{
-			Palette: cfg.palette(), FontFace: cfg.fontFace, FontSize: cfg.fontSize, Padding: cfg.padding, Title: title,
-		})
-		err = wrapParse(err)
-	case kindQuadrant:
-		raw, err = quadrant.Render(body, quadrant.RenderOptions{
-			Palette: cfg.palette(), FontFace: cfg.fontFace, FontSize: cfg.fontSize, Padding: cfg.padding, Title: title,
-		})
-		err = wrapParse(err)
-	case kindGit:
-		raw, err = gitgraph.Render(body, gitgraph.RenderOptions{
-			Palette: cfg.palette(), FontFace: cfg.fontFace, FontSize: cfg.fontSize, Padding: cfg.padding, Title: title,
-		})
-		err = wrapParse(err)
-	case kindTimeline:
-		raw, err = timeline.Render(body, timeline.RenderOptions{
-			Palette: cfg.palette(), FontFace: cfg.fontFace, FontSize: cfg.fontSize, Padding: cfg.padding, Title: title,
-		})
-		err = wrapParse(err)
-	case kindMindmap:
-		raw, err = mindmap.Render(body, mindmap.RenderOptions{
-			Palette: cfg.palette(), FontFace: cfg.fontFace, FontSize: cfg.fontSize, Padding: cfg.padding, Title: title,
-		})
-		err = wrapParse(err)
-	case kindGantt:
-		raw, err = gantt.Render(body, gantt.RenderOptions{
-			Palette: cfg.palette(), FontFace: cfg.fontFace, FontSize: cfg.fontSize, Padding: cfg.padding, Title: title,
-		})
-		err = wrapParse(err)
-	case kindC4:
-		raw, err = c4.Render(body, c4.RenderOptions{
-			Palette: cfg.palette(), FontFace: cfg.fontFace, FontSize: cfg.fontSize, Padding: cfg.padding, Title: title,
-		})
-		err = wrapParse(err)
-	case kindRequirement:
-		raw, err = requirement.Render(body, requirement.RenderOptions{
-			Palette: cfg.palette(), FontFace: cfg.fontFace, FontSize: cfg.fontSize, Padding: cfg.padding, Title: title,
-		})
-		err = wrapParse(err)
-	case kindSankey:
-		raw, err = sankey.Render(body, sankey.RenderOptions{
-			Palette: cfg.palette(), FontFace: cfg.fontFace, FontSize: cfg.fontSize, Padding: cfg.padding, Title: title,
-		})
-		err = wrapParse(err)
-	case kindXYChart:
-		raw, err = xychart.Render(body, xychart.RenderOptions{
-			Palette: cfg.palette(), FontFace: cfg.fontFace, FontSize: cfg.fontSize, Padding: cfg.padding, Title: title,
-		})
-		err = wrapParse(err)
-	case kindBlock:
-		raw, err = block.Render(body, block.RenderOptions{
-			Palette: cfg.palette(), FontFace: cfg.fontFace, FontSize: cfg.fontSize, Padding: cfg.padding, Title: title,
-		})
-		err = wrapParse(err)
-	case kindKanban:
-		raw, err = kanban.Render(body, kanban.RenderOptions{
-			Palette: cfg.palette(), FontFace: cfg.fontFace, FontSize: cfg.fontSize, Padding: cfg.padding, Title: title,
-		})
-		err = wrapParse(err)
-	case kindPacket:
-		raw, err = packet.Render(body, packet.RenderOptions{
-			Palette: cfg.palette(), FontFace: cfg.fontFace, FontSize: cfg.fontSize, Padding: cfg.padding, Title: title,
-		})
-		err = wrapParse(err)
-	case kindRadar:
-		raw, err = radar.Render(body, radar.RenderOptions{
-			Palette: cfg.palette(), FontFace: cfg.fontFace, FontSize: cfg.fontSize, Padding: cfg.padding, Title: title,
-		})
-		err = wrapParse(err)
-	case kindUnknown, kindEnd:
-		fallthrough
-	default:
-		return nil, fmt.Errorf("%w: unrecognized diagram type", ErrUnsupported)
-	}
+	raw, err := renderBody(body, cfg, title)
 	if err != nil {
 		return nil, err
 	}
@@ -205,6 +103,80 @@ func RenderTo(w io.Writer, src string, opts ...Option) error {
 	}
 	_, err = w.Write(svg)
 	return err
+}
+
+// renderBody renders a diagram body, without front matter or accessibility
+// lines, with the renderer for its kind.
+func renderBody(body string, cfg config, title string) ([]byte, error) {
+	k := detectKind(body)
+	if k == kindFlowchart {
+		// The flowchart stages wrap their own errors.
+		return renderFlowchart(body, cfg, title)
+	}
+	draw := renderer(k)
+	if draw == nil {
+		return nil, fmt.Errorf("%w: unrecognized diagram type", ErrUnsupported)
+	}
+	raw, err := draw(body, diagram.Options{
+		Palette:  cfg.palette(),
+		FontFace: cfg.fontFace,
+		FontSize: cfg.fontSize,
+		Padding:  cfg.padding,
+		Title:    title,
+	})
+	if err != nil {
+		return nil, wrapParse(err)
+	}
+	return raw, nil
+}
+
+// renderer returns the self-contained renderer for k, or nil for the
+// flowchart, which runs as separate stages, and for an unknown kind.
+func renderer(k kind) func(string, diagram.Options) ([]byte, error) {
+	switch k {
+	case kindSequence:
+		return sequence.Render
+	case kindPie:
+		return pie.Render
+	case kindClass:
+		return class.Render
+	case kindState:
+		return state.Render
+	case kindER:
+		return er.Render
+	case kindJourney:
+		return journey.Render
+	case kindQuadrant:
+		return quadrant.Render
+	case kindGit:
+		return gitgraph.Render
+	case kindTimeline:
+		return timeline.Render
+	case kindMindmap:
+		return mindmap.Render
+	case kindGantt:
+		return gantt.Render
+	case kindC4:
+		return c4.Render
+	case kindRequirement:
+		return requirement.Render
+	case kindSankey:
+		return sankey.Render
+	case kindXYChart:
+		return xychart.Render
+	case kindBlock:
+		return block.Render
+	case kindKanban:
+		return kanban.Render
+	case kindPacket:
+		return packet.Render
+	case kindRadar:
+		return radar.Render
+	case kindFlowchart, kindUnknown, kindEnd:
+		fallthrough
+	default:
+		return nil
+	}
 }
 
 // wrapParse tags a sub-renderer error as a parse-stage failure.

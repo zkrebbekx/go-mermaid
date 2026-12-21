@@ -395,3 +395,23 @@ func (b *Bounds) Size() (w, h float64) {
 	dx, dy := b.Offset()
 	return b.MaxX + dx, b.MaxY + dy
 }
+
+// Open writes the <svg> start tag of a w by h canvas and its background rect.
+func Open(b *strings.Builder, w, h float64, fontFace string, fontSize float64, background string) {
+	fmt.Fprintf(b, `<svg xmlns="http://www.w3.org/2000/svg" width="%s" height="%s" viewBox="0 0 %s %s" font-family="%s" font-size="%s">`,
+		Num(w), Num(h), Num(w), Num(h), Esc(fontFace), Num(fontSize))
+	b.WriteByte('\n')
+	fmt.Fprintf(b, `  <rect width="100%%" height="100%%" fill="%s"/>`, background)
+	b.WriteByte('\n')
+}
+
+// Title writes a bold title centred on cx with its baseline at y. It writes
+// nothing for an empty title.
+func Title(b *strings.Builder, title string, cx, y float64, fill string) {
+	if title == "" {
+		return
+	}
+	fmt.Fprintf(b, `  <text x="%s" y="%s" fill="%s" text-anchor="middle" font-weight="bold">%s</text>`,
+		Num(cx), Num(y), fill, Esc(title))
+	b.WriteByte('\n')
+}
