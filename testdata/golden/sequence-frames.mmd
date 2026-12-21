@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Alice
+    participant Bob
+    Alice->>Bob: Hello Bob
+    alt is sick
+        Bob->>Alice: Not so good
+    else is well
+        Bob->>Alice: Feeling fresh
+    end
+    loop Every minute
+        Alice->>Bob: Ping
+        Bob-->>Alice: Pong
+    end
+    opt Extra response
+        Bob->>Alice: Thanks for asking
+    end
