@@ -233,16 +233,22 @@ func DecodeEntities(s string) string {
 // horizontal centre and the baseline of its last line, with lines split as
 // SplitLines does. Layout reserves exactly this box for every edge label.
 func LabelBackground(b *strings.Builder, label string, x, y float64, face Face, fontSize float64, fill string) {
+	bx, by, w, h := LabelBox(label, x, y, face, fontSize)
+	fmt.Fprintf(b, `    <rect x="%s" y="%s" width="%s" height="%s" fill="%s"/>`,
+		Num(bx), Num(by), Num(w), Num(h), fill)
+	b.WriteByte('\n')
+}
+
+// LabelBox returns the box (x, y, w, h) that LabelBackground fills for an
+// edge label anchored at (x, y).
+func LabelBox(label string, x, y float64, face Face, fontSize float64) (bx, by, w, h float64) {
 	lines := SplitLines(label)
-	w := 0.0
 	for _, ln := range lines {
 		w = max(w, face.Width(ln, fontSize))
 	}
 	w += 6
-	h := fontSize * float64(len(lines))
-	fmt.Fprintf(b, `    <rect x="%s" y="%s" width="%s" height="%s" fill="%s"/>`,
-		Num(x-w/2), Num(y-h), Num(w), Num(h+4), fill)
-	b.WriteByte('\n')
+	h = fontSize * float64(len(lines))
+	return x - w/2, y - h, w, h + 4
 }
 
 // MultilineText writes a centered <text> element whose lines are vertically

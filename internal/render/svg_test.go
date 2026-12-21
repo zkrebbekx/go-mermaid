@@ -282,3 +282,38 @@ func TestInvisibleLink(t *testing.T) {
 		})
 	})
 }
+
+func TestSubgraphHoldsMemberEdgeLabels(t *testing.T) {
+	Convey("Given a subgraph with a label wider than its member nodes", t, func() {
+		res := laidOut("flowchart TD\nsubgraph S [Checks]\nA[lint] -- a very long label indeed --> B[test]\nend\nB --> C[deploy]")
+
+		Convey("When the box is computed", func() {
+			x, y, w, h, ok := subgraphBox(res.Graph.Subgraphs[0], res.Graph, opts)
+			So(ok, ShouldBeTrue)
+
+			Convey("Then the label box is inside the subgraph box", func() {
+				var e = res.Graph.Edges[0]
+				So(e.Label, ShouldEqual, "a very long label indeed")
+				lx, ly, lw, lh := svgutil.LabelBox(e.Label, e.LabelPos.X, e.LabelPos.Y, svgutil.FaceFor(opts.FontFace), opts.FontSize)
+				So(lx, ShouldBeGreaterThan, x)
+				So(ly, ShouldBeGreaterThan, y)
+				So(lx+lw, ShouldBeLessThan, x+w)
+				So(ly+lh, ShouldBeLessThan, y+h)
+			})
+		})
+	})
+
+	Convey("Given a labelled edge that leaves the subgraph", t, func() {
+		res := laidOut("flowchart TD\nsubgraph S [S]\nA\nend\nA -- an extremely long outgoing label --> B")
+
+		Convey("When the box is computed", func() {
+			_, _, w, _, ok := subgraphBox(res.Graph.Subgraphs[0], res.Graph, opts)
+
+			Convey("Then the box does not grow to hold that label", func() {
+				So(ok, ShouldBeTrue)
+				n := res.Graph.NodeByID("A")
+				So(w, ShouldBeLessThan, n.Size.W+2*14+1)
+			})
+		})
+	})
+}

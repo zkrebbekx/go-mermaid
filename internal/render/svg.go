@@ -224,6 +224,22 @@ func subgraphBox(sg *domain.Subgraph, g *domain.Graph, opts Options) (x, y, w, h
 	if first {
 		return 0, 0, 0, 0, false
 	}
+	// The label of an edge between two members belongs inside the box too.
+	// Layout keeps such a label within the cluster, but it can be wider than
+	// every member node.
+	members := make(map[string]bool, len(sg.NodeIDs))
+	for _, id := range sg.NodeIDs {
+		members[id] = true
+	}
+	face := svgutil.FaceFor(opts.FontFace)
+	for _, e := range g.Edges {
+		if e.Label == "" || len(e.Points) == 0 || !members[e.From] || !members[e.To] {
+			continue
+		}
+		lx, ly, lw, lh := svgutil.LabelBox(e.Label, e.LabelPos.X, e.LabelPos.Y, face, opts.FontSize)
+		minX, minY = math.Min(minX, lx), math.Min(minY, ly)
+		maxX, maxY = math.Max(maxX, lx+lw), math.Max(maxY, ly+lh)
+	}
 	titleH := 0.0
 	if sg.Title != "" {
 		titleH = opts.FontSize + 6
@@ -234,7 +250,7 @@ func subgraphBox(sg *domain.Subgraph, g *domain.Graph, opts Options) (x, y, w, h
 	// it, or a title longer than the member nodes overflows the cluster and
 	// then the canvas.
 	if sg.Title != "" {
-		if tw := svgutil.FaceFor(opts.FontFace).Width(sg.Title, opts.FontSize) + titleInset*2; tw > w {
+		if tw := face.Width(sg.Title, opts.FontSize) + titleInset*2; tw > w {
 			w = tw
 		}
 	}
