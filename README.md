@@ -130,6 +130,10 @@ img, err := raster.PNG("graph TD\n A --> B", 2) // 2 = scale factor
 PNG is also available from the CLI (`-png -scale N`) and the HTTP server
 (`?format=png&scale=N`). Output formats: **SVG** (core) and **PNG** (raster).
 
+A PNG has the same page colour as its SVG: white for the default theme, dark
+for `Dark`. Text is drawn in the embedded Arimo font, which has the widths
+that layout measures, so labels fill the room layout reserved for them.
+
 ## Error handling
 
 `Render` wraps stage-specific sentinels so you can branch on the failure, and
