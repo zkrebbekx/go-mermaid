@@ -277,7 +277,7 @@ func subgraphBox(sg *domain.Subgraph, g *domain.Graph, opts Options) (x, y, w, h
 	// it, or a title longer than the member nodes overflows the cluster and
 	// then the canvas.
 	if sg.Title != "" {
-		if tw := face.Width(sg.Title, opts.FontSize) + titleInset*2; tw > w {
+		if tw := face.Width(svgutil.DecodeEntities(sg.Title), opts.FontSize) + titleInset*2; tw > w {
 			w = tw
 		}
 	}
@@ -298,7 +298,7 @@ func writeSubgraph(b *strings.Builder, sg *domain.Subgraph, g *domain.Graph, pal
 	b.WriteByte('\n')
 	if sg.Title != "" {
 		fmt.Fprintf(b, `    <text x="%s" y="%s" fill="%s">%s</text>`,
-			num(x+titleInset), num(y+opts.FontSize), pal.Text, esc(sg.Title))
+			num(x+titleInset), num(y+opts.FontSize), pal.Text, esc(svgutil.DecodeEntities(sg.Title)))
 		b.WriteByte('\n')
 	}
 }

@@ -317,3 +317,25 @@ func TestSubgraphHoldsMemberEdgeLabels(t *testing.T) {
 		})
 	})
 }
+
+func TestSubgraphTitleEntities(t *testing.T) {
+	Convey("Given a subgraph title with entity codes", t, func() {
+		res := laidOut("flowchart LR\nsubgraph S [#91;root#93; #quot;x#quot;]\nA\nend")
+
+		Convey("When it is rendered", func() {
+			out, err := SVG(res, opts)
+			So(err, ShouldBeNil)
+
+			Convey("Then the title is drawn decoded", func() {
+				So(string(out), ShouldContainSubstring, `>[root] &quot;x&quot;</text>`)
+			})
+
+			Convey("Then the box fits the decoded title", func() {
+				_, _, w, _, ok := subgraphBox(res.Graph.Subgraphs[0], res.Graph, opts)
+				So(ok, ShouldBeTrue)
+				want := svgutil.FaceFor(opts.FontFace).Width(`[root] "x"`, opts.FontSize) + titleInset*2
+				So(w, ShouldBeGreaterThanOrEqualTo, want)
+			})
+		})
+	})
+}
