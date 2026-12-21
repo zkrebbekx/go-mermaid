@@ -6,19 +6,8 @@ import "github.com/zkrebbekx/go-mermaid/internal/domain"
 // each node's rank is one greater than the maximum rank of its predecessors.
 // The input graph is assumed acyclic (see makeAcyclic).
 func assignRanks(g *domain.Graph) map[string]int {
-	preds := map[string][]string{}
-	indeg := map[string]int{}
+	preds, indeg := predecessors(g)
 	out := adjacency(g)
-	for _, n := range g.Nodes {
-		indeg[n.ID] = 0
-	}
-	for _, e := range g.Edges {
-		if e.From == e.To {
-			continue // self-loops don't constrain ranking; routed as a side loop
-		}
-		preds[e.To] = append(preds[e.To], e.From)
-		indeg[e.To]++
-	}
 
 	rank := map[string]int{}
 	// Kahn's algorithm in topological order guarantees predecessors are
@@ -34,9 +23,7 @@ func assignRanks(g *domain.Graph) map[string]int {
 		queue = queue[1:]
 		r := 0
 		for _, p := range preds[id] {
-			if rank[p]+1 > r {
-				r = rank[p] + 1
-			}
+			r = max(r, rank[p]+1)
 		}
 		rank[id] = r
 		for _, e := range out[id] {
@@ -54,4 +41,23 @@ func assignRanks(g *domain.Graph) map[string]int {
 		}
 	}
 	return rank
+}
+
+// predecessors returns, per node ID, the sources of its incoming edges and
+// their count. Self-loops are left out: they don't constrain ranking and are
+// routed as a side loop.
+func predecessors(g *domain.Graph) (preds map[string][]string, indeg map[string]int) {
+	preds = map[string][]string{}
+	indeg = map[string]int{}
+	for _, n := range g.Nodes {
+		indeg[n.ID] = 0
+	}
+	for _, e := range g.Edges {
+		if e.From == e.To {
+			continue
+		}
+		preds[e.To] = append(preds[e.To], e.From)
+		indeg[e.To]++
+	}
+	return preds, indeg
 }

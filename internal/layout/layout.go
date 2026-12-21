@@ -9,6 +9,7 @@ package layout
 
 import (
 	"cmp"
+	"maps"
 	"math"
 	"slices"
 
@@ -98,6 +99,40 @@ func axisOf(dir domain.Direction) axis {
 		fallthrough
 	default:
 		return axisHorizontal
+	}
+}
+
+// primary returns the coordinate of p along the axis.
+func (a axis) primary(p domain.Point) float64 {
+	if a == axisVertical {
+		return p.Y
+	}
+	return p.X
+}
+
+// cross returns the coordinate of p across the axis.
+func (a axis) cross(p domain.Point) float64 {
+	if a == axisVertical {
+		return p.X
+	}
+	return p.Y
+}
+
+// setPrimary sets the coordinate of p along the axis.
+func (a axis) setPrimary(p *domain.Point, v float64) {
+	if a == axisVertical {
+		p.Y = v
+	} else {
+		p.X = v
+	}
+}
+
+// setCross sets the coordinate of p across the axis.
+func (a axis) setCross(p *domain.Point, v float64) {
+	if a == axisVertical {
+		p.X = v
+	} else {
+		p.Y = v
 	}
 }
 
@@ -237,26 +272,17 @@ const labelGap = 4.0
 // outermost loop on their node. Any other edge anchors its label at the
 // midpoint of its path.
 func placeLabels(g *domain.Graph, anchored map[*domain.Edge]bool, ax axis, opts Options) {
-	baseline := func(c domain.Point, sz domain.Size) domain.Point {
-		return domain.Point{X: c.X, Y: c.Y + sz.H/2 - 4}
-	}
-	type column struct {
-		outer  float64 // far side of the outermost loop on the cross axis
-		height float64 // total height of the stacked labels
-		edges  []*domain.Edge
-	}
-	cols := map[string]*column{}
-	var order []string
+	cols, order := map[string]*labelColumn{}, []string(nil)
 	for _, e := range g.Edges {
 		switch {
 		case e.Label == "" || len(e.Points) == 0:
 			e.LabelPos = domain.PolylineMidpoint(e.Points)
 		case anchored[e]:
-			e.LabelPos = baseline(e.LabelPos, labelSize(e.Label, opts.face(), opts.FontSize))
-		case e.From == e.To && len(e.Points) == 4:
+			e.LabelPos = labelBaseline(e.LabelPos, labelSize(e.Label, opts.face(), opts.FontSize))
+		case isLoop(e):
 			col, ok := cols[e.From]
 			if !ok {
-				col = &column{outer: math.Inf(-1)}
+				col = &labelColumn{outer: math.Inf(-1)}
 				cols[e.From] = col
 				order = append(order, e.From)
 			}
@@ -271,35 +297,49 @@ func placeLabels(g *domain.Graph, anchored map[*domain.Edge]bool, ax axis, opts 
 	}
 	// Unlabelled loops nest too, so the outermost may carry no label.
 	for _, e := range g.Edges {
-		if col := cols[e.From]; col != nil && e.From == e.To && len(e.Points) == 4 {
-			if ax == axisVertical {
-				col.outer = math.Max(col.outer, e.Points[1].X)
-			} else {
-				col.outer = math.Max(col.outer, e.Points[1].Y)
-			}
+		if col := cols[e.From]; col != nil && isLoop(e) {
+			col.outer = math.Max(col.outer, ax.cross(e.Points[1]))
 		}
 	}
 	for _, id := range order {
-		col, n := cols[id], g.NodeByID(id)
-		if n == nil {
-			continue
+		if n := g.NodeByID(id); n != nil {
+			cols[id].stack(n, ax, opts)
 		}
-		nc := n.Center()
-		// Labels run down from the top of the column, which is centred on
-		// the node in TD and starts just below the loops in LR.
-		at := nc.Y - col.height/2
-		if ax == axisHorizontal {
-			at = col.outer + labelGap
+	}
+}
+
+// labelBaseline returns the baseline of a label of size sz centred on c.
+func labelBaseline(c domain.Point, sz domain.Size) domain.Point {
+	return domain.Point{X: c.X, Y: c.Y + sz.H/2 - 4}
+}
+
+// isLoop reports whether e is a self-loop as selfLoop draws it.
+func isLoop(e *domain.Edge) bool { return e.From == e.To && len(e.Points) == 4 }
+
+// labelColumn is the stack of self-loop labels beside one node.
+type labelColumn struct {
+	outer  float64 // far side of the outermost loop on the cross axis
+	height float64 // total height of the stacked labels
+	edges  []*domain.Edge
+}
+
+// stack places the labels one under another beside node n.
+func (col *labelColumn) stack(n *domain.Node, ax axis, opts Options) {
+	nc := n.Center()
+	// Labels run down from the top of the column, which is centred on
+	// the node in TD and starts just below the loops in LR.
+	at := nc.Y - col.height/2
+	if ax == axisHorizontal {
+		at = col.outer + labelGap
+	}
+	for _, e := range col.edges {
+		sz := labelSize(e.Label, opts.face(), opts.FontSize)
+		c := domain.Point{X: nc.X, Y: at + sz.H/2}
+		if ax == axisVertical {
+			c.X = col.outer + labelGap + sz.W/2
 		}
-		for _, e := range col.edges {
-			sz := labelSize(e.Label, opts.face(), opts.FontSize)
-			c := domain.Point{X: nc.X, Y: at + sz.H/2}
-			if ax == axisVertical {
-				c.X = col.outer + labelGap + sz.W/2
-			}
-			e.LabelPos = baseline(c, sz)
-			at += sz.H
-		}
+		e.LabelPos = labelBaseline(c, sz)
+		at += sz.H
 	}
 }
 
@@ -346,10 +386,57 @@ func normalizeOrigin(g *domain.Graph, opts Options) {
 // separateParallel already fanned them out wider. anchored holds the edges
 // whose LabelPos is still the centre of their label dummy.
 func spreadPorts(g *domain.Graph, ax axis, parallel [][]*domain.Edge, anchored map[*domain.Edge]bool, opts Options) {
-	type touch struct {
-		e   *domain.Edge
-		end edgeEnd // the end of the edge that touches this node
+	byNode := touchesByNode(g, parallel)
+	// Iterate nodes in a stable order so output never depends on map iteration.
+	for _, id := range slices.Sorted(maps.Keys(byNode)) {
+		n := g.NodeByID(id)
+		if n == nil {
+			continue
+		}
+		c := n.Center()
+		var before, after []touch // the face nearer the origin, and the far face
+		for _, t := range byNode[id] {
+			p := t.end()
+			far := p.Y >= c.Y
+			if ax == axisHorizontal {
+				far = p.X >= c.X
+			}
+			if far {
+				after = append(after, t)
+			} else {
+				before = append(before, t)
+			}
+		}
+		spreadFace(n, before, ax, anchored, opts)
+		spreadFace(n, after, ax, anchored, opts)
 	}
+}
+
+// touch is one end of an edge where it meets a node.
+type touch struct {
+	e    *domain.Edge
+	side edgeEnd // the end of the edge that touches the node
+}
+
+// end returns the point where the edge meets the node. It is read on use: a
+// jog inserted at one end shifts the other.
+func (t touch) end() domain.Point {
+	if t.side == lastEnd {
+		return t.e.Points[len(t.e.Points)-1]
+	}
+	return t.e.Points[0]
+}
+
+// far returns the other end of the edge.
+func (t touch) far() domain.Point {
+	if t.side == lastEnd {
+		return t.e.Points[0]
+	}
+	return t.e.Points[len(t.e.Points)-1]
+}
+
+// touchesByNode lists, per node ID, the edge ends that spreadPorts may move.
+func touchesByNode(g *domain.Graph, parallel [][]*domain.Edge) map[string][]touch {
 	separated := map[*domain.Edge]bool{}
 	for _, es := range parallel {
 		for _, e := range es {
@@ -366,68 +453,36 @@ func spreadPorts(g *domain.Graph, ax axis, parallel [][]*domain.Edge, anchored m
 		byNode[e.From] = append(byNode[e.From], touch{e, firstEnd})
 		byNode[e.To] = append(byNode[e.To], touch{e, lastEnd})
 	}
-	// Ends are looked up on use: a jog inserted at one end shifts the other.
-	end := func(t touch) domain.Point {
-		if t.end == lastEnd {
-			return t.e.Points[len(t.e.Points)-1]
-		}
-		return t.e.Points[0]
+	return byNode
+}
+
+// spreadFace spaces the edge ends on one face of n evenly, in the order of
+// their far ends.
+func spreadFace(n *domain.Node, grp []touch, ax axis, anchored map[*domain.Edge]bool, opts Options) {
+	if len(grp) < 2 {
+		return
 	}
-	far := func(t touch) domain.Point {
-		if t.end == lastEnd {
-			return t.e.Points[0]
+	slices.SortStableFunc(grp, func(a, b touch) int {
+		if ax == axisVertical {
+			return cmp.Compare(a.far().X, b.far().X)
 		}
-		return t.e.Points[len(t.e.Points)-1]
-	}
-	// Iterate nodes in a stable order so output never depends on map iteration.
-	ids := make([]string, 0, len(byNode))
-	for id := range byNode {
-		ids = append(ids, id)
-	}
-	slices.Sort(ids)
-	for _, id := range ids {
-		ts := byNode[id]
-		n := g.NodeByID(id)
-		if n == nil {
-			continue
+		return cmp.Compare(a.far().Y, b.far().Y)
+	})
+	for k, t := range grp {
+		frac := float64(k+1) / float64(len(grp)+1)
+		port := n.Pos.Y + n.Size.H*frac
+		if ax == axisVertical {
+			port = n.Pos.X + n.Size.W*frac
 		}
-		c := n.Center()
-		faces := map[bool][]touch{}
-		for _, t := range ts {
-			p := end(t)
-			pos := p.Y >= c.Y
+		var inset float64
+		if anchored[t.e] {
+			sz := labelSize(t.e.Label, opts.face(), opts.FontSize)
+			inset = sz.H / 2
 			if ax == axisHorizontal {
-				pos = p.X >= c.X
-			}
-			faces[pos] = append(faces[pos], t)
-		}
-		for _, grp := range faces {
-			if len(grp) < 2 {
-				continue
-			}
-			slices.SortStableFunc(grp, func(a, b touch) int {
-				if ax == axisVertical {
-					return cmp.Compare(far(a).X, far(b).X)
-				}
-				return cmp.Compare(far(a).Y, far(b).Y)
-			})
-			for k, t := range grp {
-				frac := float64(k+1) / float64(len(grp)+1)
-				port := n.Pos.Y + n.Size.H*frac
-				if ax == axisVertical {
-					port = n.Pos.X + n.Size.W*frac
-				}
-				var inset float64
-				if anchored[t.e] {
-					sz := labelSize(t.e.Label, opts.face(), opts.FontSize)
-					inset = sz.H / 2
-					if ax == axisHorizontal {
-						inset = sz.W / 2
-					}
-				}
-				shiftPort(t.e, t.end, port, ax, inset)
+				inset = sz.W / 2
 			}
 		}
+		shiftPort(t.e, t.side, port, ax, inset)
 	}
 }
 
@@ -444,55 +499,40 @@ func shiftPort(e *domain.Edge, end edgeEnd, port float64, ax axis, inset float64
 		pts = slices.Clone(pts)
 		slices.Reverse(pts)
 	}
-	primary := func(p domain.Point) float64 {
-		if ax == axisVertical {
-			return p.Y
-		}
-		return p.X
-	}
-	cur := pts[0].Y
-	if ax == axisVertical {
-		cur = pts[0].X
-	}
-	if cur == port {
+	if ax.cross(pts[0]) == port {
 		return
-	}
-	set := func(p *domain.Point, v float64) {
-		if ax == axisVertical {
-			p.X = v
-		} else {
-			p.Y = v
-		}
 	}
 	// An elbow turns onto the cross axis, so the segment after it keeps the
 	// same primary coordinate.
-	if primary(pts[1]) == primary(pts[2]) {
-		set(&pts[0], port)
-		set(&pts[1], port)
+	if ax.primary(pts[1]) == ax.primary(pts[2]) {
+		ax.setCross(&pts[0], port)
+		ax.setCross(&pts[1], port)
 	} else {
-		mid := pts[1]
 		if !(inset > 0 && pts[1] == e.LabelPos) {
 			inset = 0
 		}
-		a, b := primary(pts[0]), primary(pts[1])
-		if b < a {
-			inset = -inset
-		}
-		jog := (a + b - inset) / 2
-		if ax == axisVertical {
-			mid.Y = jog
-		} else {
-			mid.X = jog
-		}
-		near := mid
-		set(&near, port)
-		set(&pts[0], port)
-		pts = slices.Insert(pts, 1, near, mid)
+		pts = insertJog(pts, port, ax, inset)
 	}
 	if end == lastEnd {
 		slices.Reverse(pts)
 	}
 	e.Points = pts
+}
+
+// insertJog moves pts[0] to port and adds two points between pts[0] and
+// pts[1], so the path steps across to the old line before pts[1]. The step
+// sits halfway along the segment, moved back by half of inset.
+func insertJog(pts []domain.Point, port float64, ax axis, inset float64) []domain.Point {
+	a, b := ax.primary(pts[0]), ax.primary(pts[1])
+	if b < a {
+		inset = -inset
+	}
+	mid := pts[1]
+	ax.setPrimary(&mid, (a+b-inset)/2)
+	near := mid
+	ax.setCross(&near, port)
+	ax.setCross(&pts[0], port)
+	return slices.Insert(pts, 1, near, mid)
 }
 
 // dropRepeats removes consecutive duplicate points from every edge. Moving a

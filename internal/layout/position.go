@@ -9,28 +9,7 @@ import "github.com/zkrebbekx/go-mermaid/internal/domain"
 // primary extent. Mapping to screen x/y (and direction flips) happens later.
 func positionLG(lg *lgraph, dir domain.Direction, opts Options) float64 {
 	ax := axisOf(dir)
-
-	// Primary axis: stack ranks, centering each node in its rank band.
-	var primary float64
-	for _, layer := range lg.layers {
-		var band float64
-		for _, ln := range layer {
-			if s := primarySize(ln, ax); s > band {
-				band = s
-			}
-			// The loop label column can be taller (TD) or wider (LR) than
-			// the node itself.
-			if ax == axisVertical {
-				band = max(band, ln.loop.H)
-			} else {
-				band = max(band, ln.loop.W)
-			}
-		}
-		for _, ln := range layer {
-			ln.pc = primary + band/2
-		}
-		primary += band + opts.RankSep
-	}
+	primary := stackRanks(lg, ax, opts)
 
 	// Cross axis: initial left pack, then barycenter sweeps.
 	for _, layer := range lg.layers {
@@ -45,18 +24,45 @@ func positionLG(lg *lgraph, dir domain.Direction, opts Options) float64 {
 			for r := 1; r < len(lg.layers); r++ {
 				alignRank(lg.layers[r], lg.ups, ax, opts)
 			}
-		} else {
-			for r := len(lg.layers) - 2; r >= 0; r-- {
-				alignRank(lg.layers[r], lg.downs, ax, opts)
-			}
+			continue
+		}
+		for r := len(lg.layers) - 2; r >= 0; r-- {
+			alignRank(lg.layers[r], lg.downs, ax, opts)
 		}
 	}
 
 	normalizeCross(lg, ax)
+	return primary
+}
+
+// stackRanks sets pc, the primary coordinate, of every node, centring each
+// node in the band of its rank. It returns the total primary extent.
+func stackRanks(lg *lgraph, ax axis, opts Options) float64 {
+	var primary float64
+	for _, layer := range lg.layers {
+		var band float64
+		for _, ln := range layer {
+			band = max(band, primarySize(ln, ax), loopExtent(ln, ax))
+		}
+		for _, ln := range layer {
+			ln.pc = primary + band/2
+		}
+		primary += band + opts.RankSep
+	}
 	if primary > 0 {
 		primary -= opts.RankSep // drop trailing gap
 	}
 	return primary
+}
+
+// loopExtent is the room along the primary axis that the self-loop label
+// column of ln needs. The column can be taller (TD) or wider (LR) than the
+// node itself.
+func loopExtent(ln *lnode, ax axis) float64 {
+	if ax == axisVertical {
+		return ln.loop.H
+	}
+	return ln.loop.W
 }
 
 // alignRank pulls each node toward the average cross of its neighbors, then
