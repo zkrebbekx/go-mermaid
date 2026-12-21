@@ -81,57 +81,8 @@ func Parse(src string) (*Diagram, error) {
 			continue
 		}
 
-		kw := strings.ToLower(firstWord(line))
-		switch {
-		case kw == "participant" || kw == "actor":
-			if err := p.parseParticipant(line, lineNo); err != nil {
-				return nil, err
-			}
-		case kw == "note":
-			if err := p.parseNote(line, lineNo); err != nil {
-				return nil, err
-			}
-		case kw == "autonumber":
-			p.parseAutonumber(strings.TrimSpace(line[len("autonumber"):]))
-		case kw == "activate":
-			p.activate(strings.TrimSpace(line[len("activate"):]), p.d.rows)
-		case kw == "deactivate":
-			p.deactivate(strings.TrimSpace(line[len("deactivate"):]), p.d.rows)
-		case isFrameKeyword(kw):
-			operand := strings.TrimSpace(line[len(kw):])
-			// The frame's label tab gets a row of its own, so it does not
-			// overlap the first message inside the frame.
-			f := &Frame{Type: kw, StartRow: p.nextRow()}
-			// `rect rgb(0,0,255)` gives a background colour, not a label.
-			// Without this the colour was drawn as the frame's text.
-			if kw == "rect" && isColor(operand) {
-				f.Color = operand
-			} else {
-				f.Label = operand
-			}
-			p.d.Frames = append(p.d.Frames, f)
-			p.open = append(p.open, openBlock{frame: f})
-		case kw == "else" || kw == "and":
-			if top := p.topFrame(); top != nil {
-				// Like the frame's tab, the divider and its label get a row
-				// of their own.
-				top.Sections = append(top.Sections, &Section{Row: p.nextRow(), Label: strings.TrimSpace(line[len(kw):])})
-			}
-		case kw == "end":
-			if n := len(p.open); n > 0 {
-				top := p.open[n-1]
-				p.open = p.open[:n-1]
-				if top.frame != nil {
-					top.frame.EndRow = p.d.rows - 1
-				}
-			}
-		case isBlockKeyword(kw):
-			p.open = append(p.open, openBlock{})
-			continue
-		default:
-			if err := p.parseMessage(line, lineNo); err != nil {
-				return nil, err
-			}
+		if err := p.statement(line, lineNo); err != nil {
+			return nil, err
 		}
 	}
 
@@ -140,6 +91,68 @@ func Parse(src string) (*Diagram, error) {
 	}
 	p.closeOpenBars()
 	return p.d, nil
+}
+
+// statement applies one line after the header.
+func (p *parser) statement(line string, lineNo int) error {
+	kw := strings.ToLower(firstWord(line))
+	switch {
+	case kw == "participant" || kw == "actor":
+		return p.parseParticipant(line, lineNo)
+	case kw == "note":
+		return p.parseNote(line, lineNo)
+	case kw == "autonumber":
+		p.parseAutonumber(strings.TrimSpace(line[len("autonumber"):]))
+	case kw == "activate":
+		p.activate(strings.TrimSpace(line[len("activate"):]), p.d.rows)
+	case kw == "deactivate":
+		p.deactivate(strings.TrimSpace(line[len("deactivate"):]), p.d.rows)
+	case isFrameKeyword(kw):
+		p.openFrame(kw, strings.TrimSpace(line[len(kw):]))
+	case kw == "else" || kw == "and":
+		if top := p.topFrame(); top != nil {
+			// Like the frame's tab, the divider and its label get a row
+			// of their own.
+			top.Sections = append(top.Sections, &Section{Row: p.nextRow(), Label: strings.TrimSpace(line[len(kw):])})
+		}
+	case kw == "end":
+		p.closeBlock()
+	case isBlockKeyword(kw):
+		p.open = append(p.open, openBlock{})
+	default:
+		return p.parseMessage(line, lineNo)
+	}
+	return nil
+}
+
+// openFrame starts a grouping frame such as loop or alt.
+func (p *parser) openFrame(kw, operand string) {
+	// The frame's label tab gets a row of its own, so it does not
+	// overlap the first message inside the frame.
+	f := &Frame{Type: kw, StartRow: p.nextRow()}
+	// `rect rgb(0,0,255)` gives a background colour, not a label.
+	// Without this the colour was drawn as the frame's text.
+	if kw == "rect" && isColor(operand) {
+		f.Color = operand
+	} else {
+		f.Label = operand
+	}
+	p.d.Frames = append(p.d.Frames, f)
+	p.open = append(p.open, openBlock{frame: f})
+}
+
+// closeBlock ends the innermost open frame or box. A stray `end` does
+// nothing.
+func (p *parser) closeBlock() {
+	n := len(p.open)
+	if n == 0 {
+		return
+	}
+	top := p.open[n-1]
+	p.open = p.open[:n-1]
+	if top.frame != nil {
+		top.frame.EndRow = p.d.rows - 1
+	}
 }
 
 func (p *parser) nextRow() int {

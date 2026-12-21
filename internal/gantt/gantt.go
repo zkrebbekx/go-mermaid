@@ -149,49 +149,54 @@ func isStatusTag(f string) bool {
 // later; bad dates and unknown/circular dependencies are reported rather than
 // silently leaving a task at the zero time (which drops its bar).
 func (d *Diagram) resolve() error {
+	for _, t := range d.Tasks {
+		if err := d.resolveDates(t); err != nil {
+			return err
+		}
+	}
+	return d.resolveAfter()
+}
+
+// resolveDates sets the start of a task that gives its start as a date, and
+// its length when it also gives an end date.
+func (d *Diagram) resolveDates(t *Task) error {
+	if t.StartIn == "" {
+		return nil
+	}
+	v, err := time.Parse(d.Layout, t.StartIn)
+	if err != nil {
+		return syntax.Errorf(t.Line, 1, "task %q has invalid start date %q", t.Name, t.StartIn)
+	}
+	t.Start, t.resolved = v, true
+	// The `start, end` form gives the length as a second date.
+	if t.EndIn == "" {
+		return nil
+	}
+	e, err := time.Parse(d.Layout, t.EndIn)
+	if err != nil {
+		return syntax.Errorf(t.Line, 1, "task %q has invalid end date %q", t.Name, t.EndIn)
+	}
+	days := int(e.Sub(v).Hours() / 24)
+	if days < 0 {
+		return syntax.Errorf(t.Line, 1, "task %q ends before it starts", t.Name)
+	}
+	t.Days = days
+	return nil
+}
+
+// resolveAfter starts each "after" task at the end of its dependency. It
+// repeats until nothing changes, so "after" may name a later task.
+func (d *Diagram) resolveAfter() error {
 	byID := map[string]*Task{}
 	for _, t := range d.Tasks {
 		if t.ID != "" {
 			byID[t.ID] = t
 		}
 	}
-	for _, t := range d.Tasks {
-		if t.StartIn == "" {
-			continue
-		}
-		v, err := time.Parse(d.Layout, t.StartIn)
-		if err != nil {
-			return syntax.Errorf(t.Line, 1, "task %q has invalid start date %q", t.Name, t.StartIn)
-		}
-		t.Start, t.resolved = v, true
-		// The `start, end` form gives the length as a second date.
-		if t.EndIn != "" {
-			e, endErr := time.Parse(d.Layout, t.EndIn)
-			if endErr != nil {
-				return syntax.Errorf(t.Line, 1, "task %q has invalid end date %q", t.Name, t.EndIn)
-			}
-			days := int(e.Sub(v).Hours() / 24)
-			if days < 0 {
-				return syntax.Errorf(t.Line, 1, "task %q ends before it starts", t.Name)
-			}
-			t.Days = days
-		}
-	}
 	for {
-		progress, pending := false, (*Task)(nil)
-		for _, t := range d.Tasks {
-			if t.AfterID == "" || t.resolved {
-				continue
-			}
-			dep, ok := byID[t.AfterID]
-			if !ok {
-				return syntax.Errorf(t.Line, 1, "task %q depends on unknown task %q", t.Name, t.AfterID)
-			}
-			if dep.resolved {
-				t.Start, t.resolved, progress = dep.End(), true, true
-			} else {
-				pending = t
-			}
+		progress, pending, err := d.resolveAfterPass(byID)
+		if err != nil {
+			return err
 		}
 		if pending == nil {
 			return nil
@@ -200,6 +205,26 @@ func (d *Diagram) resolve() error {
 			return syntax.Errorf(pending.Line, 1, "circular task dependency at %q", pending.Name)
 		}
 	}
+}
+
+// resolveAfterPass makes one pass over the unresolved "after" tasks. It
+// reports whether any task resolved and returns one task still waiting.
+func (d *Diagram) resolveAfterPass(byID map[string]*Task) (progress bool, pending *Task, err error) {
+	for _, t := range d.Tasks {
+		if t.AfterID == "" || t.resolved {
+			continue
+		}
+		dep, ok := byID[t.AfterID]
+		if !ok {
+			return false, nil, syntax.Errorf(t.Line, 1, "task %q depends on unknown task %q", t.Name, t.AfterID)
+		}
+		if dep.resolved {
+			t.Start, t.resolved, progress = dep.End(), true, true
+		} else {
+			pending = t
+		}
+	}
+	return progress, pending, nil
 }
 
 // Bounds returns the earliest start and latest end across tasks.

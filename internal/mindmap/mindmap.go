@@ -33,13 +33,7 @@ type Diagram struct {
 
 // Parse builds a Diagram from mindmap source using leading-space indentation.
 func Parse(src string) (*Diagram, error) {
-	d := &Diagram{}
-	type frame struct {
-		node   *Node
-		indent int
-	}
-	var stack []frame
-
+	var t tree
 	headerSeen := false
 	for i, raw := range strings.Split(src, "\n") {
 		lineNo := i + 1
@@ -60,33 +54,45 @@ func Parse(src string) (*Diagram, error) {
 		if strings.HasPrefix(trimmed, "::") {
 			continue
 		}
-		text := cleanText(trimmed)
-		n := &Node{Text: text}
-
-		for len(stack) > 0 && stack[len(stack)-1].indent >= indent {
-			stack = stack[:len(stack)-1]
-		}
-		if len(stack) == 0 {
-			if d.Root == nil {
-				d.Root = n
-			} else {
-				// Additional roots attach under the first root.
-				d.Root.Children = append(d.Root.Children, n)
-			}
-		} else {
-			parent := stack[len(stack)-1].node
-			n.Depth = parent.Depth + 1
-			parent.Children = append(parent.Children, n)
-		}
-		stack = append(stack, frame{node: n, indent: indent})
+		t.add(&Node{Text: cleanText(trimmed)}, indent)
 	}
 	if !headerSeen {
 		return nil, syntax.Errorf(1, 1, "expected 'mindmap' header")
 	}
-	if d.Root == nil {
+	if t.root == nil {
 		return nil, syntax.Errorf(1, 1, "mindmap has no root node")
 	}
-	return d, nil
+	return &Diagram{Root: t.root}, nil
+}
+
+// tree builds the node hierarchy from indentation.
+type tree struct {
+	root  *Node
+	stack []frame // the open ancestors of the next node, outermost first
+}
+
+type frame struct {
+	node   *Node
+	indent int
+}
+
+// add places n under the nearest open node that is indented less.
+func (t *tree) add(n *Node, indent int) {
+	for len(t.stack) > 0 && t.stack[len(t.stack)-1].indent >= indent {
+		t.stack = t.stack[:len(t.stack)-1]
+	}
+	switch {
+	case len(t.stack) > 0:
+		parent := t.stack[len(t.stack)-1].node
+		n.Depth = parent.Depth + 1
+		parent.Children = append(parent.Children, n)
+	case t.root == nil:
+		t.root = n
+	default:
+		// Additional roots attach under the first root.
+		t.root.Children = append(t.root.Children, n)
+	}
+	t.stack = append(t.stack, frame{node: n, indent: indent})
 }
 
 // cleanText extracts a node's display text from an optional shape, e.g.

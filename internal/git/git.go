@@ -56,12 +56,11 @@ func (d *Diagram) lane(name string) int {
 
 // Parse builds a Diagram from gitGraph source.
 func Parse(src string) (*Diagram, error) {
-	d := &Diagram{}
-	d.Branches = append(d.Branches, &Branch{Name: "main", Lane: 0})
-	current := "main"
-	order := 0
-	lastOrder := map[string]int{} // branch -> tip commit order
-
+	g := &graphBuilder{
+		d:         &Diagram{Branches: []*Branch{{Name: "main", Lane: 0}}},
+		current:   "main",
+		lastOrder: map[string]int{},
+	}
 	headerSeen := false
 	for i, raw := range strings.Split(src, "\n") {
 		lineNo := i + 1
@@ -76,46 +75,63 @@ func Parse(src string) (*Diagram, error) {
 			headerSeen = true
 			continue
 		}
-
-		switch kw := firstWord(line); kw {
-		case "commit", "cherry-pick":
-			c := &Commit{Order: order, Branch: current}
-			c.ID, c.Tag = commitMeta(line)
-			d.Commits = append(d.Commits, c)
-			lastOrder[current] = order
-			order++
-		case "branch":
-			// `branch dev order: 2` names the branch "dev"; the order operand
-			// is a layout hint, not part of the name.
-			name := firstWord(strings.TrimSpace(line[len("branch"):]))
-			if name != "" && d.lane(name) < 0 {
-				d.Branches = append(d.Branches, &Branch{Name: name, Lane: len(d.Branches)})
-				current = name
-			}
-		case "checkout", "switch":
-			name := strings.TrimSpace(line[len(kw):])
-			if d.lane(name) >= 0 {
-				current = name
-			}
-		case "merge":
-			rest := strings.TrimSpace(line[len("merge"):])
-			from := firstWord(rest)
-			c := &Commit{Order: order, Branch: current, Merge: true}
-			_, c.Tag = commitMeta(line)
-			d.Commits = append(d.Commits, c)
-			if src, ok := lastOrder[from]; ok {
-				d.Merges = append(d.Merges, &Merge{FromOrder: src, ToOrder: order})
-			}
-			lastOrder[current] = order
-			order++
-		default:
+		if !g.statement(line) {
 			return nil, syntax.Errorf(lineNo, 1, "unrecognized statement %q", line)
 		}
 	}
 	if !headerSeen {
 		return nil, syntax.Errorf(1, 1, "expected 'gitGraph' header")
 	}
-	return d, nil
+	return g.d, nil
+}
+
+// graphBuilder holds the state of a parse: the checked-out branch and the
+// next commit position.
+type graphBuilder struct {
+	d         *Diagram
+	current   string         // the checked-out branch
+	order     int            // the position of the next commit
+	lastOrder map[string]int // branch -> tip commit order
+}
+
+// statement applies one statement. It reports false for an unknown one.
+func (g *graphBuilder) statement(line string) bool {
+	switch kw := firstWord(line); kw {
+	case "commit", "cherry-pick":
+		c := &Commit{Order: g.order, Branch: g.current}
+		c.ID, c.Tag = commitMeta(line)
+		g.addCommit(c)
+	case "branch":
+		// `branch dev order: 2` names the branch "dev"; the order operand
+		// is a layout hint, not part of the name.
+		name := firstWord(strings.TrimSpace(line[len("branch"):]))
+		if name != "" && g.d.lane(name) < 0 {
+			g.d.Branches = append(g.d.Branches, &Branch{Name: name, Lane: len(g.d.Branches)})
+			g.current = name
+		}
+	case "checkout", "switch":
+		if name := strings.TrimSpace(line[len(kw):]); g.d.lane(name) >= 0 {
+			g.current = name
+		}
+	case "merge":
+		from := firstWord(strings.TrimSpace(line[len("merge"):]))
+		c := &Commit{Order: g.order, Branch: g.current, Merge: true}
+		_, c.Tag = commitMeta(line)
+		if src, ok := g.lastOrder[from]; ok {
+			g.d.Merges = append(g.d.Merges, &Merge{FromOrder: src, ToOrder: g.order})
+		}
+		g.addCommit(c)
+	default:
+		return false
+	}
+	return true
+}
+
+// addCommit appends c on the current branch and advances the position.
+func (g *graphBuilder) addCommit(c *Commit) {
+	g.d.Commits = append(g.d.Commits, c)
+	g.lastOrder[g.current] = g.order
+	g.order++
 }
 
 // commitMeta extracts id: "..." and tag: "..." from a commit/merge line.
