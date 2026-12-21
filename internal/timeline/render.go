@@ -17,8 +17,6 @@ type RenderOptions struct {
 	Title    string
 }
 
-var sectionColors = []string{"#5B8FF9", "#61DDAA", "#F6BD16", "#7262FD", "#F6903D", "#008685"}
-
 const (
 	colW    = 150.0
 	bandH   = 22.0
@@ -82,7 +80,7 @@ func svg(d *Diagram, o RenderOptions) []byte {
 		}
 		x := pad + float64(idx)*colW
 		bw := float64(len(sec.Periods)) * colW
-		color := sectionColors[si%len(sectionColors)]
+		color := theme.Series(si)
 		fmt.Fprintf(&b, `  <rect x="%s" y="%s" width="%s" height="%s" fill="%s" fill-opacity="0.3"/>`,
 			svgutil.Num(x), svgutil.Num(bandY), svgutil.Num(bw), svgutil.Num(bandH), color)
 		b.WriteByte('\n')

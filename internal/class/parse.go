@@ -7,13 +7,15 @@ import (
 	"github.com/zkrebbekx/go-mermaid/internal/syntax"
 )
 
-// relOps are class relationship operators, ordered so the longest match at a
-// position wins. Every operator contains "--" or ".." as its line.
-var relOps = []string{
-	"<|--", "--|>", "<|..", "..|>",
-	"*--", "--*", "o--", "--o",
-	"-->", "<--", "..>", "<..",
-	"--", "..",
+// relOps returns the class relationship operators, ordered so the longest
+// match at a position wins. Every operator contains "--" or ".." as its line.
+func relOps() [14]string {
+	return [...]string{
+		"<|--", "--|>", "<|..", "..|>",
+		"*--", "--*", "o--", "--o",
+		"-->", "<--", "..>", "<..",
+		"--", "..",
+	}
 }
 
 // Parse builds a Diagram from class diagram source.
@@ -204,9 +206,9 @@ func relIndex(line string) int {
 }
 
 // findRelOp returns the earliest (longest at that position) operator in s.
-func findRelOp(s string) (int, string) {
+func findRelOp(s string) (index int, match string) {
 	for i := 0; i < len(s); i++ {
-		for _, op := range relOps {
+		for _, op := range relOps() {
 			if strings.HasPrefix(s[i:], op) {
 				return i, op
 			}

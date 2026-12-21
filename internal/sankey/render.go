@@ -18,8 +18,6 @@ type RenderOptions struct {
 	Title    string
 }
 
-var nodeColors = []string{"#5B8FF9", "#61DDAA", "#65789B", "#F6BD16", "#7262FD", "#78D3F8", "#9661BC", "#F6903D", "#008685", "#F08BB4"}
-
 const (
 	chartH = 360.0
 	colGap = 180.0
@@ -101,7 +99,7 @@ func svg(d *Diagram, o RenderOptions) []byte {
 		x0 := s.x + nodeW
 		x1 := t.x
 		mx := (x0 + x1) / 2
-		color := nodeColors[s.colorIdx%len(nodeColors)]
+		color := theme.Category(s.colorIdx)
 		fmt.Fprintf(&b, `  <path d="M%s,%s C%s,%s %s,%s %s,%s L%s,%s C%s,%s %s,%s %s,%s Z" fill="%s" fill-opacity="0.4"/>`,
 			svgutil.Num(x0), svgutil.Num(sy), svgutil.Num(mx), svgutil.Num(sy), svgutil.Num(mx), svgutil.Num(ty), svgutil.Num(x1), svgutil.Num(ty),
 			svgutil.Num(x1), svgutil.Num(ty+thick), svgutil.Num(mx), svgutil.Num(ty+thick), svgutil.Num(mx), svgutil.Num(sy+thick), svgutil.Num(x0), svgutil.Num(sy+thick),
@@ -111,7 +109,7 @@ func svg(d *Diagram, o RenderOptions) []byte {
 
 	// Node bars and labels.
 	for _, n := range nodes {
-		color := nodeColors[n.colorIdx%len(nodeColors)]
+		color := theme.Category(n.colorIdx)
 		fmt.Fprintf(&b, `  <rect x="%s" y="%s" width="%s" height="%s" fill="%s"/>`,
 			svgutil.Num(n.x), svgutil.Num(n.yTop), svgutil.Num(nodeW), svgutil.Num(n.h), color)
 		b.WriteByte('\n')

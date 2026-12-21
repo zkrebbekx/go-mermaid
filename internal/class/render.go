@@ -3,6 +3,7 @@ package class
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 
 	"github.com/zkrebbekx/go-mermaid/internal/domain"
@@ -70,7 +71,7 @@ func directionOf(dir string) domain.Direction {
 
 // namespaceBox returns the box enclosing a namespace's classes, with room for
 // its title. ok is false when no member was placed.
-func namespaceBox(ns *Namespace, g *domain.Graph, fontSize float64) (x, y, w, h float64, ok bool) {
+func namespaceBox(ns *Namespace, g *domain.Graph, fontSize float64) (svgutil.Box, bool) {
 	var bd svgutil.Bounds
 	for _, name := range ns.Members {
 		n := g.NodeByID(name)
@@ -80,11 +81,9 @@ func namespaceBox(ns *Namespace, g *domain.Graph, fontSize float64) (x, y, w, h 
 		bd.AddRect(n.Pos.X, n.Pos.Y, n.Size.W, n.Size.H)
 	}
 	if bd.Empty() {
-		return 0, 0, 0, 0, false
+		return svgutil.Box{}, false
 	}
-	titleH := fontSize + 6
-	return bd.MinX - clusterPad, bd.MinY - clusterPad - titleH,
-		bd.MaxX - bd.MinX + clusterPad*2, bd.MaxY - bd.MinY + clusterPad*2 + titleH, true
+	return bd.Frame(clusterPad, fontSize+6), true
 }
 
 func svg(d *Diagram, g *domain.Graph, res *layout.Result, o RenderOptions) []byte {
@@ -96,8 +95,8 @@ func svg(d *Diagram, g *domain.Graph, res *layout.Result, o RenderOptions) []byt
 	var bd svgutil.Bounds
 	bd.AddRect(0, 0, res.Width, res.Height)
 	for _, ns := range d.Namespaces {
-		if nx, ny, nw, nh, ok := namespaceBox(ns, g, o.FontSize); ok {
-			bd.AddRect(nx, ny, nw, nh)
+		if box, ok := namespaceBox(ns, g, o.FontSize); ok {
+			bd.AddBox(box)
 		}
 	}
 	shiftX, shiftY := bd.Offset()
@@ -256,7 +255,7 @@ func writeHead(b *strings.Builder, kind headKind, tip domain.Point, dx, dy float
 }
 
 // unit returns the unit vector from a toward b (zero if coincident).
-func unit(a, b domain.Point) (float64, float64) {
+func unit(a, b domain.Point) (ux, uy float64) {
 	dx, dy := b.X-a.X, b.Y-a.Y
 	d := math.Hypot(dx, dy)
 	if d == 0 {
@@ -273,7 +272,7 @@ func classSize(c *Class, face svgutil.Face, fontSize float64) domain.Size {
 			maxW = wd
 		}
 	}
-	for _, m := range append(append([]string{}, c.Attributes...), c.Methods...) {
+	for _, m := range slices.Concat(c.Attributes, c.Methods) {
 		if wd := face.Width(m, fontSize); wd > maxW {
 			maxW = wd
 		}
@@ -312,14 +311,14 @@ func writeCardinality(b *strings.Builder, card string, tip, next domain.Point, p
 
 // writeNamespace draws the dashed box and title of a namespace block.
 func writeNamespace(b *strings.Builder, ns *Namespace, g *domain.Graph, pal theme.Palette, o RenderOptions) {
-	x, y, w, h, ok := namespaceBox(ns, g, o.FontSize)
+	box, ok := namespaceBox(ns, g, o.FontSize)
 	if !ok {
 		return
 	}
 	fmt.Fprintf(b, `    <rect x="%s" y="%s" width="%s" height="%s" fill="none" stroke="%s" stroke-dasharray="4,3" rx="6"/>`,
-		svgutil.Num(x), svgutil.Num(y), svgutil.Num(w), svgutil.Num(h), pal.NodeStroke)
+		svgutil.Num(box.X), svgutil.Num(box.Y), svgutil.Num(box.W), svgutil.Num(box.H), pal.NodeStroke)
 	b.WriteByte('\n')
 	fmt.Fprintf(b, `    <text x="%s" y="%s" fill="%s">%s</text>`,
-		svgutil.Num(x+6), svgutil.Num(y+o.FontSize), pal.Text, svgutil.Esc(ns.Name))
+		svgutil.Num(box.X+6), svgutil.Num(box.Y+o.FontSize), pal.Text, svgutil.Esc(ns.Name))
 	b.WriteByte('\n')
 }

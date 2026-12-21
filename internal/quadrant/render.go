@@ -22,9 +22,6 @@ const (
 	axisGap  = 26.0 // room for axis labels around the plot
 )
 
-// quadFills are light backgrounds for quadrants 1..4 (TR, TL, BL, BR).
-var quadFills = [4]string{"#e8f5e9", "#fff8e1", "#fbe9e7", "#e3f2fd"}
-
 // Render parses and renders quadrant chart source to SVG.
 func Render(src string, o RenderOptions) ([]byte, error) {
 	d, err := Parse(src)
@@ -68,10 +65,10 @@ func svg(d *Diagram, o RenderOptions) []byte {
 			svgutil.Num(x), svgutil.Num(y), svgutil.Num(half), svgutil.Num(half), fill)
 		b.WriteByte('\n')
 	}
-	rect(midX, top, quadFills[0])  // Q1 top-right
-	rect(left, top, quadFills[1])  // Q2 top-left
-	rect(left, midY, quadFills[2]) // Q3 bottom-left
-	rect(midX, midY, quadFills[3]) // Q4 bottom-right
+	rect(midX, top, "#e8f5e9")  // Q1 top-right
+	rect(left, top, "#fff8e1")  // Q2 top-left
+	rect(left, midY, "#fbe9e7") // Q3 bottom-left
+	rect(midX, midY, "#e3f2fd") // Q4 bottom-right
 
 	// Border and mid lines.
 	fmt.Fprintf(&b, `  <rect x="%s" y="%s" width="%s" height="%s" fill="none" stroke="%s"/>`,

@@ -45,7 +45,7 @@ func TestInlineClassInsideLabel(t *testing.T) {
 
 func TestSubgraphPredeclaredMembership(t *testing.T) {
 	Convey("Given a node declared before a subgraph then used inside it", t, func() {
-		g, err := parse("graph TD\nA --> B\nsubgraph S\nA --> C\nend")
+		g, err := parseFlowchart("graph TD\nA --> B\nsubgraph S\nA --> C\nend")
 
 		Convey("When parsing", func() {
 			Convey("Then the pre-declared node belongs to the subgraph", func() {

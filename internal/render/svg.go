@@ -57,9 +57,9 @@ func SVG(res *layout.Result, opts Options) ([]byte, error) {
 	// and into negative coordinates) so nothing clips.
 	minX, minY, maxX, maxY := 0.0, 0.0, res.Width, res.Height
 	for _, sg := range res.Graph.Subgraphs {
-		if bx, by, bw, bh, ok := subgraphBox(sg, res.Graph, opts); ok {
-			minX, minY = math.Min(minX, bx), math.Min(minY, by)
-			maxX, maxY = math.Max(maxX, bx+bw), math.Max(maxY, by+bh)
+		if box, ok := subgraphBox(sg, res.Graph, opts); ok {
+			minX, minY = math.Min(minX, box.X), math.Min(minY, box.Y)
+			maxX, maxY = math.Max(maxX, box.X+box.W), math.Max(maxY, box.Y+box.H)
 		}
 	}
 	contentW := maxX - minX
@@ -225,31 +225,18 @@ func writeEdgeLabel(b *strings.Builder, e *domain.Edge, pal theme.Palette, face 
 	}
 }
 
-// subgraphBox returns the cluster box (x, y, w, h) enclosing a subgraph's
-// member nodes, with padding and title space. ok is false if it has no
-// positioned members.
-func subgraphBox(sg *domain.Subgraph, g *domain.Graph, opts Options) (x, y, w, h float64, ok bool) {
+// subgraphBox returns the cluster box enclosing a subgraph's member nodes,
+// with padding and title space. ok is false if it has no positioned members.
+func subgraphBox(sg *domain.Subgraph, g *domain.Graph, opts Options) (svgutil.Box, bool) {
 	const pad = 14.0
-	first := true
-	var minX, minY, maxX, maxY float64
+	var bd svgutil.Bounds
 	for _, id := range sg.NodeIDs {
-		n := g.NodeByID(id)
-		if n == nil {
-			continue
+		if n := g.NodeByID(id); n != nil {
+			bd.AddRect(n.Pos.X, n.Pos.Y, n.Size.W, n.Size.H)
 		}
-		if first {
-			minX, minY = n.Pos.X, n.Pos.Y
-			maxX, maxY = n.Pos.X+n.Size.W, n.Pos.Y+n.Size.H
-			first = false
-			continue
-		}
-		minX = math.Min(minX, n.Pos.X)
-		minY = math.Min(minY, n.Pos.Y)
-		maxX = math.Max(maxX, n.Pos.X+n.Size.W)
-		maxY = math.Max(maxY, n.Pos.Y+n.Size.H)
 	}
-	if first {
-		return 0, 0, 0, 0, false
+	if bd.Empty() {
+		return svgutil.Box{}, false
 	}
 	// The label of an edge between two members belongs inside the box too.
 	// Layout keeps such a label within the cluster, but it can be wider than
@@ -263,25 +250,17 @@ func subgraphBox(sg *domain.Subgraph, g *domain.Graph, opts Options) (x, y, w, h
 		if e.Label == "" || len(e.Points) == 0 || !members[e.From] || !members[e.To] {
 			continue
 		}
-		lx, ly, lw, lh := svgutil.LabelBox(e.Label, e.LabelPos.X, e.LabelPos.Y, face, opts.FontSize)
-		minX, minY = math.Min(minX, lx), math.Min(minY, ly)
-		maxX, maxY = math.Max(maxX, lx+lw), math.Max(maxY, ly+lh)
+		bd.AddBox(svgutil.LabelBox(e.Label, e.LabelPos.X, e.LabelPos.Y, face, opts.FontSize))
 	}
-	titleH := 0.0
-	if sg.Title != "" {
-		titleH = opts.FontSize + 6
+	if sg.Title == "" {
+		return bd.Frame(pad, 0), true
 	}
-	x, y = minX-pad, minY-pad-titleH
-	w, h = maxX-minX+2*pad, maxY-minY+2*pad+titleH
+	box := bd.Frame(pad, opts.FontSize+6)
 	// The title is drawn inside the box at x+titleInset. Widen the box to fit
 	// it, or a title longer than the member nodes overflows the cluster and
 	// then the canvas.
-	if sg.Title != "" {
-		if tw := face.Width(svgutil.DecodeEntities(sg.Title), opts.FontSize) + titleInset*2; tw > w {
-			w = tw
-		}
-	}
-	return x, y, w, h, true
+	box.W = max(box.W, face.Width(svgutil.DecodeEntities(sg.Title), opts.FontSize)+titleInset*2)
+	return box, true
 }
 
 // titleInset is the gap between a subgraph box edge and its title text.
@@ -289,16 +268,16 @@ const titleInset = 6.0
 
 // writeSubgraph draws a dashed cluster box around a subgraph's member nodes.
 func writeSubgraph(b *strings.Builder, sg *domain.Subgraph, g *domain.Graph, pal theme.Palette, opts Options) {
-	x, y, w, h, ok := subgraphBox(sg, g, opts)
+	box, ok := subgraphBox(sg, g, opts)
 	if !ok {
 		return
 	}
 	fmt.Fprintf(b, `    <rect x="%s" y="%s" width="%s" height="%s" fill="none" stroke="%s" stroke-dasharray="4,3" rx="4"/>`,
-		num(x), num(y), num(w), num(h), pal.NodeStroke)
+		num(box.X), num(box.Y), num(box.W), num(box.H), pal.NodeStroke)
 	b.WriteByte('\n')
 	if sg.Title != "" {
 		fmt.Fprintf(b, `    <text x="%s" y="%s" fill="%s">%s</text>`,
-			num(x+titleInset), num(y+opts.FontSize), pal.Text, esc(svgutil.DecodeEntities(sg.Title)))
+			num(box.X+titleInset), num(box.Y+opts.FontSize), pal.Text, esc(svgutil.DecodeEntities(sg.Title)))
 		b.WriteByte('\n')
 	}
 }

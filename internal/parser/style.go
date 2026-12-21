@@ -305,17 +305,27 @@ func parseLinkStyle(line string, into *LinkStyles) {
 // label: "Hi" }` on one line.
 var shapeMetaRe = regexp.MustCompile(`([A-Za-z0-9_.-]+)@\{([^}]*)\}`)
 
-// shapeDelims maps a Mermaid 11 shape name onto the bracket pair the lexer
-// already understands.
-var shapeDelims = map[string][2]string{
-	"rect": {"[", "]"}, "rectangle": {"[", "]"}, "process": {"[", "]"},
-	"rounded": {"(", ")"}, "round": {"(", ")"},
-	"stadium": {"([", "])"}, "pill": {"([", "])"},
-	"circle":  {"((", "))"},
-	"diamond": {"{", "}"}, "decision": {"{", "}"}, "rhombus": {"{", "}"},
-	"hexagon": {"{{", "}}"}, "hex": {"{{", "}}"},
-	"cylinder": {"[(", ")]"}, "database": {"[(", ")]"}, "db": {"[(", ")]"},
-	"subroutine": {"[[", "]]"}, "subprocess": {"[[", "]]"},
+// shapeDelims returns the bracket pair the lexer understands for a
+// Mermaid 11 shape name. An unknown name gets a rectangle.
+func shapeDelims(shape string) (open, closeDelim string) {
+	switch shape {
+	case "rounded", "round":
+		return "(", ")"
+	case "stadium", "pill":
+		return "([", "])"
+	case "circle":
+		return "((", "))"
+	case "diamond", "decision", "rhombus":
+		return "{", "}"
+	case "hexagon", "hex":
+		return "{{", "}}"
+	case "cylinder", "database", "db":
+		return "[(", ")]"
+	case "subroutine", "subprocess":
+		return "[[", "]]"
+	default: // rect, rectangle, process and unknown names
+		return "[", "]"
+	}
 }
 
 // expandShapeMeta rewrites the Mermaid 11 metadata form into the bracket form
@@ -339,11 +349,8 @@ func expandShapeMeta(line string) string {
 				label = v
 			}
 		}
-		d, ok := shapeDelims[shape]
-		if !ok {
-			d = [2]string{"[", "]"}
-		}
-		return id + d[0] + label + d[1]
+		open, closeDelim := shapeDelims(shape)
+		return id + open + label + closeDelim
 	})
 }
 

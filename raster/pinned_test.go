@@ -15,7 +15,18 @@ import (
 	"github.com/zkrebbekx/go-mermaid/raster"
 )
 
-var update = flag.Bool("update", false, "write the pinned image for a new raster.Version")
+// TestMain registers -update, which rewrites the expected files from the
+// current output instead of comparing against them.
+func TestMain(m *testing.M) {
+	flag.Bool("update", false, "write the pinned image for a new raster.Version")
+	m.Run()
+}
+
+// updating reports whether the test run was given -update.
+func updating() bool {
+	f := flag.Lookup("update")
+	return f != nil && f.Value.String() == "true"
+}
 
 // pinnedSource uses the features the rasterizer draws itself or works around:
 // rounded and plain shapes, strokes at several widths, dashes, text, edge
@@ -74,7 +85,7 @@ func TestPinnedPixels(t *testing.T) {
 		got, err := png.Decode(bytes.NewReader(out))
 		So(err, ShouldBeNil)
 
-		if *update {
+		if updating() {
 			// A pinned image is never replaced: new output needs a new
 			// raster.Version, so the gallery check sees the change.
 			_, statErr := os.Stat(pinnedPath())

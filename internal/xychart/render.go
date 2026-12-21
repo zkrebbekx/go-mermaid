@@ -18,7 +18,11 @@ type RenderOptions struct {
 	Title    string
 }
 
-var seriesColors = []string{"#5B8FF9", "#F6BD16", "#61DDAA", "#7262FD", "#F6903D"}
+// seriesColor returns the color for the i-th series.
+func seriesColor(i int) string {
+	colors := [...]string{"#5B8FF9", "#F6BD16", "#61DDAA", "#7262FD", "#F6903D"}
+	return colors[i%len(colors)]
+}
 
 const (
 	plotW   = 480.0
@@ -119,7 +123,7 @@ func svg(d *Diagram, o RenderOptions) []byte {
 	// Bars: group bar-series within each band.
 	barSeries := filter(d.Series, "bar")
 	for bi, s := range barSeries {
-		color := seriesColors[seriesIdx(d, s)%len(seriesColors)]
+		color := seriesColor(seriesIdx(d, s))
 		bw := band * 0.7 / float64(len(barSeries))
 		for i, v := range s.Values {
 			x := left + band*float64(i) + band*0.15 + float64(bi)*bw
@@ -132,7 +136,7 @@ func svg(d *Diagram, o RenderOptions) []byte {
 
 	// Lines.
 	for _, s := range filter(d.Series, "line") {
-		color := seriesColors[seriesIdx(d, s)%len(seriesColors)]
+		color := seriesColor(seriesIdx(d, s))
 		var p strings.Builder
 		for i, v := range s.Values {
 			cmd := "L"

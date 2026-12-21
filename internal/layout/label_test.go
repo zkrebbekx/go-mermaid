@@ -17,7 +17,7 @@ import (
 
 // labelCentre returns the centre of e's label box.
 func labelCentre(e *domain.Edge) domain.Point {
-	r, _ := labelRect(e, opts.face(), opts.FontSize)
+	r, _ := labelRect(e, testOpts().face(), testOpts().FontSize)
 	return domain.Point{X: r.Min.X + r.Size.W/2, Y: r.Min.Y + r.Size.H/2}
 }
 
@@ -45,19 +45,19 @@ func labelCollisions(g *domain.Graph) []string {
 	var out []string
 	var labelled []*domain.Edge
 	for _, e := range g.Edges {
-		if _, ok := labelRect(e, opts.face(), opts.FontSize); ok {
+		if _, ok := labelRect(e, testOpts().face(), testOpts().FontSize); ok {
 			labelled = append(labelled, e)
 		}
 	}
 	for i, e := range labelled {
-		r, _ := labelRect(e, opts.face(), opts.FontSize)
+		r, _ := labelRect(e, testOpts().face(), testOpts().FontSize)
 		for _, n := range g.Nodes {
 			if overlaps(r, nodeRect(n)) {
 				out = append(out, "label "+e.Label+" covers node "+n.ID)
 			}
 		}
 		for _, o := range labelled[i+1:] {
-			ro, _ := labelRect(o, opts.face(), opts.FontSize)
+			ro, _ := labelRect(o, testOpts().face(), testOpts().FontSize)
 			if overlaps(r, ro) {
 				out = append(out, "label "+e.Label+" covers label "+o.Label)
 			}
@@ -99,7 +99,7 @@ func TestLabelsNeverCollideInGoldenCorpus(t *testing.T) {
 			g := graphFrom(clean)
 
 			Convey("When laying out "+filepath.Base(p), func() {
-				_, err := Compute(g, opts)
+				_, err := Compute(g, testOpts())
 
 				Convey("Then no label covers a node or another label", func() {
 					So(err, ShouldBeNil)
@@ -133,7 +133,7 @@ func TestLabelPlacement(t *testing.T) {
 			g := graphFrom(tc.src)
 
 			Convey("When computing the layout", func() {
-				res, err := Compute(g, opts)
+				res, err := Compute(g, testOpts())
 
 				Convey("Then no label covers a node or another label", func() {
 					So(err, ShouldBeNil)
@@ -143,7 +143,7 @@ func TestLabelPlacement(t *testing.T) {
 				Convey("Then every label sits inside the bounds", func() {
 					So(err, ShouldBeNil)
 					for _, e := range g.Edges {
-						r, ok := labelRect(e, opts.face(), opts.FontSize)
+						r, ok := labelRect(e, testOpts().face(), testOpts().FontSize)
 						if !ok {
 							continue
 						}
@@ -183,7 +183,7 @@ func TestOppositeLabelledEdgesStayAligned(t *testing.T) {
 			g := graphFrom("flowchart " + dir + "\nA -->|request| B\nB -->|response| A")
 
 			Convey("When computing the layout", func() {
-				_, err := Compute(g, opts)
+				_, err := Compute(g, testOpts())
 
 				Convey("Then the two nodes line up across the gap", func() {
 					So(err, ShouldBeNil)
@@ -204,7 +204,7 @@ func TestLongLabelledEdgeUsesMiddleRank(t *testing.T) {
 		g := graphFrom("flowchart TD\nA --> B --> C --> D\nA -->|skip ahead| D")
 
 		Convey("When computing the layout", func() {
-			_, err := Compute(g, opts)
+			_, err := Compute(g, testOpts())
 
 			Convey("Then the label sits in the gap between the two middle ranks", func() {
 				So(err, ShouldBeNil)
@@ -222,7 +222,7 @@ func TestNestedSelfLoops(t *testing.T) {
 		g := graphFrom("flowchart TD\nA -->|first| A\nA -->|second| A")
 
 		Convey("When computing the layout", func() {
-			_, err := Compute(g, opts)
+			_, err := Compute(g, testOpts())
 
 			Convey("Then the second loop wraps around the first", func() {
 				So(err, ShouldBeNil)
@@ -235,7 +235,7 @@ func TestNestedSelfLoops(t *testing.T) {
 			Convey("Then both labels sit outside the outer loop", func() {
 				So(err, ShouldBeNil)
 				for _, e := range g.Edges {
-					r, _ := labelRect(e, opts.face(), opts.FontSize)
+					r, _ := labelRect(e, testOpts().face(), testOpts().FontSize)
 					So(r.Min.X, ShouldBeGreaterThan, g.Edges[1].Points[1].X)
 				}
 			})
@@ -248,12 +248,12 @@ func TestSelfLoopLabel(t *testing.T) {
 		g := graphFrom("flowchart TD\nA -->|again| A")
 
 		Convey("When computing the layout", func() {
-			_, err := Compute(g, opts)
+			_, err := Compute(g, testOpts())
 
 			Convey("Then the label sits to the right of the loop, not on it", func() {
 				So(err, ShouldBeNil)
 				e := g.Edges[0]
-				r, _ := labelRect(e, opts.face(), opts.FontSize)
+				r, _ := labelRect(e, testOpts().face(), testOpts().FontSize)
 				So(r.Min.X, ShouldBeGreaterThan, e.Points[1].X)
 			})
 		})
@@ -263,7 +263,7 @@ func TestSelfLoopLabel(t *testing.T) {
 		g := graphFrom("flowchart LR\nA -->|again| A --> B")
 
 		Convey("When computing the layout", func() {
-			_, err := Compute(g, opts)
+			_, err := Compute(g, testOpts())
 
 			Convey("Then the loop hangs below the node, clear of the rank gap", func() {
 				So(err, ShouldBeNil)
@@ -272,7 +272,7 @@ func TestSelfLoopLabel(t *testing.T) {
 					So(p.X, ShouldBeBetween, a.Pos.X, a.Pos.X+a.Size.W)
 					So(p.Y, ShouldBeGreaterThanOrEqualTo, a.Pos.Y+a.Size.H)
 				}
-				r, _ := labelRect(e, opts.face(), opts.FontSize)
+				r, _ := labelRect(e, testOpts().face(), testOpts().FontSize)
 				So(r.Min.Y, ShouldBeGreaterThan, e.Points[1].Y)
 			})
 		})
@@ -290,9 +290,9 @@ func TestRankGap(t *testing.T) {
 		g := graphFrom("flowchart TD\nA --> B")
 
 		Convey("Then the gap between ranks is RankSep", func() {
-			_, err := Compute(g, opts)
+			_, err := Compute(g, testOpts())
 			So(err, ShouldBeNil)
-			So(gap(g), ShouldAlmostEqual, opts.RankSep, 0.01)
+			So(gap(g), ShouldAlmostEqual, testOpts().RankSep, 0.01)
 		})
 	})
 
@@ -300,7 +300,7 @@ func TestRankGap(t *testing.T) {
 		g := graphFrom("flowchart TD\nA --> B\nC -->|x| D")
 
 		Convey("Then both cross the same middle rank, so their gaps match", func() {
-			_, err := Compute(g, opts)
+			_, err := Compute(g, testOpts())
 			So(err, ShouldBeNil)
 			So(gap(g), ShouldAlmostEqual, gapBetween(g, "C", "D"), 0.01)
 		})
@@ -310,10 +310,10 @@ func TestRankGap(t *testing.T) {
 		g := graphFrom("flowchart TD\nA -->|label| B")
 
 		Convey("Then the gap grows by the label height", func() {
-			_, err := Compute(g, opts)
+			_, err := Compute(g, testOpts())
 			So(err, ShouldBeNil)
-			h := labelSize("label", opts.face(), opts.FontSize).H
-			So(gap(g), ShouldAlmostEqual, opts.RankSep+h, 0.01)
+			h := labelSize("label", testOpts().face(), testOpts().FontSize).H
+			So(gap(g), ShouldAlmostEqual, testOpts().RankSep+h, 0.01)
 		})
 	})
 }

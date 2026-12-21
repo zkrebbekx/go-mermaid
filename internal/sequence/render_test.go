@@ -8,7 +8,10 @@ import (
 	"github.com/zkrebbekx/go-mermaid/internal/theme"
 )
 
-var ropts = RenderOptions{Palette: theme.For("default"), FontFace: "sans-serif", FontSize: 14, Padding: 16}
+// testOpts are the render options the tests share.
+func testOpts() RenderOptions {
+	return RenderOptions{Palette: theme.For("default"), FontFace: "sans-serif", FontSize: 14, Padding: 16}
+}
 
 func TestRender(t *testing.T) {
 	Convey("Given a sequence diagram", t, func() {
@@ -19,7 +22,7 @@ func TestRender(t *testing.T) {
 			"B-->>A: Hi"
 
 		Convey("When rendering to SVG", func() {
-			out, err := Render(src, ropts)
+			out, err := Render(src, testOpts())
 			svg := string(out)
 
 			Convey("Then the document is well-formed", func() {
@@ -47,7 +50,7 @@ func TestRender(t *testing.T) {
 
 	Convey("Given a self-message", t, func() {
 		Convey("When rendering", func() {
-			out, err := Render("sequenceDiagram\nA->>A: retry", ropts)
+			out, err := Render("sequenceDiagram\nA->>A: retry", testOpts())
 
 			Convey("Then a loop path and its label appear", func() {
 				So(err, ShouldBeNil)
@@ -59,7 +62,7 @@ func TestRender(t *testing.T) {
 
 	Convey("Given a cross-ended message", t, func() {
 		Convey("When rendering A-xB", func() {
-			out, err := Render("sequenceDiagram\nA-xB: lost", ropts)
+			out, err := Render("sequenceDiagram\nA-xB: lost", testOpts())
 
 			Convey("Then a cross mark is drawn", func() {
 				So(err, ShouldBeNil)
@@ -70,7 +73,7 @@ func TestRender(t *testing.T) {
 
 	Convey("Given invalid source", t, func() {
 		Convey("When rendering without a header", func() {
-			_, err := Render("A->>B: hi", ropts)
+			_, err := Render("A->>B: hi", testOpts())
 
 			Convey("Then it returns an error", func() {
 				So(err, ShouldNotBeNil)

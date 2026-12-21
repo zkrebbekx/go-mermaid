@@ -1,37 +1,48 @@
 package sequence
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/zkrebbekx/go-mermaid/internal/syntax"
 )
 
-// arrowTokens are message operators, longest first so the longest match at a
-// position wins (e.g. "-->>" before "->>").
-var arrowTokens = []struct {
+// arrowToken is a message operator and the arrow it draws.
+type arrowToken struct {
 	tok   string
 	arrow Arrow
-}{
-	{"-->>", Arrow{Dashed: true, Head: HeadArrow}},
-	{"-->", Arrow{Dashed: true, Head: HeadNone}},
-	{"--x", Arrow{Dashed: true, Head: HeadCross}},
-	{"--)", Arrow{Dashed: true, Head: HeadArrow}},
-	{"->>", Arrow{Dashed: false, Head: HeadArrow}},
-	{"->", Arrow{Dashed: false, Head: HeadNone}},
-	{"-x", Arrow{Dashed: false, Head: HeadCross}},
-	{"-)", Arrow{Dashed: false, Head: HeadArrow}},
 }
 
-// frameKeywords open a grouping frame.
-var frameKeywords = map[string]bool{
-	"loop": true, "alt": true, "opt": true, "par": true,
-	"rect": true, "critical": true, "break": true,
+// arrowTokens returns the message operators, longest first so the longest
+// match at a position wins (e.g. "-->>" before "->>").
+func arrowTokens() [8]arrowToken {
+	return [...]arrowToken{
+		{"-->>", Arrow{Dashed: true, Head: HeadArrow}},
+		{"-->", Arrow{Dashed: true, Head: HeadNone}},
+		{"--x", Arrow{Dashed: true, Head: HeadCross}},
+		{"--)", Arrow{Dashed: true, Head: HeadArrow}},
+		{"->>", Arrow{Dashed: false, Head: HeadArrow}},
+		{"->", Arrow{Dashed: false, Head: HeadNone}},
+		{"-x", Arrow{Dashed: false, Head: HeadCross}},
+		{"-)", Arrow{Dashed: false, Head: HeadArrow}},
+	}
 }
 
-// blockKeywords open a block that is not drawn but is still closed by `end`.
-var blockKeywords = map[string]bool{
-	"box": true,
+// isFrameKeyword reports whether kw opens a grouping frame.
+func isFrameKeyword(kw string) bool {
+	switch kw {
+	case "loop", "alt", "opt", "par", "rect", "critical", "break":
+		return true
+	default:
+		return false
+	}
+}
+
+// isBlockKeyword reports whether kw opens a block that is not drawn but is
+// still closed by `end`.
+func isBlockKeyword(kw string) bool {
+	return kw == "box"
 }
 
 // openBlock is an entry on the block stack. A frame is drawn; a box is not,
@@ -86,7 +97,7 @@ func Parse(src string) (*Diagram, error) {
 			p.activate(strings.TrimSpace(line[len("activate"):]), p.d.rows)
 		case kw == "deactivate":
 			p.deactivate(strings.TrimSpace(line[len("deactivate"):]), p.d.rows)
-		case frameKeywords[kw]:
+		case isFrameKeyword(kw):
 			operand := strings.TrimSpace(line[len(kw):])
 			// The frame's label tab gets a row of its own, so it does not
 			// overlap the first message inside the frame.
@@ -114,7 +125,7 @@ func Parse(src string) (*Diagram, error) {
 					top.frame.EndRow = p.d.rows - 1
 				}
 			}
-		case blockKeywords[kw]:
+		case isBlockKeyword(kw):
 			p.open = append(p.open, openBlock{})
 			continue
 		default:
@@ -268,7 +279,7 @@ func (p *parser) ensureParticipant(id, label string) {
 // findArrow returns the earliest arrow operator in s (longest match wins).
 func findArrow(s string) (idx int, tok string, arrow Arrow) {
 	for i := 0; i < len(s); i++ {
-		for _, at := range arrowTokens {
+		for _, at := range arrowTokens() {
 			if strings.HasPrefix(s[i:], at.tok) {
 				return i, at.tok, at.arrow
 			}
@@ -293,9 +304,9 @@ func stripComment(s string) string {
 
 // topFrame returns the innermost open frame, skipping boxes, or nil.
 func (p *parser) topFrame() *Frame {
-	for i := len(p.open) - 1; i >= 0; i-- {
-		if p.open[i].frame != nil {
-			return p.open[i].frame
+	for _, ob := range slices.Backward(p.open) {
+		if ob.frame != nil {
+			return ob.frame
 		}
 	}
 	return nil

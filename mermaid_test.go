@@ -14,7 +14,18 @@ import (
 )
 
 // update regenerates golden files: go test -run TestGolden -update.
-var update = flag.Bool("update", false, "update golden SVG files")
+// TestMain registers -update, which rewrites the expected files from the
+// current output instead of comparing against them.
+func TestMain(m *testing.M) {
+	flag.Bool("update", false, "update golden SVG files")
+	m.Run()
+}
+
+// updating reports whether the test run was given -update.
+func updating() bool {
+	f := flag.Lookup("update")
+	return f != nil && f.Value.String() == "true"
+}
 
 func TestRender(t *testing.T) {
 	Convey("Given the public Render API", t, func() {
@@ -121,7 +132,7 @@ func TestGolden(t *testing.T) {
 				So(renderErr, ShouldBeNil)
 
 				goldenName := name + ".svg"
-				if *update {
+				if updating() {
 					So(root.WriteFile(goldenName, got, 0o600), ShouldBeNil)
 					return
 				}

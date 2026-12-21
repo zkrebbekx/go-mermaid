@@ -10,7 +10,7 @@ import (
 	"github.com/zkrebbekx/go-mermaid/internal/lexer"
 )
 
-func parse(src string) (*domain.Graph, error) {
+func parseFlowchart(src string) (*domain.Graph, error) {
 	toks, err := lexer.Lex(src)
 	if err != nil {
 		return nil, err
@@ -21,7 +21,7 @@ func parse(src string) (*domain.Graph, error) {
 func TestParse(t *testing.T) {
 	Convey("Given a flowchart source", t, func() {
 		Convey("When parsing a header with direction and one edge", func() {
-			g, err := parse("graph LR\nA --> B")
+			g, err := parseFlowchart("graph LR\nA --> B")
 
 			Convey("Then direction, nodes and edge are captured", func() {
 				So(err, ShouldBeNil)
@@ -35,7 +35,7 @@ func TestParse(t *testing.T) {
 		})
 
 		Convey("When a node declares a shape and label", func() {
-			g, err := parse("graph TD\nA{Decision} --> B([Done])")
+			g, err := parseFlowchart("graph TD\nA{Decision} --> B([Done])")
 
 			Convey("Then shape and label are recorded and merged by ID", func() {
 				So(err, ShouldBeNil)
@@ -46,7 +46,7 @@ func TestParse(t *testing.T) {
 		})
 
 		Convey("When an edge carries an inline label", func() {
-			g, err := parse("graph TD\nA -->|yes| B")
+			g, err := parseFlowchart("graph TD\nA -->|yes| B")
 
 			Convey("Then the edge label is set", func() {
 				So(err, ShouldBeNil)
@@ -55,7 +55,7 @@ func TestParse(t *testing.T) {
 		})
 
 		Convey("When the header is missing", func() {
-			_, err := parse("A --> B")
+			_, err := parseFlowchart("A --> B")
 
 			Convey("Then a ParseError with position is returned", func() {
 				So(err, ShouldNotBeNil)
@@ -88,7 +88,7 @@ func TestQuotedMiddleLabels(t *testing.T) {
 		}
 		for _, c := range cases {
 			Convey("When parsing "+c.in, func() {
-				g, err := parse("flowchart LR\n" + c.in)
+				g, err := parseFlowchart("flowchart LR\n" + c.in)
 
 				Convey("Then one edge carries the unquoted label and the closing style", func() {
 					So(err, ShouldBeNil)
@@ -100,7 +100,7 @@ func TestQuotedMiddleLabels(t *testing.T) {
 		}
 
 		Convey("When the quote is not closed", func() {
-			_, err := parse("flowchart LR\nA -- \"unterminated --> B")
+			_, err := parseFlowchart("flowchart LR\nA -- \"unterminated --> B")
 
 			Convey("Then a ParseError points at the opening quote", func() {
 				var pe *ParseError
@@ -114,7 +114,7 @@ func TestQuotedMiddleLabels(t *testing.T) {
 
 func TestQuotedSubgraphTitle(t *testing.T) {
 	Convey("Given a subgraph with a quoted title", t, func() {
-		g, err := parse("flowchart LR\nsubgraph \"Quoted Title\"\nA --> B\nend")
+		g, err := parseFlowchart("flowchart LR\nsubgraph \"Quoted Title\"\nA --> B\nend")
 
 		Convey("When parsing", func() {
 			Convey("Then the title is the unquoted text and holds both nodes", func() {
@@ -154,7 +154,7 @@ func TestLinkHeads(t *testing.T) {
 		}
 		for _, c := range cases {
 			Convey("When parsing "+c.in, func() {
-				g, err := parse("flowchart LR\n" + c.in)
+				g, err := parseFlowchart("flowchart LR\n" + c.in)
 
 				Convey("Then there are two nodes, one edge and the right ends", func() {
 					So(err, ShouldBeNil)
@@ -170,7 +170,7 @@ func TestLinkHeads(t *testing.T) {
 	})
 
 	Convey("Given a label that is just x", t, func() {
-		g, err := parse("flowchart LR\nA -- x --> B")
+		g, err := parseFlowchart("flowchart LR\nA -- x --> B")
 
 		Convey("When parsing", func() {
 			Convey("Then x is the label, not a head or a node", func() {
@@ -187,7 +187,7 @@ func TestLinkHeads(t *testing.T) {
 			// As in Mermaid.js, a trailing x or o is a head, so a node named
 			// x or o must be written with a space: A --- x.
 			for _, src := range []string{"A --x", "A --o", "A ---o[Label]"} {
-				_, err := parse("flowchart LR\n" + src)
+				_, err := parseFlowchart("flowchart LR\n" + src)
 				var pe *ParseError
 
 				Convey("Then "+src+" reports a missing node", func() {
@@ -199,7 +199,7 @@ func TestLinkHeads(t *testing.T) {
 	})
 
 	Convey("Given an open link followed by another link", t, func() {
-		g, err := parse("flowchart LR\nA --- B --> C")
+		g, err := parseFlowchart("flowchart LR\nA --- B --> C")
 
 		Convey("When parsing", func() {
 			Convey("Then it is a chain of two links, not a label", func() {

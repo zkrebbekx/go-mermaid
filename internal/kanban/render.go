@@ -17,8 +17,6 @@ type RenderOptions struct {
 	Title    string
 }
 
-var columnColors = []string{"#5B8FF9", "#61DDAA", "#F6BD16", "#7262FD", "#F6903D", "#008685"}
-
 const (
 	colW    = 160.0
 	colGap  = 14.0
@@ -66,7 +64,7 @@ func svg(d *Diagram, o RenderOptions) []byte {
 
 	for ci, col := range d.Columns {
 		x := pad + float64(ci)*(colW+colGap)
-		color := columnColors[ci%len(columnColors)]
+		color := theme.Series(ci)
 		fmt.Fprintf(&b, `  <rect x="%s" y="%s" width="%s" height="%s" rx="4" fill="%s"/>`,
 			svgutil.Num(x), svgutil.Num(top), svgutil.Num(colW), svgutil.Num(headerH), color)
 		b.WriteByte('\n')

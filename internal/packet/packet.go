@@ -66,7 +66,7 @@ func parseField(line string, lineNo int) (*Field, error) {
 		return nil, syntax.Errorf(lineNo, 1, "expected 'start-end: label'")
 	}
 	rng = strings.TrimSpace(rng)
-	start, end := 0, 0
+	var start, end int
 	if lo, hi, isRange := strings.Cut(rng, "-"); isRange {
 		var e1, e2 error
 		start, e1 = strconv.Atoi(strings.TrimSpace(lo))

@@ -22,14 +22,15 @@ func graphFrom(src string) *domain.Graph {
 	return g
 }
 
-var opts = Options{NodeSep: 50, RankSep: 50, FontSize: 14}
+// testOpts are the layout options the tests share.
+func testOpts() Options { return Options{NodeSep: 50, RankSep: 50, FontSize: 14} }
 
 func TestCompute(t *testing.T) {
 	Convey("Given a top-down chain A->B->C", t, func() {
 		g := graphFrom("graph TD\nA --> B --> C")
 
 		Convey("When computing the layout", func() {
-			res, err := Compute(g, opts)
+			res, err := Compute(g, testOpts())
 
 			Convey("Then it reports positive bounds", func() {
 				So(err, ShouldBeNil)
@@ -55,7 +56,7 @@ func TestCompute(t *testing.T) {
 		g := graphFrom("graph TD\nA --> B")
 
 		Convey("When computing the layout", func() {
-			_, err := Compute(g, opts)
+			_, err := Compute(g, testOpts())
 
 			Convey("Then the edge endpoints sit on the node boundaries, not centers", func() {
 				So(err, ShouldBeNil)
@@ -74,7 +75,7 @@ func TestCompute(t *testing.T) {
 		g := graphFrom("graph LR\nA --> B --> C")
 
 		Convey("When computing the layout", func() {
-			_, err := Compute(g, opts)
+			_, err := Compute(g, testOpts())
 
 			Convey("Then ranks advance along X", func() {
 				So(err, ShouldBeNil)
@@ -89,7 +90,7 @@ func TestCompute(t *testing.T) {
 		g := graphFrom("graph TD\nA --> B\nB --> A")
 
 		Convey("When computing the layout", func() {
-			_, err := Compute(g, opts)
+			_, err := Compute(g, testOpts())
 
 			Convey("Then it terminates and restores edge directions", func() {
 				So(err, ShouldBeNil)
@@ -105,7 +106,7 @@ func TestCompute(t *testing.T) {
 		g := graphFrom("graph TD\nA")
 
 		Convey("When computing the layout", func() {
-			res, err := Compute(g, opts)
+			res, err := Compute(g, testOpts())
 
 			Convey("Then it is placed at the first rank", func() {
 				So(err, ShouldBeNil)
@@ -119,7 +120,7 @@ func TestCompute(t *testing.T) {
 		g := graphFrom("graph TD\nA --> B\nB --> C\nA --> C")
 
 		Convey("When computing the layout", func() {
-			_, err := Compute(g, opts)
+			_, err := Compute(g, testOpts())
 
 			Convey("Then the long edge bends through a dummy waypoint", func() {
 				So(err, ShouldBeNil)
@@ -133,7 +134,7 @@ func TestCompute(t *testing.T) {
 		g := graphFrom("graph TD\nA --> B\nA --> C")
 
 		Convey("When computing the layout", func() {
-			_, err := Compute(g, opts)
+			_, err := Compute(g, testOpts())
 
 			Convey("Then the parent is centered over its children", func() {
 				So(err, ShouldBeNil)
@@ -148,7 +149,7 @@ func TestCompute(t *testing.T) {
 		g := graphFrom("graph TD\nA --> B\nA --> C")
 
 		Convey("When computing the layout", func() {
-			_, err := Compute(g, opts)
+			_, err := Compute(g, testOpts())
 
 			Convey("Then every edge segment is axis-aligned (orthogonal)", func() {
 				So(err, ShouldBeNil)
@@ -168,7 +169,7 @@ func TestCompute(t *testing.T) {
 		g := graphFrom("graph TD\nA --> A")
 
 		Convey("When computing the layout", func() {
-			_, err := Compute(g, opts)
+			_, err := Compute(g, testOpts())
 
 			Convey("Then the edge is routed as a multi-point loop", func() {
 				So(err, ShouldBeNil)
@@ -181,7 +182,7 @@ func TestCompute(t *testing.T) {
 		g := graphFrom("graph TD\nA((Round))")
 
 		Convey("When computing the layout", func() {
-			_, err := Compute(g, opts)
+			_, err := Compute(g, testOpts())
 
 			Convey("Then its box is squared", func() {
 				So(err, ShouldBeNil)

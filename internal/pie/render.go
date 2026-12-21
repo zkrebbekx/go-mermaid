@@ -19,12 +19,6 @@ type RenderOptions struct {
 	Title    string
 }
 
-// sliceColors is the rotating wedge palette.
-var sliceColors = []string{
-	"#5B8FF9", "#61DDAA", "#65789B", "#F6BD16", "#7262FD",
-	"#78D3F8", "#9661BC", "#F6903D", "#008685", "#F08BB4",
-}
-
 // Render parses and renders pie chart source to SVG.
 func Render(src string, o RenderOptions) ([]byte, error) {
 	d, err := Parse(src)
@@ -79,7 +73,7 @@ func writeSlices(b *strings.Builder, d *Diagram, total, cx, cy, r float64, pal t
 	angle := -math.Pi / 2 // start at the top
 	for i, s := range d.Slices {
 		sweep := s.Value / total * 2 * math.Pi
-		color := sliceColors[i%len(sliceColors)]
+		color := theme.Category(i)
 		if len(d.Slices) == 1 || sweep >= 2*math.Pi {
 			fmt.Fprintf(b, `  <circle cx="%s" cy="%s" r="%s" fill="%s" stroke="%s"/>`,
 				svgutil.Num(cx), svgutil.Num(cy), svgutil.Num(r), color, pal.Background)
@@ -105,7 +99,7 @@ func writeLegend(b *strings.Builder, d *Diagram, total, x, y float64, o RenderOp
 	row := o.FontSize + 8
 	for i, s := range d.Slices {
 		cy := y + float64(i)*row
-		color := sliceColors[i%len(sliceColors)]
+		color := theme.Category(i)
 		fmt.Fprintf(b, `  <rect x="%s" y="%s" width="%s" height="%s" fill="%s"/>`,
 			svgutil.Num(x), svgutil.Num(cy), svgutil.Num(o.FontSize), svgutil.Num(o.FontSize), color)
 		b.WriteByte('\n')

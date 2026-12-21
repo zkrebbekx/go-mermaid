@@ -8,9 +8,9 @@
 package layout
 
 import (
+	"cmp"
 	"math"
 	"slices"
-	"sort"
 
 	"github.com/zkrebbekx/go-mermaid/internal/domain"
 	"github.com/zkrebbekx/go-mermaid/internal/svgutil"
@@ -361,7 +361,7 @@ func spreadPorts(g *domain.Graph, vertical bool, parallel [][]*domain.Edge, anch
 	for id := range byNode {
 		ids = append(ids, id)
 	}
-	sort.Strings(ids)
+	slices.Sort(ids)
 	for _, id := range ids {
 		ts := byNode[id]
 		n := g.NodeByID(id)
@@ -382,11 +382,11 @@ func spreadPorts(g *domain.Graph, vertical bool, parallel [][]*domain.Edge, anch
 			if len(grp) < 2 {
 				continue
 			}
-			sort.SliceStable(grp, func(i, j int) bool {
+			slices.SortStableFunc(grp, func(a, b touch) int {
 				if vertical {
-					return far(grp[i]).X < far(grp[j]).X
+					return cmp.Compare(far(a).X, far(b).X)
 				}
-				return far(grp[i]).Y < far(grp[j]).Y
+				return cmp.Compare(far(a).Y, far(b).Y)
 			})
 			for k, t := range grp {
 				frac := float64(k+1) / float64(len(grp)+1)

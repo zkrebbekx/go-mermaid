@@ -18,7 +18,11 @@ type RenderOptions struct {
 	Title    string
 }
 
-var curveColors = []string{"#5B8FF9", "#F6903D", "#61DDAA", "#7262FD", "#F6BD16"}
+// curveColor returns the stroke for the i-th curve.
+func curveColor(i int) string {
+	colors := [...]string{"#5B8FF9", "#F6903D", "#61DDAA", "#7262FD", "#F6BD16"}
+	return colors[i%len(colors)]
+}
 
 const (
 	radius = 150.0
@@ -96,7 +100,7 @@ func svg(d *Diagram, o RenderOptions) []byte {
 
 	// Curves.
 	for ci, c := range d.Curves {
-		color := curveColors[ci%len(curveColors)]
+		color := curveColor(ci)
 		var poly strings.Builder
 		for i := range n {
 			v := 0.0
@@ -117,7 +121,7 @@ func svg(d *Diagram, o RenderOptions) []byte {
 	// Legend.
 	for ci, c := range d.Curves {
 		ly := pad + titleH + float64(ci)*(o.FontSize+6)
-		color := curveColors[ci%len(curveColors)]
+		color := curveColor(ci)
 		fmt.Fprintf(&b, `  <rect x="%s" y="%s" width="%s" height="%s" fill="%s"/>`,
 			svgutil.Num(pad), svgutil.Num(ly), svgutil.Num(o.FontSize), svgutil.Num(o.FontSize), color)
 		b.WriteByte('\n')

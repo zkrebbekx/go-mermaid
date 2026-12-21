@@ -23,7 +23,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -41,11 +41,13 @@ const ManifestName = "manifest.txt"
 // clash with a fixture name, because those have no "@".
 const rasterKey = "@raster"
 
-// Names are the diagram fixtures shown in the README, without extensions.
-// Each must exist as <sourceDir>/<name>.mmd.
-var Names = []string{
-	"class", "er", "gantt", "gitgraph", "mindmap",
-	"pie", "radar", "sequence", "simple", "state",
+// Names returns the diagram fixtures shown in the README, without
+// extensions, sorted. Each must exist as <sourceDir>/<name>.mmd.
+func Names() []string {
+	return []string{
+		"class", "er", "gantt", "gitgraph", "mindmap",
+		"pie", "radar", "sequence", "simple", "state",
+	}
 }
 
 // Image is one rendered gallery entry.
@@ -59,8 +61,8 @@ type Image struct {
 // Render reads every fixture under sourceDir and renders it. The results come
 // back sorted by name so the output is stable.
 func Render(sourceDir string) ([]Image, error) {
-	names := append([]string(nil), Names...)
-	sort.Strings(names)
+	names := Names()
+	slices.Sort(names)
 
 	out := make([]Image, 0, len(names))
 	for _, name := range names {

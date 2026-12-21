@@ -40,8 +40,8 @@ func TestGalleryIsUpToDate(t *testing.T) {
 			Convey("Then it records the raster version and one digest per gallery image", func() {
 				So(err, ShouldBeNil)
 				So(recorded[rasterKey], ShouldEqual, strconv.Itoa(raster.Version))
-				So(len(recorded), ShouldEqual, len(Names)+1)
-				for _, name := range Names {
+				So(len(recorded), ShouldEqual, len(Names())+1)
+				for _, name := range Names() {
 					So(recorded[name], ShouldNotBeEmpty)
 				}
 			})
@@ -51,7 +51,7 @@ func TestGalleryIsUpToDate(t *testing.T) {
 	Convey("Given every gallery image file", t, func() {
 		Convey("When looking for it on disk", func() {
 			Convey("Then it exists and holds PNG data", func() {
-				for _, name := range Names {
+				for _, name := range Names() {
 					data, err := os.ReadFile(filepath.Clean(filepath.Join(targetDir(), name+".png")))
 					So(err, ShouldBeNil)
 					So(bytes.HasPrefix(data, []byte("\x89PNG")), ShouldBeTrue)
@@ -70,7 +70,7 @@ func TestRenderIsDeterministic(t *testing.T) {
 			Convey("Then they match, so drift always means a real change", func() {
 				So(err1, ShouldBeNil)
 				So(err2, ShouldBeNil)
-				So(len(first), ShouldEqual, len(Names))
+				So(len(first), ShouldEqual, len(Names()))
 				for i := range first {
 					So(first[i].Digest, ShouldEqual, second[i].Digest)
 				}
@@ -102,7 +102,7 @@ func TestGalleryErrors(t *testing.T) {
 
 		Convey("Then every image is reported stale", func() {
 			So(err, ShouldBeNil)
-			So(len(stale), ShouldEqual, len(Names))
+			So(len(stale), ShouldEqual, len(Names()))
 		})
 	})
 }
@@ -125,7 +125,7 @@ func TestRasterVersionMakesImagesStale(t *testing.T) {
 
 			Convey("Then every image is stale, though no SVG changed", func() {
 				So(err, ShouldBeNil)
-				So(stale, ShouldHaveLength, len(Names))
+				So(stale, ShouldHaveLength, len(Names()))
 			})
 		})
 	})

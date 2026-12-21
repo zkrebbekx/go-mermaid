@@ -25,8 +25,6 @@ const (
 	axisH  = 22.0
 )
 
-var sectionColors = []string{"#5B8FF9", "#61DDAA", "#F6BD16", "#7262FD", "#F6903D", "#008685"}
-
 // Render parses and renders gantt source to SVG.
 func Render(src string, o RenderOptions) ([]byte, error) {
 	d, err := Parse(src)
@@ -93,7 +91,7 @@ func svg(d *Diagram, o RenderOptions) []byte {
 	for i, t := range d.Tasks {
 		y := chartTop + float64(i)*rowH + 3
 		bh := rowH - 6
-		color := sectionColors[sectionIndex[t.Section]%len(sectionColors)]
+		color := theme.Series(sectionIndex[t.Section])
 
 		// Task name in the left gutter.
 		fmt.Fprintf(&b, `  <text x="%s" y="%s" fill="%s">%s</text>`,

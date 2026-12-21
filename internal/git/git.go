@@ -78,7 +78,7 @@ func Parse(src string) (*Diagram, error) {
 		}
 
 		switch kw := firstWord(line); kw {
-		case "commit":
+		case "commit", "cherry-pick":
 			c := &Commit{Order: order, Branch: current}
 			c.ID, c.Tag = commitMeta(line)
 			d.Commits = append(d.Commits, c)
@@ -106,12 +106,6 @@ func Parse(src string) (*Diagram, error) {
 			if src, ok := lastOrder[from]; ok {
 				d.Merges = append(d.Merges, &Merge{FromOrder: src, ToOrder: order})
 			}
-			lastOrder[current] = order
-			order++
-		case "cherry-pick":
-			c := &Commit{Order: order, Branch: current}
-			c.ID, c.Tag = commitMeta(line)
-			d.Commits = append(d.Commits, c)
 			lastOrder[current] = order
 			order++
 		default:

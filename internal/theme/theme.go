@@ -65,3 +65,20 @@ func For(name string) Palette {
 		}
 	}
 }
+
+// Series returns the fill for the i-th series, section or lane. The six
+// colors repeat in order.
+func Series(i int) string {
+	colors := [...]string{"#5B8FF9", "#61DDAA", "#F6BD16", "#7262FD", "#F6903D", "#008685"}
+	return colors[i%len(colors)]
+}
+
+// Category returns the fill for the i-th category, such as a pie slice or a
+// sankey node. The ten colors repeat in order.
+func Category(i int) string {
+	colors := [...]string{
+		"#5B8FF9", "#61DDAA", "#65789B", "#F6BD16", "#7262FD",
+		"#78D3F8", "#9661BC", "#F6903D", "#008685", "#F08BB4",
+	}
+	return colors[i%len(colors)]
+}

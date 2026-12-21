@@ -40,8 +40,7 @@ func ExampleRender_errorHandling() {
 	_, err := mermaid.Render("graph TD\n  A[unterminated")
 	fmt.Println(errors.Is(err, mermaid.ErrParse))
 
-	var pe *mermaid.ParseError
-	if errors.As(err, &pe) {
+	if pe, ok := errors.AsType[*mermaid.ParseError](err); ok {
 		fmt.Printf("error on line %d\n", pe.Line)
 	}
 	// Output:

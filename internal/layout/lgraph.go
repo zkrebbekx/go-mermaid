@@ -1,8 +1,9 @@
 package layout
 
 import (
+	"cmp"
 	"math"
-	"sort"
+	"slices"
 
 	"github.com/zkrebbekx/go-mermaid/internal/domain"
 )
@@ -191,10 +192,10 @@ func sortByMedian(layer []*lnode, adj map[*lnode][]*lnode) {
 		for j, nb := range ns {
 			ps[j] = float64(nb.pos)
 		}
-		sort.Float64s(ps)
+		slices.Sort(ps)
 		med[ln] = medianOf(ps)
 	}
-	sort.SliceStable(layer, func(i, j int) bool { return med[layer[i]] < med[layer[j]] })
+	slices.SortStableFunc(layer, func(a, b *lnode) int { return cmp.Compare(med[a], med[b]) })
 	for i, ln := range layer {
 		ln.pos = i
 	}
@@ -249,9 +250,8 @@ func groupByCluster(layer []*lnode, cluster map[*lnode]string) {
 	if !clustered {
 		return
 	}
-	sort.SliceStable(groups, func(i, j int) bool {
-		return groups[i].sum/float64(len(groups[i].members)) <
-			groups[j].sum/float64(len(groups[j].members))
+	slices.SortStableFunc(groups, func(a, b *group) int {
+		return cmp.Compare(a.sum/float64(len(a.members)), b.sum/float64(len(b.members)))
 	})
 	at := 0
 	for _, gr := range groups {

@@ -74,6 +74,22 @@ func Parse(src string) (*Diagram, error) {
 	return d, nil
 }
 
+// Bounds returns the y range, deriving 0..max from the data when unset.
+func (d *Diagram) Bounds() (lo, hi float64) {
+	if d.HasYRange {
+		return d.YMin, d.YMax
+	}
+	hi = 1
+	for _, s := range d.Series {
+		for _, v := range s.Values {
+			if v > hi {
+				hi = v
+			}
+		}
+	}
+	return 0, hi
+}
+
 func (d *Diagram) parseYAxis(line string) {
 	rest := strings.TrimSpace(line[len("y-axis"):])
 	if lo, hi, ok := strings.Cut(rest, "-->"); ok {
@@ -96,22 +112,6 @@ func (d *Diagram) parseYAxis(line string) {
 		return
 	}
 	d.YLabel = unquote(rest)
-}
-
-// Bounds returns the y range, deriving 0..max from the data when unset.
-func (d *Diagram) Bounds() (lo, hi float64) {
-	if d.HasYRange {
-		return d.YMin, d.YMax
-	}
-	hi = 1
-	for _, s := range d.Series {
-		for _, v := range s.Values {
-			if v > hi {
-				hi = v
-			}
-		}
-	}
-	return 0, hi
 }
 
 func parseStrings(line string) []string {
