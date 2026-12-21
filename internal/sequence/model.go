@@ -72,13 +72,16 @@ type Bar struct {
 	EndRow      int
 }
 
-// Section is an else/and divider inside a frame.
+// Section is an else/and divider inside a frame. Row is the divider's own
+// row, which holds its label; the section's messages follow it.
 type Section struct {
 	Row   int
 	Label string
 }
 
-// Frame is a grouping box (loop/alt/opt/par/rect/critical/break) spanning rows.
+// Frame is a grouping box (loop/alt/opt/par/rect/critical/break) spanning
+// rows. StartRow is the frame's own row, which holds its label tab; the
+// frame's messages follow it.
 type Frame struct {
 	Type     string
 	Label    string

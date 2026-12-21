@@ -1,0 +1,38 @@
+<svg role="img" xmlns="http://www.w3.org/2000/svg" width="214.34" height="454" viewBox="0 0 214.34 454" font-family="sans-serif" font-size="14">
+  <defs><marker id="seq-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333333"/></marker></defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g transform="translate(26,16)">
+    <line x1="31.17" y1="32" x2="31.17" y2="422" stroke="#333333" stroke-dasharray="3,3"/>
+    <line x1="132.34" y1="32" x2="132.34" y2="422" stroke="#333333" stroke-dasharray="3,3"/>
+    <rect x="-10" y="82" width="182.34" height="138" fill="none" fill-opacity="0.15" stroke="#9370DB" stroke-dasharray="2,2"/>
+    <rect x="-10" y="82" width="26.78" height="20" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="-4" y="96" fill="#333333" font-weight="bold">alt</text>
+    <text x="22.78" y="96" fill="#333333">[is sick]</text>
+    <line x1="-10" y1="154" x2="172.34" y2="154" stroke="#9370DB" stroke-dasharray="2,2"/>
+    <text x="-4" y="168" fill="#333333">[is well]</text>
+    <rect x="-10" y="226" width="182.34" height="102" fill="none" fill-opacity="0.15" stroke="#9370DB" stroke-dasharray="2,2"/>
+    <rect x="-10" y="226" width="38.46" height="20" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="-4" y="240" fill="#333333" font-weight="bold">loop</text>
+    <text x="34.46" y="240" fill="#333333">[Every minute]</text>
+    <rect x="-10" y="334" width="182.34" height="66" fill="none" fill-opacity="0.15" stroke="#9370DB" stroke-dasharray="2,2"/>
+    <rect x="-10" y="334" width="31.46" height="20" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="-4" y="348" fill="#333333" font-weight="bold">opt</text>
+    <text x="27.46" y="348" fill="#333333">[Extra response]</text>
+    <rect x="0" y="0" width="62.34" height="32" rx="3" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="31.17" y="20.9" fill="#333333" text-anchor="middle">Alice</text>
+    <rect x="102.34" y="0" width="60" height="32" rx="3" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="132.34" y="20.9" fill="#333333" text-anchor="middle">Bob</text>
+    <line x1="31.17" y1="62" x2="132.34" y2="62" stroke="#333333" marker-end="url(#seq-arrow)"/>
+    <text x="81.75" y="58" fill="#333333" text-anchor="middle">Hello Bob</text>
+    <line x1="132.34" y1="134" x2="31.17" y2="134" stroke="#333333" marker-end="url(#seq-arrow)"/>
+    <text x="81.75" y="130" fill="#333333" text-anchor="middle">Not so good</text>
+    <line x1="132.34" y1="206" x2="31.17" y2="206" stroke="#333333" marker-end="url(#seq-arrow)"/>
+    <text x="81.75" y="202" fill="#333333" text-anchor="middle">Feeling fresh</text>
+    <line x1="31.17" y1="278" x2="132.34" y2="278" stroke="#333333" marker-end="url(#seq-arrow)"/>
+    <text x="81.75" y="274" fill="#333333" text-anchor="middle">Ping</text>
+    <line x1="132.34" y1="314" x2="31.17" y2="314" stroke="#333333" stroke-dasharray="6,4" marker-end="url(#seq-arrow)"/>
+    <text x="81.75" y="310" fill="#333333" text-anchor="middle">Pong</text>
+    <line x1="132.34" y1="386" x2="31.17" y2="386" stroke="#333333" marker-end="url(#seq-arrow)"/>
+    <text x="81.75" y="382" fill="#333333" text-anchor="middle">Thanks for asking</text>
+  </g>
+</svg>
