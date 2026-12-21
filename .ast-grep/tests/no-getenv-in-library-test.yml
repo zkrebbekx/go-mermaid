@@ -1,0 +1,9 @@
+id: no-getenv-in-library
+valid:
+  - |
+    func f(o Options) string { return o.Dir }
+invalid:
+  - |
+    func f() string { return os.Getenv("HOME") }
+  - |
+    func f() { _, _ = os.LookupEnv("HOME") }

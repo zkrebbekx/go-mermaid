@@ -1,0 +1,13 @@
+id: convey-given-when-then
+valid:
+  - |
+    func f() { Convey("When it runs", func() {}) }
+  - |
+    func f() { Convey(fmt.Sprintf("When it is %d", n), func() {}) }
+  - |
+    func f() { Convey("When rendering "+name, func() {}) }
+invalid:
+  - |
+    func f() { Convey("it runs", func() {}) }
+  - |
+    func f() { Convey(fmt.Sprintf("checks %d", n), func() {}) }

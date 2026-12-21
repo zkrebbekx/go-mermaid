@@ -1,0 +1,11 @@
+id: no-log-in-library
+valid:
+  - |
+    func f(l *slog.Logger) { l.Info("x") }
+  - |
+    func f() { log.SetFlags(0) }
+invalid:
+  - |
+    func f() { log.Printf("x %d", 1) }
+  - |
+    func f() { log.Fatal(err) }

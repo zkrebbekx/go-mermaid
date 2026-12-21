@@ -1,0 +1,13 @@
+id: no-context-background-in-library
+language: go
+severity: error
+message: Take a context from the caller, not context.Background or context.TODO.
+note: Library code that makes its own context ignores the caller's cancellation and deadline.
+ignores:
+  - "**/*_test.go"
+  - "cmd/**"
+  - "**/cmd/**"
+rule:
+  any:
+    - pattern: context.Background()
+    - pattern: context.TODO()

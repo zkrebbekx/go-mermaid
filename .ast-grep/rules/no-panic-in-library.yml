@@ -1,0 +1,18 @@
+id: no-panic-in-library
+language: go
+severity: error
+message: Return an error. Library code must not panic.
+note: Only New* and Must* constructors may panic, for a nil required dependency.
+ignores:
+  - "**/*_test.go"
+  - "cmd/**"
+  - "**/cmd/**"
+rule:
+  pattern: panic($$$)
+  not:
+    inside:
+      stopBy: end
+      kind: function_declaration
+      has:
+        field: name
+        regex: ^(New|Must)

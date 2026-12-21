@@ -1,0 +1,7 @@
+id: convey-top-level-given
+valid:
+  - |
+    func TestA(t *testing.T) { Convey("Given a graph", t, func() {}) }
+invalid:
+  - |
+    func TestA(t *testing.T) { Convey("When it runs", t, func() {}) }

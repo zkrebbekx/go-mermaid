@@ -1,4 +1,4 @@
-.PHONY: build test cover lint fmt golden tidy clean
+.PHONY: build test cover lint check fmt golden tidy clean
 
 build: ## Build the CLI
 	go build -o bin/mermaid ./cmd/mermaid
@@ -11,8 +11,17 @@ cover: ## Run tests and open an HTML coverage report
 	go tool cover -html=coverage.out -o coverage.html
 	@echo "wrote coverage.html"
 
-lint: ## Run golangci-lint (must be installed)
+lint: ## Run golangci-lint and the ast-grep rules (both must be installed)
 	golangci-lint run
+	ast-grep test --skip-snapshot-tests
+	ast-grep scan
+
+check: lint test ## Run every CI check that does not need the network
+	go mod tidy -diff
+	test -z "$$(gofmt -s -l .)"
+	go vet ./...
+	go fix -diff ./...
+	go run ./internal/gallery/cmd -check
 
 fmt: ## Format code
 	gofmt -s -w .

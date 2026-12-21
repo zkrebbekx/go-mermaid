@@ -1,0 +1,19 @@
+id: convey-given-when-then
+language: go
+severity: error
+message: Start a Convey description with "Given", "When" or "Then".
+note: A description built at run time must still start with one of the three words.
+files:
+  - "**/*_test.go"
+rule:
+  kind: call_expression
+  has:
+    field: function
+    regex: ^Convey$
+  all:
+    - has:
+        field: arguments
+        has:
+          nthChild: 1
+          not:
+            regex: ^(fmt\.Sprintf\()?"(Given|When|Then) 

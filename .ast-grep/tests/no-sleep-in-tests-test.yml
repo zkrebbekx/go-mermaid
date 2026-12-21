@@ -1,0 +1,7 @@
+id: no-sleep-in-tests
+valid:
+  - |
+    func f() { <-done }
+invalid:
+  - |
+    func f() { time.Sleep(time.Second) }
