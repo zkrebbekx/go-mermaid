@@ -4,9 +4,10 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+	"github.com/zkrebbekx/go-mermaid/internal/theme"
 )
 
-var ropts = RenderOptions{Theme: "default", FontFace: "sans-serif", FontSize: 14, Padding: 16}
+var ropts = RenderOptions{Palette: theme.For("default"), FontFace: "sans-serif", FontSize: 14, Padding: 16}
 
 func TestRender(t *testing.T) {
 	Convey("Given a sequence diagram", t, func() {

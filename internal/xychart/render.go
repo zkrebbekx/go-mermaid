@@ -10,7 +10,7 @@ import (
 
 // RenderOptions controls xychart appearance.
 type RenderOptions struct {
-	Theme    string
+	Palette  theme.Palette
 	FontFace string
 	FontSize float64
 	Padding  float64
@@ -38,7 +38,7 @@ func Render(src string, o RenderOptions) ([]byte, error) {
 }
 
 func svg(d *Diagram, o RenderOptions) []byte {
-	pal := theme.For(o.Theme)
+	pal := o.Palette
 	pad := o.Padding
 	titleH := svgutil.TitleHeight(o.Title, o.FontSize)
 

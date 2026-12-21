@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+	"github.com/zkrebbekx/go-mermaid/internal/theme"
 )
 
 func TestParse(t *testing.T) {
@@ -58,7 +59,7 @@ func TestParse(t *testing.T) {
 func TestRender(t *testing.T) {
 	Convey("Given a gitGraph, when rendering", t, func() {
 		out, err := Render("gitGraph\ncommit\nbranch dev\ncommit\ncheckout main\nmerge dev",
-			RenderOptions{Theme: "default", FontSize: 14, Padding: 16})
+			RenderOptions{Palette: theme.For("default"), FontSize: 14, Padding: 16})
 		svg := string(out)
 
 		Convey("Then it draws lanes, commits, and branch labels", func() {

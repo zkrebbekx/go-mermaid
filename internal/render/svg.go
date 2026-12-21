@@ -15,7 +15,7 @@ import (
 
 // Options controls SVG appearance.
 type Options struct {
-	Theme    string
+	Palette  theme.Palette
 	FontFace string
 	FontSize float64
 	Padding  float64
@@ -49,7 +49,7 @@ func writeTitle(b *strings.Builder, title string, x, y float64, pal theme.Palett
 
 // SVG renders a laid-out graph to an SVG document.
 func SVG(res *layout.Result, opts Options) ([]byte, error) {
-	pal := theme.For(opts.Theme)
+	pal := opts.Palette
 	pad := opts.Padding
 	titleH := svgutil.TitleHeight(opts.Title, opts.FontSize)
 

@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+	"github.com/zkrebbekx/go-mermaid/internal/theme"
 )
 
 func TestParse(t *testing.T) {
@@ -54,7 +55,7 @@ func TestParse(t *testing.T) {
 func TestRender(t *testing.T) {
 	Convey("Given an xychart, when rendering", t, func() {
 		out, err := Render("xychart-beta\ntitle \"S\"\nx-axis [a, b]\ny-axis 0 --> 10\nbar [5, 8]\nline [3, 9]",
-			RenderOptions{Theme: "default", FontSize: 14, Padding: 16})
+			RenderOptions{Palette: theme.For("default"), FontSize: 14, Padding: 16})
 		svg := string(out)
 
 		Convey("Then it draws bars, a line, and axis labels", func() {

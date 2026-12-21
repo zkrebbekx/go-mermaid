@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+	"github.com/zkrebbekx/go-mermaid/internal/theme"
 )
 
 func parsedSeq(src string) *Diagram {
@@ -76,7 +77,7 @@ func TestRectColour(t *testing.T) {
 
 		Convey("When rendering", func() {
 			out, err := Render("sequenceDiagram\nrect rgb(0,0,255)\nA->>B: hi\nend",
-				RenderOptions{Theme: "default", FontFace: "sans-serif", FontSize: 14, Padding: 16})
+				RenderOptions{Palette: theme.For("default"), FontFace: "sans-serif", FontSize: 14, Padding: 16})
 
 			Convey("Then the colour is not drawn as text", func() {
 				So(err, ShouldBeNil)

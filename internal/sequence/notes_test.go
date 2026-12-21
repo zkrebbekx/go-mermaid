@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+	"github.com/zkrebbekx/go-mermaid/internal/theme"
 )
 
 func TestNotesAndActivations(t *testing.T) {
@@ -78,7 +79,7 @@ func TestNotesAndActivations(t *testing.T) {
 	Convey("Given notes and activations", t, func() {
 		Convey("When rendering", func() {
 			out, err := Render("sequenceDiagram\nA->>+B: hi\nNote over B: working\nB-->>-A: bye",
-				RenderOptions{Theme: "default", FontSize: 14, Padding: 16})
+				RenderOptions{Palette: theme.For("default"), FontSize: 14, Padding: 16})
 			svg := string(out)
 
 			Convey("Then a note box and an activation bar are drawn", func() {

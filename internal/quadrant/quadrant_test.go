@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+	"github.com/zkrebbekx/go-mermaid/internal/theme"
 )
 
 func TestParse(t *testing.T) {
@@ -52,7 +53,7 @@ func TestParse(t *testing.T) {
 func TestRender(t *testing.T) {
 	Convey("Given a quadrant chart, when rendering", t, func() {
 		out, err := Render("quadrantChart\ntitle T\nquadrant-1 Q1\nA: [0.7, 0.8]",
-			RenderOptions{Theme: "default", FontSize: 14, Padding: 16})
+			RenderOptions{Palette: theme.For("default"), FontSize: 14, Padding: 16})
 		svg := string(out)
 
 		Convey("Then it draws quadrants, axes grid, and the point", func() {

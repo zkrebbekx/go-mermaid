@@ -13,7 +13,7 @@ import (
 
 // RenderOptions controls class diagram appearance.
 type RenderOptions struct {
-	Theme    string
+	Palette  theme.Palette
 	FontFace string
 	FontSize float64
 	Padding  float64
@@ -88,7 +88,7 @@ func namespaceBox(ns *Namespace, g *domain.Graph, fontSize float64) (x, y, w, h 
 }
 
 func svg(d *Diagram, g *domain.Graph, res *layout.Result, o RenderOptions) []byte {
-	pal := theme.For(o.Theme)
+	pal := o.Palette
 	pad := o.Padding
 	titleH := svgutil.TitleHeight(o.Title, o.FontSize)
 

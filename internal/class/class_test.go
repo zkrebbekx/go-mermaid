@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+	"github.com/zkrebbekx/go-mermaid/internal/theme"
 )
 
 func TestParse(t *testing.T) {
@@ -95,7 +96,7 @@ func TestRender(t *testing.T) {
 		src := "classDiagram\nclass Animal {\n+int age\n}\nAnimal <|-- Dog"
 
 		Convey("When rendering", func() {
-			out, err := Render(src, RenderOptions{Theme: "default", FontFace: "sans-serif", FontSize: 14, Padding: 16})
+			out, err := Render(src, RenderOptions{Palette: theme.For("default"), FontFace: "sans-serif", FontSize: 14, Padding: 16})
 			svg := string(out)
 
 			Convey("Then it draws class boxes, members, and the relationship", func() {

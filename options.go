@@ -28,13 +28,20 @@ func Themes() []string { return theme.Names() }
 // Palette is a custom color set for WithCustomTheme.
 type Palette = theme.Palette
 
-// WithCustomTheme registers a palette under name and selects it for this
-// render. Subsequent renders can also reference the name via WithTheme.
+// WithCustomTheme selects palette p, under name, for the render it is passed
+// to. The palette is not kept between renders: pass the option to each render
+// that uses it. A later WithTheme with another name replaces it.
 func WithCustomTheme(name string, p Palette) Option {
 	return func(c *config) {
-		theme.Register(name, p)
 		c.theme = Theme(name)
+		c.custom = &customTheme{name: Theme(name), palette: p}
 	}
+}
+
+// customTheme is a palette that WithCustomTheme selected under a name.
+type customTheme struct {
+	name    Theme
+	palette Palette
 }
 
 // DiagramTypes returns the diagram header keywords this library can render.
@@ -78,8 +85,9 @@ type config struct {
 	rankSep  float64 // gap between ranks
 	curved   bool    // render flowchart edges as smooth curves
 
-	bgColor       string // override background color
-	bgTransparent bool   // omit the background rect entirely
+	custom        *customTheme // palette set by WithCustomTheme, if any
+	bgColor       string       // override background color
+	bgTransparent bool         // omit the background rect entirely
 }
 
 func defaultConfig() config {
@@ -93,6 +101,15 @@ func defaultConfig() config {
 	}
 }
 
+// palette resolves the selected theme: the custom palette when its name is
+// still selected, otherwise a built-in.
+func (c config) palette() theme.Palette {
+	if c.custom != nil && c.custom.name == c.theme {
+		return c.custom.palette
+	}
+	return theme.For(string(c.theme))
+}
+
 func (c config) layout() layout.Options {
 	return layout.Options{
 		NodeSep:  c.nodeSep,
@@ -104,7 +121,7 @@ func (c config) layout() layout.Options {
 
 func (c config) render() render.Options {
 	return render.Options{
-		Theme:    string(c.theme),
+		Palette:  c.palette(),
 		FontFace: c.fontFace,
 		FontSize: c.fontSize,
 		Padding:  c.padding,

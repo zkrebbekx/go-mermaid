@@ -78,6 +78,30 @@ func TestOptions(t *testing.T) {
 				So(string(out), ShouldContainSubstring, "#102030")
 			})
 		})
+
+		Convey("When a later render names the custom theme without the palette", func() {
+			_, err := mermaid.Render(src, mermaid.WithCustomTheme("brand-once", mermaid.Palette{NodeFill: "#a1b2c3"}))
+			So(err, ShouldBeNil)
+			out, err := mermaid.Render(src, mermaid.WithTheme("brand-once"))
+
+			Convey("Then the palette does not leak into it", func() {
+				So(err, ShouldBeNil)
+				So(string(out), ShouldNotContainSubstring, "#a1b2c3")
+				So(string(out), ShouldContainSubstring, "#ECECFF")
+			})
+		})
+
+		Convey("When WithTheme follows WithCustomTheme", func() {
+			out, err := mermaid.Render(src,
+				mermaid.WithCustomTheme("brand", mermaid.Palette{NodeFill: "#a1b2c3"}),
+				mermaid.WithTheme(mermaid.Dark))
+
+			Convey("Then the later option wins", func() {
+				So(err, ShouldBeNil)
+				So(string(out), ShouldNotContainSubstring, "#a1b2c3")
+				So(string(out), ShouldContainSubstring, "#2b2b40")
+			})
+		})
 	})
 }
 

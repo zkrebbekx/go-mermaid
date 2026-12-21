@@ -4,12 +4,13 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+	"github.com/zkrebbekx/go-mermaid/internal/theme"
 )
 
 func TestRequirementFieldsAreDrawn(t *testing.T) {
 	Convey("Given a requirement with a text body", t, func() {
 		src := "requirementDiagram\nrequirement r {\nid: 1\ntext: the important requirement text\nrisk: high\nverifymethod: test\n}"
-		out, err := Render(src, RenderOptions{Theme: "default", FontFace: "sans-serif", FontSize: 14, Padding: 16})
+		out, err := Render(src, RenderOptions{Palette: theme.For("default"), FontFace: "sans-serif", FontSize: 14, Padding: 16})
 
 		Convey("When rendering", func() {
 			Convey("Then the text body appears, not only id and risk", func() {

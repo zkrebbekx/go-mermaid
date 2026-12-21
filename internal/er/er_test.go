@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
+	"github.com/zkrebbekx/go-mermaid/internal/theme"
 )
 
 func TestParse(t *testing.T) {
@@ -75,7 +76,7 @@ func TestRender(t *testing.T) {
 	Convey("Given an ER diagram", t, func() {
 		Convey("When rendering", func() {
 			out, err := Render("erDiagram\nCUSTOMER ||--o{ ORDER : places\nORDER {\nint id\n}",
-				RenderOptions{Theme: "default", FontFace: "sans-serif", FontSize: 14, Padding: 16})
+				RenderOptions{Palette: theme.For("default"), FontFace: "sans-serif", FontSize: 14, Padding: 16})
 			svg := string(out)
 
 			Convey("Then it draws entity boxes, attributes, and crow's-foot markers", func() {
