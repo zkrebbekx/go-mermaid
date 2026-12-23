@@ -179,3 +179,45 @@ func TestLexEntity(t *testing.T) {
 		})
 	})
 }
+
+func TestLexQuotedShapeText(t *testing.T) {
+	Convey("Given quoted labels that hold their own closing delimiter", t, func() {
+		cases := []struct{ src, want string }{
+			{`B("f(x)")`, "f(x)"},
+			{`A["x]"]`, "x]"},
+			{`C(( "a)) b" ))`, "a)) b"},
+			{`D{"if (a) }"}`, "if (a) }"},
+			{`A -->|"a|b"| B`, "a|b"},
+		}
+		for _, c := range cases {
+			Convey("When lexing "+c.src, func() {
+				toks, err := Lex(c.src)
+
+				Convey("Then the label is "+c.want, func() {
+					So(err, ShouldBeNil)
+					var texts []string
+					for _, tk := range toks {
+						if tk.Kind == Text {
+							texts = append(texts, tk.Val)
+						}
+					}
+					So(texts, ShouldContain, c.want)
+				})
+			})
+		}
+	})
+
+	Convey("Given a quoted shape label that is not closed", t, func() {
+		cases := []string{"B(\"open)", "B(\"open\n\")", "A -->|\"open| B"}
+		for _, src := range cases {
+			Convey("When lexing "+src, func() {
+				_, err := Lex(src)
+
+				Convey("Then it reports an unterminated string", func() {
+					So(err, ShouldNotBeNil)
+					So(err.Error(), ShouldContainSubstring, "unterminated string")
+				})
+			})
+		}
+	})
+}

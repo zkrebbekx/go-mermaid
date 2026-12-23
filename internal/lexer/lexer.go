@@ -173,6 +173,9 @@ func (l *lexer) lexShape() ([]Token, error) {
 	open := l.readOpener()
 	candidates := shapeClosers(open)
 	start := l.pos
+	if err := l.skipQuotedText(col); err != nil {
+		return nil, err
+	}
 	var closer string
 	for l.pos < len(l.src) {
 		if l.src[l.pos] == '\n' {
@@ -199,6 +202,34 @@ func (l *lexer) lexShape() ([]Token, error) {
 	}, nil
 }
 
+// skipQuotedText moves past a "quoted" label that starts after blanks at
+// the current position, so a delimiter inside the quotes, as in B("f(x)"),
+// stays text. It does nothing when no quote comes first. col is the column
+// of the construct, for the error.
+func (l *lexer) skipQuotedText(col int) error {
+	i := l.pos
+	for i < len(l.src) && (l.src[i] == ' ' || l.src[i] == '\t') {
+		i++
+	}
+	if i >= len(l.src) || l.src[i] != '"' {
+		return nil
+	}
+	for l.pos <= i {
+		l.advance()
+	}
+	for l.pos < len(l.src) && l.src[l.pos] != '"' {
+		if l.src[l.pos] == '\n' {
+			return syntax.Errorf(l.line, col, "unterminated string")
+		}
+		l.advance()
+	}
+	if l.pos >= len(l.src) {
+		return syntax.Errorf(l.line, col, "unterminated string")
+	}
+	l.advance() // closing "
+	return nil
+}
+
 // matchCloser returns the candidate closer present at the current position.
 func (l *lexer) matchCloser(candidates []string) string {
 	for _, c := range candidates {
@@ -214,6 +245,9 @@ func (l *lexer) lexPipeLabel() ([]Token, error) {
 	col := l.col
 	l.advance() // opening |
 	start := l.pos
+	if err := l.skipQuotedText(col); err != nil {
+		return nil, err
+	}
 	for l.pos < len(l.src) && l.src[l.pos] != '|' {
 		if l.src[l.pos] == '\n' {
 			return nil, syntax.Errorf(l.line, col, "unterminated label")
