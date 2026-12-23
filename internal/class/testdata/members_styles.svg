@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="973.2" height="574.59" viewBox="0 0 973.2 574.59" font-family="sans-serif" font-size="14">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g transform="translate(16,16)">
+    <path d="M208,82 L231.68,82 L231.68,124.25 L269.86,124.25 L345.73,124.25" fill="none" stroke="#333333"/>
+    <path d="M194,82 L208,90 L208,74 Z" fill="#ffffff" stroke="#333333"/>
+    <path d="M463.73,115.42 L485.41,115.42 L485.41,99.42 L543.6,99.42 L607.29,99.42 L607.29,119.74 L650.47,119.74" fill="none" stroke="#333333"/>
+    <path d="M447.73,115.42 L455.73,121.42 L463.73,115.42 L455.73,109.42 Z" fill="#333333" stroke="#333333"/>
+    <text x="465.73" y="125.77" fill="#333333" text-anchor="middle" font-size="11.9">1</text>
+    <text x="632.47" y="110.97" fill="#333333" text-anchor="middle" font-size="11.9">many</text>
+    <path d="M447.73,133.08 L495.41,133.08 L495.41,235.13 L543.6,235.13 L591.78,235.13 L591.78,233.4 L629.47,233.4" fill="none" stroke="#333333"/>
+    <circle cx="634.47" cy="233.4" r="5" fill="#ffffff" stroke="#333333"/>
+    <path d="M727.47,128.57 C794.83,128.57 794.83,128.57 862.2,128.57" fill="none" stroke="#333333" stroke-dasharray="5 4"/>
+    <path d="M713.47,128.57 L727.47,136.57 L727.47,120.57 Z" fill="#ffffff" stroke="#333333"/>
+    <path d="M876.2,128.57 L862.2,120.57 L862.2,136.57 Z" fill="#ffffff" stroke="#333333"/>
+    <path d="M160,243 C405.24,243 405.24,137.41 650.47,137.41" fill="none" stroke="#333333" stroke-dasharray="3 3"/>
+    <rect x="34" y="214" width="126" height="58" fill="#fff5ad" stroke="#aaaa33"/>
+    <text x="45.2" y="236.51" fill="#333333">x and y in pixels,</text>
+    <text x="45.2" y="256.81" fill="#333333">from the top left</text>
+    <rect x="29" y="505.59" width="136" height="37" fill="#fff5ad" stroke="#aaaa33"/>
+    <text x="40.2" y="528.1" fill="#333333">free-standing note</text>
+    <rect x="0" y="0" width="194" height="164" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="97" y="22.61" fill="#333333" text-anchor="middle" font-size="12.6">«abstract»</text>
+    <text x="97" y="42.91" fill="#333333" text-anchor="middle" font-weight="bold">Shape&lt;T&gt;</text>
+    <line x1="0" y1="57.4" x2="194" y2="57.4" stroke="#9370DB"/>
+    <text x="11.2" y="77.91" fill="#333333">+List&lt;List&lt;int&gt;&gt; points</text>
+    <text x="11.2" y="98.21" fill="#333333">+count</text>
+    <line x1="11.2" y1="100.21" x2="53.62" y2="100.21" stroke="#333333"/>
+    <line x1="0" y1="110.6" x2="194" y2="110.6" stroke="#9370DB"/>
+    <text x="11.2" y="131.11" fill="#333333" font-style="italic">+area() : double</text>
+    <text x="11.2" y="151.41" fill="#333333">+make(T seed) : Shape&lt;T&gt;</text>
+    <line x1="11.2" y1="153.41" x2="182.78" y2="153.41" stroke="#333333"/>
+    <rect x="345.73" y="97.75" width="102" height="53" fill="#e3f2fd" stroke="#1565c0" stroke-width="2"/>
+    <text x="396.73" y="120.36" fill="#333333" text-anchor="middle" font-weight="bold">Round thing</text>
+    <line x1="345.73" y1="134.85" x2="447.73" y2="134.85" stroke="#1565c0"/>
+    <line x1="345.73" y1="142.55" x2="447.73" y2="142.55" stroke="#1565c0"/>
+    <rect x="650.47" y="102.07" width="63" height="53" fill="#fff3e0" stroke="#9370DB"/>
+    <text x="681.97" y="124.68" fill="#333333" text-anchor="middle" font-weight="bold">Point</text>
+    <line x1="650.47" y1="139.17" x2="713.47" y2="139.17" stroke="#9370DB"/>
+    <line x1="650.47" y1="146.87" x2="713.47" y2="146.87" stroke="#9370DB"/>
+    <rect x="639.47" y="206.9" width="85" height="53" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="681.97" y="229.51" fill="#333333" text-anchor="middle" font-weight="bold">Drawable</text>
+    <line x1="639.47" y1="244" x2="724.47" y2="244" stroke="#9370DB"/>
+    <line x1="639.47" y1="251.7" x2="724.47" y2="251.7" stroke="#9370DB"/>
+    <rect x="876.2" y="102.07" width="65" height="53" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="908.7" y="124.68" fill="#333333" text-anchor="middle" font-weight="bold">Vector</text>
+    <line x1="876.2" y1="139.17" x2="941.2" y2="139.17" stroke="#9370DB"/>
+    <line x1="876.2" y1="146.87" x2="941.2" y2="146.87" stroke="#9370DB"/>
+    <rect x="522.09" y="91.75" width="43.02" height="16.38" rx="2" fill="#ebebeb" fill-opacity="0.85"/>
+    <text x="543.6" y="103.72" fill="#333333" text-anchor="middle" font-size="12.6">centre</text>
+  </g>
+</svg>

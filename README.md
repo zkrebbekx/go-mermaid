@@ -183,7 +183,10 @@ Flowchart extras: curved edges (`WithCurvedEdges`), clickable nodes
 
 Unsupported types return `ErrUnsupported`. A `---`/`title:` front-matter block
 and `accTitle:`/`accDescr:` (SVG `<title>`/`<desc>`) are honored for all types.
-Themes: `default`, `dark`, `neutral`, `forest`, `base`, plus custom palettes (`WithCustomTheme`). Background is configurable (`WithBackground`, `WithTransparentBackground`).
+Themes: `default`, `dark`, `neutral`, `forest`, `base`, plus custom palettes (`WithCustomTheme`). A custom palette may leave
+its group and note colors (`ClusterFill`, `ClusterStroke`, `NoteFill`,
+`NoteStroke`, `NoteText`) empty: they then come from the `dark` palette when
+the background is dark, else from `default`. Background is configurable (`WithBackground`, `WithTransparentBackground`).
 
 Every id in the SVG starts with a prefix, so several diagrams can share one
 HTML page. A browser resolves `url(#arrow)` to the first `arrow` in the whole
@@ -259,8 +262,9 @@ Rendering is fast — roughly 10–50µs per diagram with no external processes.
 
 - [ ] Network-simplex ranking (tighter flowchart layouts)
 - [ ] Spline edge routing
-- [ ] Richer fidelity: class generics/annotations, sequence create/destroy/
-      highlight, ER attribute keys
+- [ ] Richer fidelity: sequence create/destroy/highlight
+- [ ] Keep a subgraph's area clear on ranks where it has no member (two
+      subgraphs that share ranks can overlap)
 - [ ] More diagram types (architecture-beta, treemap, zenuml)
 - [ ] Toward v1.0: freeze the public API
 
