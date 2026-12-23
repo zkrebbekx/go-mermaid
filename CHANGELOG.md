@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.1](https://github.com/zkrebbekx/go-mermaid/compare/v0.4.0...v0.4.1) (2026-12-23)
+
+
+### Features
+
+* **sequence:** draw sequence diagrams the way mermaid.js does ([#91](https://github.com/zkrebbekx/go-mermaid/issues/91)) ([d5d1845](https://github.com/zkrebbekx/go-mermaid/commit/d5d1845c4a08c20fae7cef741c7abd23a979e99b))
+
+
+### Performance Improvements
+
+* find SVG ids without a regular expression ([#92](https://github.com/zkrebbekx/go-mermaid/issues/92)) ([78efaa9](https://github.com/zkrebbekx/go-mermaid/commit/78efaa9b9ec51ec92b7a7e6be196f80d0b884d78))
+
 ## [0.4.0](https://github.com/zkrebbekx/go-mermaid/compare/v0.3.0...v0.4.0) (2026-12-23)
 
 
