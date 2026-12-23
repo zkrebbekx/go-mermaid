@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="532.06" height="750.8" viewBox="0 0 532.06 750.8" font-family="sans-serif" font-size="14">
+  <defs><marker id="seq-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333333"/></marker><marker id="seq-open" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M1,1 L9,5 L1,9" fill="none" stroke="#333333" stroke-width="1.5"/></marker></defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g transform="translate(16,16)">
+    <line x1="65" y1="52" x2="65" y2="666.8" stroke="#9370DB"/>
+    <line x1="261.06" y1="52" x2="261.06" y2="666.8" stroke="#9370DB"/>
+    <line x1="435.06" y1="52" x2="435.06" y2="666.8" stroke="#9370DB"/>
+    <rect x="48" y="114.2" width="230.06" height="229.2" fill="none" stroke="#9370DB" stroke-width="1.5" stroke-dasharray="3,3"/>
+    <polygon points="48,114.2 82.78,114.2 82.78,131.4 75.78,138.4 48,138.4" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="63.39" y="131.2" fill="#333333" text-anchor="middle" font-weight="bold">alt</text>
+    <text x="90.78" y="131.2" fill="#333333" text-anchor="start">[is_sick]</text>
+    <line x1="48" y1="192.6" x2="278.06" y2="192.6" stroke="#9370DB" stroke-width="1.5" stroke-dasharray="3,3"/>
+    <text x="90.78" y="208.6" fill="#333333" text-anchor="start">[is_tired]</text>
+    <line x1="48" y1="267" x2="278.06" y2="267" stroke="#9370DB" stroke-width="1.5" stroke-dasharray="3,3"/>
+    <text x="90.78" y="283" fill="#333333" text-anchor="start">[else]</text>
+    <rect x="48" y="353.4" width="404.06" height="80.4" fill="none" stroke="#9370DB" stroke-width="1.5" stroke-dasharray="3,3"/>
+    <polygon points="48,353.4 94.46,353.4 94.46,370.6 87.46,377.6 48,377.6" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="69.23" y="370.4" fill="#333333" text-anchor="middle" font-weight="bold">loop</text>
+    <text x="102.46" y="370.4" fill="#333333" text-anchor="start">[true]</text>
+    <rect x="48" y="443.8" width="230.06" height="78.4" fill="none" stroke="#9370DB" stroke-width="1.5" stroke-dasharray="3,3"/>
+    <polygon points="48,443.8 87.46,443.8 87.46,461 80.46,468 48,468" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="65.73" y="460.8" fill="#333333" text-anchor="middle" font-weight="bold">opt</text>
+    <rect x="48" y="532.2" width="404.06" height="122.6" fill="none" stroke="#9370DB" stroke-width="1.5" stroke-dasharray="3,3"/>
+    <polygon points="48,532.2 88.23,532.2 88.23,549.4 81.23,556.4 48,556.4" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="66.12" y="549.2" fill="#333333" text-anchor="middle" font-weight="bold">par</text>
+    <line x1="65" y1="94.2" x2="261.06" y2="94.2" stroke="#333333" stroke-width="1.5" marker-end="url(#seq-open)"/>
+    <text x="163.03" y="84.7" fill="#333333" text-anchor="middle">Hello Bob, how are you?</text>
+    <line x1="261.06" y1="174.6" x2="65" y2="174.6" stroke="#333333" stroke-width="1.5" marker-end="url(#seq-open)"/>
+    <text x="163.03" y="165.1" fill="#333333" text-anchor="middle">Not so good :(</text>
+    <line x1="261.06" y1="249" x2="65" y2="249" stroke="#333333" stroke-width="1.5" marker-end="url(#seq-open)"/>
+    <text x="163.03" y="239.5" fill="#333333" text-anchor="middle">Tired</text>
+    <line x1="261.06" y1="323.4" x2="65" y2="323.4" stroke="#333333" stroke-width="1.5" marker-end="url(#seq-open)"/>
+    <text x="163.03" y="313.9" fill="#333333" text-anchor="middle">Feeling fresh like a daisy</text>
+    <line x1="435.06" y1="413.8" x2="65" y2="413.8" stroke="#333333" stroke-width="1.5" marker-end="url(#seq-open)"/>
+    <text x="250.03" y="404.3" fill="#333333" text-anchor="middle">Great!</text>
+    <line x1="261.06" y1="502.2" x2="65" y2="502.2" stroke="#333333" stroke-width="1.5" marker-end="url(#seq-open)"/>
+    <text x="163.03" y="492.7" fill="#333333" text-anchor="middle">Thanks for asking</text>
+    <line x1="65" y1="590.6" x2="261.06" y2="590.6" stroke="#333333" stroke-width="1.5" marker-end="url(#seq-open)"/>
+    <text x="163.03" y="581.1" fill="#333333" text-anchor="middle">Hello guys!</text>
+    <line x1="65" y1="634.8" x2="435.06" y2="634.8" stroke="#333333" stroke-width="1.5" marker-end="url(#seq-open)"/>
+    <text x="250.03" y="625.3" fill="#333333" text-anchor="middle">Hello guys!</text>
+    <rect x="0" y="0" width="130" height="52" rx="3" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="65" y="30.9" fill="#333333" text-anchor="middle">Alice</text>
+    <rect x="0" y="666.8" width="130" height="52" rx="3" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="65" y="697.7" fill="#333333" text-anchor="middle">Alice</text>
+    <rect x="196.06" y="0" width="130" height="52" rx="3" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="261.06" y="30.9" fill="#333333" text-anchor="middle">Bob</text>
+    <rect x="196.06" y="666.8" width="130" height="52" rx="3" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="261.06" y="697.7" fill="#333333" text-anchor="middle">Bob</text>
+    <rect x="370.06" y="0" width="130" height="52" rx="3" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="435.06" y="30.9" fill="#333333" text-anchor="middle">John</text>
+    <rect x="370.06" y="666.8" width="130" height="52" rx="3" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="435.06" y="697.7" fill="#333333" text-anchor="middle">John</text>
+  </g>
+</svg>

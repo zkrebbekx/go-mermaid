@@ -10,7 +10,7 @@ Render [Mermaid](https://mermaid.js.org) diagrams to SVG in **pure Go** — no
 headless browser, no Node.js, no JavaScript runtime. Just a library and a
 single static binary.
 
-> **Status:** pre-1.0, actively developed. 22 diagram types supported (see
+> **Status:** pre-1.0, actively developed. 23 diagram types supported (see
 > the [table below](#diagram-types)). Not affiliated with the Mermaid project;
 > this is an independent, compatible renderer.
 
@@ -38,6 +38,10 @@ diagram it came from. A change that alters PNG output must also bump
 | Radar | Treemap | Architecture |
 | --- | --- | --- |
 | ![radar](docs/gallery/radar.png) | ![treemap](docs/gallery/treemap.png) | ![architecture](docs/gallery/architecture.png) |
+
+| ZenUML |
+| --- |
+| ![zenuml](docs/gallery/zenuml.png) |
 
 ## Why
 
@@ -183,6 +187,7 @@ The renderer dispatches on the diagram header. Status vs. Mermaid:
 | Radar | `radar-beta` | polar chart with data curves |
 | Treemap | `treemap` / `treemap-beta` | nested sections, squarified tiles, `classDef`, value formats |
 | Architecture | `architecture-beta` / `architecture` | services, groups, junctions, side-anchored edges, `align` |
+| ZenUML | `zenuml` | sync calls with blocks, async messages, replies, creation, fragments, comments |
 
 Flowchart extras: curved edges (`WithCurvedEdges`), clickable nodes
 (`click ID href`).
@@ -299,11 +304,36 @@ on a grid: `a:R -- L:b` puts `b` right of `a`, and `a:R -- T:b` puts `b` right
 of `a` and below it. Each group lays out its own grid, so groups never
 overlap. Several nodes joined to one side of a node fan out side by side.
 
+### ZenUML syntax
+
+ZenUML is a second syntax for sequence diagrams. The renderer turns it into a
+sequence diagram, so it uses the same layout and look as `sequenceDiagram`.
+
+| Feature | Example |
+| --- | --- |
+| Participant | `Bob`, `A as Alice`, `@Actor Alice`, `@Database Bob`, `<<BFF>> Api` |
+| Async message | `Alice->Bob: How are you?` |
+| Sync call | `A.method(args)`, `Client->A.method()` |
+| Call with a body | `A.method() { B.nested() }`: `A` is active in the block, and calls in it come from `A` |
+| Reply | `x = A.method()`, `return x` in a block, `@return` (or `@reply`) before an async message |
+| Creation | `new A`, `a = new A(1)`, with an optional block |
+| Alternatives | `if(c) { … } else if(d) { … } else { … }` |
+| Loop | `while(c)`, `for(c)`, `forEach(c)`, `loop { … }` |
+| Other fragments | `opt { … }`, `par { … }`, `critical(c) { … }`, `try { … } catch(e) { … } finally { … }` |
+| Comment | `// text` above a message draws a note over it; Markdown marks are removed |
+| Title | `title Checkout` |
+
+A call with no sender at the top level comes from an actor with no name: ZenUML
+draws such a call as coming from outside the diagram. An annotator other than
+`@Actor`, and a stereotype, show above the participant's name. A color or a
+width after a participant name has no effect. The text of an async message runs
+to the end of its line.
+
 ## Roadmap
 
 ### Done
 
-- [x] 22 diagram types (see table above)
+- [x] 23 diagram types (see table above)
 - [x] Sugiyama flowchart layout: crossing minimization, dummy-node bends,
       barycenter positioning, orthogonal + curved edges
 - [x] Flowchart: 12 shapes, subgraphs, `classDef`/`style`/`:::`, clickable nodes
@@ -325,7 +355,6 @@ overlap. Several nodes joined to one side of a node fan out side by side.
 - [ ] Spline edge routing
 - [ ] Keep a subgraph's area clear on ranks where it has no member (two
       subgraphs that share ranks can overlap)
-- [ ] More diagram types (zenuml)
 - [ ] Toward v1.0: freeze the public API
 
 ## Architecture

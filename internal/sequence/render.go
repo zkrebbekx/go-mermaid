@@ -16,14 +16,7 @@ func Render(src string, o diagram.Options) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if o.FontSize <= 0 {
-		o.FontSize = 14
-	}
-	if o.Title == "" {
-		o.Title = d.Title
-	}
-	lay := Compute(d, Options{FontSize: o.FontSize, Padding: o.Padding, FontFace: o.FontFace})
-	return svg(lay, o), nil
+	return RenderDiagram(d, o), nil
 }
 
 // colours are the escaped colours of a sequence diagram.

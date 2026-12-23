@@ -5,9 +5,9 @@ Guidance for AI assistants and contributors working in this repository.
 ## What this is
 
 `go-mermaid` renders Mermaid diagrams to SVG in pure Go — no headless browser,
-no Node, no JavaScript runtime. Supports 22 diagram types (flowchart,
+no Node, no JavaScript runtime. Supports 23 diagram types (flowchart,
 sequence, class, state, ER, pie, journey, quadrant, gitGraph, timeline,
-mindmap, gantt, C4, requirement, sankey, xychart, block, kanban, packet, radar, treemap, architecture).
+mindmap, gantt, C4, requirement, sankey, xychart, block, kanban, packet, radar, treemap, architecture, ZenUML).
 Output is SVG; the `raster` subpackage rasterizes SVG to PNG (the only
 dependency-carrying package — the core stays dependency-free).
 
@@ -41,7 +41,8 @@ source → lexer → parser → domain.Graph → layout → render → SVG
 Diagram-type packages (each self-contained: parse → layout/place → render,
 wired into the root `detectKind` dispatch): `internal/sequence`, `class`,
 `state`, `er`, `pie`, `journey`, `quadrant`, `git`, `timeline`, `mindmap`,
-`gantt`, `c4`, `requirement`, `sankey`, `xychart`, `block`, `kanban`, `packet`, `radar`, `treemap`, `architecture`. Flowchart is the exception, split
+`gantt`, `c4`, `requirement`, `sankey`, `xychart`, `block`, `kanban`, `packet`, `radar`, `treemap`, `architecture`, `zenuml` (which builds a
+`sequence` diagram with `sequence.Builder`). Flowchart is the exception, split
 across `lexer`/`parser`/`layout`/`render`. New types should follow the
 self-contained package shape.
 

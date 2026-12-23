@@ -46,6 +46,7 @@ func FuzzRender(f *testing.F) {
 		"packet-beta\n0-15: \"Src\"\n16-31: \"Dst\"",
 		"radar-beta\naxis a, b, c\ncurve x{1, 2, 3}",
 		"pie\n\"\x83\x00\": 1",
+		"zenuml\ntitle Z\n@Actor A\n// c\nx = A->B.m(1) {\n  if(c) {\n    return y\n  } else {\n    B->C: z\n  }\n}\ntry {\nnew D\n} catch {\n@return\nD->A: e\n}",
 		"architecture-beta\ngroup g(cloud)[G]\nservice a(db)[A] in g\nservice b\njunction j\na{group}:R <-[x]-> L:b\nb:B -- T:j\nalign row a b",
 		"---\nconfig:\n  treemap:\n    valueFormat: '$,.2f'\n---\ntreemap\n\"A\"\n  \"B\": 1:::c\nclassDef c fill:#f00",
 	}
