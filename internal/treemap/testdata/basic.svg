@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="832" height="563.6" viewBox="0 0 832 563.6" font-family="sans-serif" font-size="14">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="416" y="30" fill="#333333" text-anchor="middle" font-weight="bold">Fruit sales</text>
+  <rect x="478.14" y="52.6" width="332.86" height="490" rx="2" fill="#e6eefe" stroke="#5B8FF9" stroke-width="1"/>
+  <text x="805" y="70.28" fill="#333333" font-size="12" text-anchor="end">30</text>
+  <text x="484.14" y="70.28" fill="#333333" font-size="14" font-weight="bold">Category A</text>
+  <rect x="488.14" y="389.6" width="312.86" height="143" rx="2" fill="#a5c1fc" stroke="#5B8FF9" stroke-width="1"/>
+  <text x="644.57" y="459.1" fill="#333333" font-size="14" text-anchor="middle">Item A1</text>
+  <text x="644.57" y="475.1" fill="#333333" font-size="12" text-anchor="middle" fill-opacity="0.8">10</text>
+  <rect x="488.14" y="83.6" width="312.86" height="296" rx="2" fill="#a5c1fc" stroke="#5B8FF9" stroke-width="1"/>
+  <text x="644.57" y="229.6" fill="#333333" font-size="14" text-anchor="middle">Item A2</text>
+  <text x="644.57" y="245.6" fill="#333333" font-size="12" text-anchor="middle" fill-opacity="0.8">20</text>
+  <rect x="21" y="52.6" width="447.14" height="490" rx="2" fill="#e7faf2" stroke="#61DDAA" stroke-width="1"/>
+  <text x="462.14" y="70.28" fill="#333333" font-size="12" text-anchor="end">40</text>
+  <text x="27" y="70.28" fill="#333333" font-size="14" font-weight="bold">Category B</text>
+  <rect x="31" y="370.48" width="427.14" height="162.12" rx="2" fill="#a8ecd0" stroke="#61DDAA" stroke-width="1"/>
+  <text x="244.57" y="449.54" fill="#333333" font-size="14" text-anchor="middle">Item B1</text>
+  <text x="244.57" y="465.54" fill="#333333" font-size="12" text-anchor="middle" fill-opacity="0.8">15</text>
+  <rect x="31" y="83.6" width="427.14" height="276.88" rx="2" fill="#a8ecd0" stroke="#61DDAA" stroke-width="1"/>
+  <text x="244.57" y="220.04" fill="#333333" font-size="14" text-anchor="middle">Item B2</text>
+  <text x="244.57" y="236.04" fill="#333333" font-size="12" text-anchor="middle" fill-opacity="0.8">25</text>
+</svg>

@@ -47,6 +47,7 @@ func Names() []string {
 	return []string{
 		"class", "er", "gantt", "gitgraph", "mindmap",
 		"pie", "radar", "sequence", "simple", "state",
+		"treemap",
 	}
 }
 

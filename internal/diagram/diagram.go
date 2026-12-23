@@ -11,4 +11,16 @@ type Options struct {
 	FontSize float64
 	Padding  float64
 	Title    string
+	// Config holds the front-matter config keys as dotted paths, such as
+	// "treemap.valueFormat". A renderer reads its own keys and ignores the
+	// rest.
+	Config map[string]string
+}
+
+// Setting returns the config value at key, or def when it is not set.
+func (o Options) Setting(key, def string) string {
+	if v, ok := o.Config[key]; ok {
+		return v
+	}
+	return def
 }
