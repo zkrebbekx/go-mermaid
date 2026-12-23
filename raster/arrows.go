@@ -13,11 +13,13 @@ import (
 // missing. We synthesize them: find elements with a marker-end or
 // marker-start, take the segment at that end, and draw the marker there. The
 // flowchart's cross and circle markers get their own shapes; every other
-// marker is drawn as a triangle.
+// marker is drawn as a triangle. The shape comes from the <marker> element,
+// not from its id, because Render puts a prefix before every id.
 
 var (
 	markerElemRe = regexp.MustCompile(`(?s)<(path|line)\b([^>]*marker-(?:end|start)="url\([^"]*"[^>]*)>`)
 	markerIDRe   = regexp.MustCompile(`url\(#([^)]*)\)`)
+	markerDefRe  = regexp.MustCompile(`(?s)<marker\b[^>]*\bid="([^"]*)"[^>]*>(.*?)</marker>`)
 	numRe        = regexp.MustCompile(`-?\d+(?:\.\d+)?`)
 )
 
@@ -28,6 +30,7 @@ func drawArrows(img *image.RGBA, svg string, scale float64) {
 		gx = numAttr(loc[1], "0")
 		gy = numAttr(loc[2], "0")
 	}
+	kinds := markerKinds(svg)
 	for _, m := range markerElemRe.FindAllStringSubmatch(svg, -1) {
 		attrs := parseAttrs(m[2])
 		col := colorOf(attrs["stroke"])
@@ -47,12 +50,12 @@ func drawArrows(img *image.RGBA, svg string, scale float64) {
 		if id := markerID(attrs["marker-end"]); id != "" {
 			tx, ty := l.at(n - 2)
 			px, py := l.toward(n-2, -2)
-			drawMarker(img, id, tx, ty, px, py, scale, col)
+			drawMarker(img, kindOf(kinds, id), tx, ty, px, py, scale, col)
 		}
 		if id := markerID(attrs["marker-start"]); id != "" {
 			tx, ty := l.at(0)
 			px, py := l.toward(0, 2)
-			drawMarker(img, id, tx, ty, px, py, scale, col)
+			drawMarker(img, kindOf(kinds, id), tx, ty, px, py, scale, col)
 		}
 	}
 }
@@ -82,6 +85,36 @@ func (l polyline) toward(tip, step int) (x, y float64) {
 	return tx, ty
 }
 
+// markerKinds maps each marker id in svg to the shape it draws: "circle" for
+// a circle, "cross" for a path with a stroke and no fill, "arrow" otherwise.
+func markerKinds(svg string) map[string]string {
+	kinds := map[string]string{}
+	for _, m := range markerDefRe.FindAllStringSubmatch(svg, -1) {
+		switch body := m[2]; {
+		case strings.Contains(body, "<circle"):
+			kinds[m[1]] = "circle"
+		case !strings.Contains(body, " fill="):
+			kinds[m[1]] = "cross"
+		default:
+			kinds[m[1]] = "arrow"
+		}
+	}
+	return kinds
+}
+
+// kindOf returns the shape of marker id. An SVG with no definition for id
+// falls back to the name, as in cross-1, that the renderer gave it before
+// ids had a prefix.
+func kindOf(kinds map[string]string, id string) string {
+	if k, ok := kinds[id]; ok {
+		return k
+	}
+	if i := strings.IndexByte(id, '-'); i > 0 {
+		return id[:i]
+	}
+	return id
+}
+
 // markerID returns the id in a url(#id) reference, or "" for none.
 func markerID(ref string) string {
 	if m := markerIDRe.FindStringSubmatch(ref); m != nil {
@@ -101,11 +134,11 @@ func pathNums(d string) []float64 {
 	return out
 }
 
-// drawMarker draws the marker named id with its tip at (tx,ty), pointing
+// drawMarker draws a marker of shape kind with its tip at (tx,ty), pointing
 // away from (px,py). Cross and circle match the flowchart's SVG markers: a
 // 10-unit box drawn at 0.7 of the 1.5 stroke, centred 4 units back from the
 // tip.
-func drawMarker(img *image.RGBA, id string, tx, ty, px, py, scale float64, col color.Color) {
+func drawMarker(img *image.RGBA, kind string, tx, ty, px, py, scale float64, col color.Color) {
 	dx, dy := tx-px, ty-py
 	d := math.Hypot(dx, dy)
 	if d == 0 {
@@ -114,11 +147,7 @@ func drawMarker(img *image.RGBA, id string, tx, ty, px, py, scale float64, col c
 	dx, dy = dx/d, dy/d
 	u := 1.05 * scale
 	cx, cy := tx-dx*4*u, ty-dy*4*u
-	// A marker in a linkStyle colour has a suffix, as in cross-1.
-	if i := strings.IndexByte(id, '-'); i > 0 {
-		id = id[:i]
-	}
-	switch id {
+	switch kind {
 	case "cross":
 		for _, s := range []float64{1, -1} {
 			ax, ay := (dx-s*dy)*4*u, (dy+s*dx)*4*u

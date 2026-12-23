@@ -88,6 +88,7 @@ type config struct {
 	custom        *customTheme // palette set by WithCustomTheme, if any
 	bgColor       string       // override background color
 	bgTransparent bool         // omit the background rect entirely
+	idPrefix      *string      // set by WithIDPrefix; nil means a hash of the drawing
 }
 
 func defaultConfig() config {
