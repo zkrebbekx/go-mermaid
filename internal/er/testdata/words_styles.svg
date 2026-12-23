@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="888.76" height="228.38" viewBox="0 0 888.76 228.38" font-family="sans-serif" font-size="14">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g transform="translate(16,16)">
+    <path d="M98,98.19 C181.62,98.19 181.62,98.19 265.23,98.19" fill="none" stroke="#333333" stroke-width="1.3"/>
+    <path d="M577.23,98.19 C664,98.19 664,98.19 750.76,98.19" fill="none" stroke="#333333" stroke-width="1.3" stroke-dasharray="6 4"/>
+    <path d="M407.23,84.38 C373.63,28.38 468.83,28.38 435.23,84.38" fill="none" stroke="#333333" stroke-width="1.3"/>
+    <rect x="0" y="75.69" width="98" height="45" fill="#ECECFF" stroke="#9370DB"/>
+    <text fill="#333333" font-size="14" text-anchor="middle"><tspan x="49" y="103.09">Account</tspan></text>
+    <rect x="265.23" y="84.38" width="312" height="112" fill="#ECECFF" stroke="#9370DB" stroke-width="2"/>
+    <text fill="#333333" font-size="14" text-anchor="middle"><tspan x="421.23" y="105.38">ORDER</tspan></text>
+    <rect x="265.73" y="116.58" width="311" height="26.6" fill="#ffffff"/>
+    <text fill="#333333" font-size="13.3" text-anchor="start"><tspan x="273.63" y="134.53">int</tspan></text>
+    <text fill="#333333" font-size="13.3" text-anchor="start"><tspan x="352.53" y="134.53">id</tspan></text>
+    <text fill="#333333" font-size="13.3" text-anchor="start"><tspan x="401.1" y="134.53">PK</tspan></text>
+    <rect x="265.73" y="143.18" width="311" height="26.6" fill="#f6f6ff"/>
+    <text fill="#333333" font-size="13.3" text-anchor="start"><tspan x="273.63" y="161.13">List&lt;Item&gt;</tspan></text>
+    <text fill="#333333" font-size="13.3" text-anchor="start"><tspan x="352.53" y="161.13">items</tspan></text>
+    <rect x="265.73" y="169.78" width="311" height="26.6" fill="#ffffff"/>
+    <text fill="#333333" font-size="13.3" text-anchor="start"><tspan x="273.63" y="187.73">string</tspan></text>
+    <text fill="#333333" font-size="13.3" text-anchor="start"><tspan x="352.53" y="187.73">ref</tspan></text>
+    <text fill="#333333" font-size="13.3" text-anchor="start"><tspan x="401.1" y="187.73">UK, FK</tspan></text>
+    <text fill="#333333" font-size="13.3" text-anchor="start"><tspan x="460.77" y="187.73">external reference</tspan></text>
+    <line x1="265.23" y1="116.58" x2="577.23" y2="116.58" stroke="#9370DB"/>
+    <line x1="265.23" y1="143.18" x2="577.23" y2="143.18" stroke="#9370DB" stroke-opacity="0.35"/>
+    <line x1="265.23" y1="169.78" x2="577.23" y2="169.78" stroke="#9370DB" stroke-opacity="0.35"/>
+    <line x1="344.13" y1="116.58" x2="344.13" y2="196.38" stroke="#9370DB" stroke-opacity="0.35"/>
+    <line x1="392.7" y1="116.58" x2="392.7" y2="196.38" stroke="#9370DB" stroke-opacity="0.35"/>
+    <line x1="452.37" y1="116.58" x2="452.37" y2="196.38" stroke="#9370DB" stroke-opacity="0.35"/>
+    <rect x="265.23" y="84.38" width="312" height="112" fill="none" stroke="#9370DB" stroke-width="2"/>
+    <rect x="750.76" y="75.69" width="106" height="45" fill="#fff3e0" stroke="#e65100"/>
+    <text fill="#333333" font-size="14" text-anchor="middle"><tspan x="803.76" y="103.09">SHIPMENT</tspan></text>
+    <line x1="106" y1="105.19" x2="106" y2="91.19" stroke="#333333" stroke-width="1.3"/>
+    <line x1="112" y1="105.19" x2="112" y2="91.19" stroke="#333333" stroke-width="1.3"/>
+    <path d="M265.23,90.19 L251.23,98.19 M265.23,106.19 L251.23,98.19 M265.23,98.19 L251.23,98.19" fill="none" stroke="#333333" stroke-width="1.3"/>
+    <circle cx="242.23" cy="98.19" r="5" fill="#ffffff" stroke="#333333" stroke-width="1.3"/>
+    <path d="M577.23,106.19 L591.23,98.19 M577.23,90.19 L591.23,98.19 M577.23,98.19 L591.23,98.19" fill="none" stroke="#333333" stroke-width="1.3"/>
+    <line x1="596.23" y1="105.19" x2="596.23" y2="91.19" stroke="#333333" stroke-width="1.3"/>
+    <line x1="742.76" y1="91.19" x2="742.76" y2="105.19" stroke="#333333" stroke-width="1.3"/>
+    <circle cx="730.76" cy="98.19" r="5" fill="#ffffff" stroke="#333333" stroke-width="1.3"/>
+    <line x1="409.12" y1="73.92" x2="397.11" y2="81.12" stroke="#333333" stroke-width="1.3"/>
+    <line x1="406.03" y1="68.77" x2="394.03" y2="75.98" stroke="#333333" stroke-width="1.3"/>
+    <path d="M442.09,88.5 L442.44,72.38 M428.37,80.26 L442.44,72.38 M435.23,84.38 L442.44,72.38" fill="none" stroke="#333333" stroke-width="1.3"/>
+    <circle cx="447.07" cy="64.66" r="5" fill="#ffffff" stroke="#333333" stroke-width="1.3"/>
+    <rect x="159.41" y="88" width="44.41" height="20.38" rx="2" fill="#ebebeb" fill-opacity="0.85"/>
+    <text fill="#333333" font-size="12.6" text-anchor="middle"><tspan x="181.62" y="102.6">places</tspan></text>
+    <rect x="638.64" y="88" width="50.71" height="20.38" rx="2" fill="#ebebeb" fill-opacity="0.85"/>
+    <text fill="#333333" font-size="12.6" text-anchor="middle"><tspan x="664" y="102.6">ships in</tspan></text>
+    <rect x="394.82" y="20" width="52.82" height="20.38" rx="2" fill="#ebebeb" fill-opacity="0.85"/>
+    <text fill="#333333" font-size="12.6" text-anchor="middle"><tspan x="421.23" y="34.6">amends</tspan></text>
+  </g>
+</svg>
