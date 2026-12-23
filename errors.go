@@ -14,4 +14,6 @@ var (
 	ErrRender = errors.New("mermaid: render error")
 	// ErrUnsupported indicates a diagram type or feature not yet implemented.
 	ErrUnsupported = errors.New("mermaid: unsupported feature")
+	// ErrOption reports an option value that Render cannot use.
+	ErrOption = errors.New("mermaid: invalid option")
 )

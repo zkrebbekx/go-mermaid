@@ -1,13 +1,13 @@
 <svg role="img" xmlns="http://www.w3.org/2000/svg" width="213.85" height="310" viewBox="0 0 213.85 310" font-family="sans-serif" font-size="14">
-  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" orient="auto-start-reverse" markerUnits="userSpaceOnUse" markerWidth="10.5" markerHeight="10.5"><path d="M0,0 L10,5 L0,10 z" fill="#333333"/></marker></defs>
+  <defs><marker id="m6c8d7dcf-arrow" viewBox="0 0 10 10" refX="9" refY="5" orient="auto-start-reverse" markerUnits="userSpaceOnUse" markerWidth="10.5" markerHeight="10.5"><path d="M0,0 L10,5 L0,10 z" fill="#333333"/></marker></defs>
   <rect width="100%" height="100%" fill="#ffffff"/>
   <g transform="translate(30,50)">
     <rect x="-14" y="-34" width="181.85" height="200" fill="none" stroke="#9370DB" stroke-dasharray="4,3" rx="4"/>
     <text x="-8" y="-20" fill="#333333">Checks</text>
-    <path d="M76.93,42 L76.93,76 L76.93,110" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arrow)"/>
+    <path d="M76.93,42 L76.93,76 L76.93,110" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#m6c8d7dcf-arrow)"/>
     <rect x="0" y="67" width="153.85" height="18" fill="#ffffff"/>
     <text x="76.93" y="81" fill="#333333" text-anchor="middle" dy="-2">a very long label indeed</text>
-    <path d="M76.93,152 L76.93,177 L76.93,202" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arrow)"/>
+    <path d="M76.93,152 L76.93,177 L76.93,202" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#m6c8d7dcf-arrow)"/>
     <rect x="47.98" y="0" width="57.89" height="42" fill="#ECECFF" stroke="#9370DB"/>
     <text fill="#333333" text-anchor="middle"><tspan x="76.93" y="25.9">lint</tspan></text>
     <rect x="45.64" y="110" width="62.57" height="42" fill="#ECECFF" stroke="#9370DB"/>

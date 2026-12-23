@@ -91,7 +91,7 @@ func Render(src string, opts ...Option) (out []byte, err error) {
 	if a11yTitle == "" {
 		a11yTitle = title
 	}
-	return applyBackground(injectA11y(raw, a11yTitle, accDescr), cfg), nil
+	return prefixIDs(applyBackground(injectA11y(raw, a11yTitle, accDescr), cfg), cfg.idPrefix)
 }
 
 // RenderTo renders src and writes the SVG to w. It is a convenience over
