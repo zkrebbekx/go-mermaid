@@ -93,6 +93,8 @@ func markerKinds(svg string) map[string]string {
 		switch body := m[2]; {
 		case strings.Contains(body, "<circle"):
 			kinds[m[1]] = "circle"
+		case strings.Contains(body, `fill="none"`):
+			kinds[m[1]] = "open"
 		case !strings.Contains(body, " fill="):
 			kinds[m[1]] = "cross"
 		default:
@@ -155,6 +157,12 @@ func drawMarker(img *image.RGBA, kind string, tx, ty, px, py, scale float64, col
 		}
 	case "circle":
 		fillCircle(img, cx, cy, 4*u, col)
+	case "open":
+		// Two strokes back from the tip, as the chevron of an async arrow.
+		bx, by := tx-dx*8*u, ty-dy*8*u
+		for _, s := range []float64{1, -1} {
+			strokeLine(img, tx, ty, bx-s*dy*4*u, by+s*dx*4*u, 1.5*u, col)
+		}
 	default:
 		arrowhead(img, tx, ty, px, py, scale, col)
 	}

@@ -83,3 +83,14 @@ func (p Palette) Node(fill, stroke, text string) (f, s, t string) {
 	}
 	return f, s, t
 }
+
+// BackdropOpacity is the opacity for a fill the source chose behind text
+// of color text: 1 when the text reads on it, else low enough that the
+// color only tints the page. A source written for a light page asks for
+// pale fills, which would hide a dark theme's light text.
+func BackdropOpacity(fill, text string) float64 {
+	if Contrast(text, fill) >= 3 {
+		return 1
+	}
+	return 0.3
+}

@@ -231,3 +231,30 @@ func TestBoldWidth(t *testing.T) {
 		})
 	})
 }
+
+func TestWrapWithin(t *testing.T) {
+	Convey("Given one word far wider than the room for it", t, func() {
+		f := FaceFor("sans-serif")
+		word := strings.Repeat("Unbreakable", 8)
+
+		Convey("When it is wrapped within 120 at 14px", func() {
+			lines := f.WrapWithin(word, 14, 120)
+
+			Convey("Then it is cut into lines that fit, losing nothing", func() {
+				So(len(lines), ShouldBeGreaterThan, 1)
+				for _, l := range lines {
+					So(f.Width(l, 14), ShouldBeLessThanOrEqualTo, 120)
+				}
+				So(strings.Join(lines, ""), ShouldEqual, word)
+			})
+		})
+
+		Convey("When it is wrapped with no limit", func() {
+			lines := f.WrapWithin(word, 14, 0)
+
+			Convey("Then it stays whole", func() {
+				So(lines, ShouldResemble, []string{word})
+			})
+		})
+	})
+}

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="638.92" height="518" viewBox="0 0 638.92 518" font-family="sans-serif" font-size="14">
+  <defs><marker id="seq-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333333"/></marker><marker id="seq-open" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M1,1 L9,5 L1,9" fill="none" stroke="#333333" stroke-width="1.5"/></marker></defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g transform="translate(16,16)">
+    <line x1="65" y1="52" x2="65" y2="434" stroke="#9370DB"/>
+    <line x1="345.08" y1="52" x2="345.08" y2="434" stroke="#9370DB"/>
+    <line x1="530.67" y1="52" x2="530.67" y2="434" stroke="#9370DB"/>
+    <line x1="65" y1="94.2" x2="345.08" y2="94.2" stroke="#333333" stroke-width="1.5" marker-end="url(#seq-arrow)"/>
+    <text x="205.04" y="84.7" fill="#333333" text-anchor="middle">GET /mcp</text>
+    <line x1="345.08" y1="156.6" x2="65" y2="156.6" stroke="#333333" stroke-width="1.5" stroke-dasharray="3,3" marker-end="url(#seq-arrow)"/>
+    <text fill="#333333" text-anchor="middle"><tspan x="205.04" y="128.9">401, WWW-Authenticate points to</tspan><tspan x="205.04" y="147.1">/.well-known/oauth-protected-resource</tspan></text>
+    <line x1="65" y1="219" x2="345.08" y2="219" stroke="#333333" stroke-width="1.5" marker-end="url(#seq-arrow)"/>
+    <text fill="#333333" text-anchor="middle"><tspan x="205.04" y="191.3">GET</tspan><tspan x="205.04" y="209.5">/.well-known/oauth-protected-resource</tspan></text>
+    <line x1="345.08" y1="281.4" x2="65" y2="281.4" stroke="#333333" stroke-width="1.5" stroke-dasharray="3,3" marker-end="url(#seq-arrow)"/>
+    <text fill="#333333" text-anchor="middle"><tspan x="205.04" y="253.7">authorization_servers:</tspan><tspan x="205.04" y="271.9">https://auth.example.com/realms/main</tspan></text>
+    <line x1="65" y1="325.6" x2="530.67" y2="325.6" stroke="#333333" stroke-width="1.5" marker-end="url(#seq-arrow)"/>
+    <text x="297.84" y="316.1" fill="#333333" text-anchor="middle">discover, register, authorize with PKCE</text>
+    <line x1="530.67" y1="412" x2="65" y2="412" stroke="#333333" stroke-width="1.5" stroke-dasharray="3,3" marker-end="url(#seq-arrow)"/>
+    <text x="297.84" y="402.5" fill="#333333" text-anchor="middle">access_token</text>
+    <rect x="41" y="345.6" width="513.67" height="32.2" fill="#fff5ad" stroke="#aaaa33"/>
+    <text x="297.84" y="366.6" fill="#333333" text-anchor="middle">Token audience is https://resource.example.com/mcp/v1/endpoint</text>
+    <rect x="0" y="0" width="130" height="52" rx="3" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="65" y="30.9" fill="#333333" text-anchor="middle">Client</text>
+    <rect x="0" y="434" width="130" height="52" rx="3" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="65" y="464.9" fill="#333333" text-anchor="middle">Client</text>
+    <rect x="279.74" y="0" width="130.69" height="52" rx="3" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="345.08" y="30.9" fill="#333333" text-anchor="middle">Resource server</text>
+    <rect x="279.74" y="434" width="130.69" height="52" rx="3" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="345.08" y="464.9" fill="#333333" text-anchor="middle">Resource server</text>
+    <rect x="454.43" y="0" width="152.49" height="52" rx="3" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="530.67" y="30.9" fill="#333333" text-anchor="middle">Authorization server</text>
+    <rect x="454.43" y="434" width="152.49" height="52" rx="3" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="530.67" y="464.9" fill="#333333" text-anchor="middle">Authorization server</text>
+  </g>
+</svg>

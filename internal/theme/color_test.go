@@ -108,3 +108,36 @@ func TestRelationLabel(t *testing.T) {
 		})
 	})
 }
+
+func TestBackdropOpacity(t *testing.T) {
+	Convey("Given light text", t, func() {
+		text := "#e6e6e6"
+
+		Convey("When it sits on a dark fill and on a pale fill", func() {
+			dark := BackdropOpacity("#202040", text)
+			pale := BackdropOpacity("#f0f0ff", text)
+
+			Convey("Then the dark fill is opaque and the pale fill only tints", func() {
+				So(dark, ShouldEqual, 1)
+				So(pale, ShouldEqual, 0.3)
+			})
+		})
+	})
+}
+
+func TestCompleteSequenceRoles(t *testing.T) {
+	Convey("Given a custom dark palette with no sequence colors", t, func() {
+		p := Palette{Background: "#000000", Text: "#ffffff"}
+
+		Convey("When it is completed", func() {
+			got := p.Complete()
+
+			Convey("Then the activation and badge colors come from the dark palette", func() {
+				dark := For("dark")
+				So(got.ActivationFill, ShouldEqual, dark.ActivationFill)
+				So(got.ActivationStroke, ShouldEqual, dark.ActivationStroke)
+				So(got.NumberText, ShouldEqual, dark.NumberText)
+			})
+		})
+	})
+}

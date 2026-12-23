@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="336" height="200.2" viewBox="0 0 336 200.2" font-family="sans-serif" font-size="14">
+  <defs><marker id="seq-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333333"/></marker><marker id="seq-open" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M1,1 L9,5 L1,9" fill="none" stroke="#333333" stroke-width="1.5"/></marker></defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g transform="translate(16,16)">
+    <line x1="65" y1="52" x2="65" y2="116.2" stroke="#9370DB"/>
+    <line x1="239" y1="52" x2="239" y2="116.2" stroke="#9370DB"/>
+    <line x1="65" y1="94.2" x2="239" y2="94.2" stroke="#333333" stroke-width="1.5" marker-end="url(#seq-arrow)"/>
+    <text x="152" y="84.7" fill="#333333" text-anchor="middle">1</text>
+    <circle cx="65" cy="94.2" r="8" fill="#333333"/>
+    <text x="65" y="98.12" fill="#ffffff" text-anchor="middle" font-size="11.2">1</text>
+    <rect x="0" y="0" width="130" height="52" rx="3" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="65" y="30.9" fill="#333333" text-anchor="middle">A</text>
+    <rect x="0" y="116.2" width="130" height="52" rx="3" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="65" y="147.1" fill="#333333" text-anchor="middle">A</text>
+    <rect x="174" y="0" width="130" height="52" rx="3" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="239" y="30.9" fill="#333333" text-anchor="middle">B</text>
+    <rect x="174" y="116.2" width="130" height="52" rx="3" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="239" y="147.1" fill="#333333" text-anchor="middle">B</text>
+  </g>
+</svg>
