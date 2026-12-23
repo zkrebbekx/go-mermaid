@@ -62,3 +62,49 @@ func TestNode(t *testing.T) {
 		})
 	})
 }
+
+func TestComplete(t *testing.T) {
+	Convey("Given a custom palette on a light background with no note or group colors", t, func() {
+		p := Palette{Background: "#ffffff", NodeFill: "#eeeeee", NodeStroke: "#000000", Text: "#000000", Edge: "#000000"}
+
+		Convey("When it is completed", func() {
+			got := p.Complete()
+
+			Convey("Then the empty roles come from the default palette", func() {
+				def := For("default")
+				So(got.NoteFill, ShouldEqual, def.NoteFill)
+				So(got.ClusterStroke, ShouldEqual, def.ClusterStroke)
+				So(got.NodeFill, ShouldEqual, "#eeeeee")
+			})
+		})
+	})
+
+	Convey("Given a custom palette on a dark background that sets only its note fill", t, func() {
+		p := Palette{Background: "#101010", Text: "#ffffff", NoteFill: "#223344"}
+
+		Convey("When it is completed", func() {
+			got := p.Complete()
+
+			Convey("Then its note fill stays and the other roles come from the dark palette", func() {
+				dark := For("dark")
+				So(got.NoteFill, ShouldEqual, "#223344")
+				So(got.NoteText, ShouldEqual, dark.NoteText)
+				So(got.ClusterFill, ShouldEqual, dark.ClusterFill)
+			})
+		})
+	})
+}
+
+func TestRelationLabel(t *testing.T) {
+	Convey("Given the default palette, white under #333333 text", t, func() {
+		p := For("default")
+
+		Convey("When the relationship label color is taken", func() {
+			got := p.RelationLabel()
+
+			Convey("Then it is white moved a tenth toward the text", func() {
+				So(got, ShouldEqual, "#ebebeb")
+			})
+		})
+	})
+}

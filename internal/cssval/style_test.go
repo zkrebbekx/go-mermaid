@@ -31,3 +31,18 @@ func TestParse(t *testing.T) {
 		}
 	})
 }
+
+func TestStyleOver(t *testing.T) {
+	Convey("Given a style with a fill, over a base with a fill, a stroke and a font weight", t, func() {
+		top := Style{Fill: "red"}
+		base := Style{Fill: "blue", Stroke: "green", FontWeight: "bold"}
+
+		Convey("When the style is put over the base", func() {
+			got := top.Over(base)
+
+			Convey("Then the style's fill wins and the base fills the rest", func() {
+				So(got, ShouldResemble, Style{Fill: "red", Stroke: "green", FontWeight: "bold"})
+			})
+		})
+	})
+}

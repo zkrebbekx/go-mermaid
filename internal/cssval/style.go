@@ -20,15 +20,15 @@ func Parse(decls string) Style {
 	var st Style
 	for _, part := range strings.FieldsFunc(decls, func(r rune) bool { return r == ',' || r == ';' }) {
 		if k, v, ok := strings.Cut(part, ":"); ok {
-			st.set(strings.ToLower(strings.TrimSpace(k)), strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(v), "!important")))
+			set(&st, strings.ToLower(strings.TrimSpace(k)), strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(v), "!important")))
 		}
 	}
 	return st
 }
 
-// set stores value under the field for property key, when the value
+// set stores value under the field of st for property key, when the value
 // validates for that field.
-func (st *Style) set(key, value string) {
+func set(st *Style, key, value string) {
 	switch key {
 	case "fill", "background", "background-color":
 		keep(&st.Fill)(Color(value))
@@ -54,5 +54,19 @@ func keep(dst *string) func(string, bool) {
 		if ok {
 			*dst = v
 		}
+	}
+}
+
+// Over returns s with each field it leaves empty taken from base.
+func (s Style) Over(base Style) Style {
+	pick := func(a, b string) string {
+		if a != "" {
+			return a
+		}
+		return b
+	}
+	return Style{
+		Fill: pick(s.Fill, base.Fill), Stroke: pick(s.Stroke, base.Stroke), StrokeWidth: pick(s.StrokeWidth, base.StrokeWidth),
+		Dash: pick(s.Dash, base.Dash), Color: pick(s.Color, base.Color), FontWeight: pick(s.FontWeight, base.FontWeight),
 	}
 }

@@ -106,7 +106,7 @@ func defaultConfig() config {
 // still selected, otherwise a built-in.
 func (c config) palette() theme.Palette {
 	if c.custom != nil && c.custom.name == c.theme {
-		return c.custom.palette
+		return c.custom.palette.Complete()
 	}
 	return theme.For(string(c.theme))
 }

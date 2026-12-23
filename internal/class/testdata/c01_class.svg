@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="873.51" height="647.2" viewBox="0 0 873.51 647.2" font-family="sans-serif" font-size="14">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g transform="translate(16,16)">
+    <rect x="626.51" y="17.5" width="215" height="107" rx="4" fill="#ffffde" stroke="#aaaa33"/>
+    <text x="734.01" y="35.5" fill="#333333" text-anchor="middle">Shapes</text>
+    <path d="M122.67,178 L122.67,192.65 L188.74,192.65 L188.74,221.3 L188.74,249.95 L241.6,249.95 L241.6,278.6" fill="none" stroke="#333333"/>
+    <path d="M122.67,164 L114.67,178 L130.67,178 Z" fill="#ffffff" stroke="#333333"/>
+    <path d="M61.33,178 L61.33,192.65 L68.33,192.65 L68.33,221.3 L68.33,262.45 L78.52,262.45 L78.52,303.6" fill="none" stroke="#333333"/>
+    <path d="M61.33,164 L53.33,178 L69.33,178 Z" fill="#ffffff" stroke="#333333"/>
+    <path d="M267,108.5 L267,160.75 L256.95,160.75 L256.95,221.3 L256.95,254.1 L268.35,254.1 L268.35,278.6" fill="none" stroke="#333333"/>
+    <path d="M268.35,278.6 L273.35,268.6 L263.35,268.6 Z" fill="#333333"/>
+    <text x="256.69" y="130.66" fill="#333333" text-anchor="middle" font-size="11.9">1</text>
+    <text x="277.67" y="264.77" fill="#333333" text-anchor="middle" font-size="11.9">*</text>
+    <path d="M268.35,381.6 C268.35,438.9 268.35,438.9 268.35,496.2" fill="none" stroke="#333333" stroke-dasharray="5 4"/>
+    <path d="M268.35,496.2 L273.35,486.2 L263.35,486.2 Z" fill="#333333"/>
+    <path d="M384.5,124.5 L384.5,160.75 L347.96,160.75 L347.96,221.3 L347.96,254.1 L295.1,254.1 L295.1,278.6" fill="none" stroke="#333333"/>
+    <path d="M384.5,108.5 L378.5,116.5 L384.5,124.5 L390.5,116.5 Z" fill="#ffffff" stroke="#333333"/>
+    <path d="M561.01,124.5 C561.01,206.05 561.01,206.05 561.01,303.6" fill="none" stroke="#333333"/>
+    <path d="M561.01,108.5 L555.01,116.5 L561.01,124.5 L567.01,116.5 Z" fill="#333333" stroke="#333333"/>
+    <path d="M78.52,356.6 C78.52,442.9 78.52,442.9 78.52,515.2" fill="none" stroke="#333333" stroke-dasharray="5 4"/>
+    <path d="M78.52,529.2 L86.52,515.2 L70.52,515.2 Z" fill="#ffffff" stroke="#333333"/>
+    <rect x="0" y="0" width="184" height="164" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="92" y="22.61" fill="#333333" text-anchor="middle" font-size="12.6">«abstract»</text>
+    <text x="92" y="42.91" fill="#333333" text-anchor="middle" font-weight="bold">Animal</text>
+    <line x1="0" y1="57.4" x2="184" y2="57.4" stroke="#9370DB"/>
+    <text x="11.2" y="77.91" fill="#333333">+String name</text>
+    <text x="11.2" y="98.21" fill="#333333">-int age</text>
+    <line x1="0" y1="110.6" x2="184" y2="110.6" stroke="#9370DB"/>
+    <text x="11.2" y="131.11" fill="#333333" font-style="italic">+makeSound() : void</text>
+    <text x="11.2" y="151.41" fill="#333333">+move(int distance) : bool</text>
+    <rect x="214.85" y="278.6" width="107" height="103" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="268.35" y="301.21" fill="#333333" text-anchor="middle" font-weight="bold">Dog</text>
+    <line x1="214.85" y1="315.7" x2="321.85" y2="315.7" stroke="#9370DB"/>
+    <text x="226.05" y="336.21" fill="#333333">+String breed</text>
+    <line x1="214.85" y1="348.6" x2="321.85" y2="348.6" stroke="#9370DB"/>
+    <text x="226.05" y="369.11" fill="#333333">+bark() : void</text>
+    <rect x="208.85" y="496.2" width="119" height="119" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="268.35" y="518.81" fill="#333333" text-anchor="middle" font-size="12.6">«interface»</text>
+    <text x="268.35" y="539.11" fill="#333333" text-anchor="middle" font-weight="bold">Repository&lt;T&gt;</text>
+    <line x1="208.85" y1="553.6" x2="327.85" y2="553.6" stroke="#9370DB"/>
+    <line x1="208.85" y1="561.3" x2="327.85" y2="561.3" stroke="#9370DB"/>
+    <text x="220.05" y="581.81" fill="#333333">+find(id) : T</text>
+    <text x="220.05" y="602.11" fill="#333333">+save(T item)</text>
+    <rect x="47.02" y="303.6" width="63" height="53" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="78.52" y="326.21" fill="#333333" text-anchor="middle" font-weight="bold">Cat</text>
+    <line x1="47.02" y1="340.7" x2="110.02" y2="340.7" stroke="#9370DB"/>
+    <line x1="47.02" y1="348.4" x2="110.02" y2="348.4" stroke="#9370DB"/>
+    <rect x="234" y="55.5" width="66" height="53" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="267" y="78.11" fill="#333333" text-anchor="middle" font-weight="bold">Owner</text>
+    <line x1="234" y1="92.6" x2="300" y2="92.6" stroke="#9370DB"/>
+    <line x1="234" y1="100.3" x2="300" y2="100.3" stroke="#9370DB"/>
+    <rect x="350" y="55.5" width="69" height="53" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="384.5" y="78.11" fill="#333333" text-anchor="middle" font-weight="bold">Kennel</text>
+    <line x1="350" y1="92.6" x2="419" y2="92.6" stroke="#9370DB"/>
+    <line x1="350" y1="100.3" x2="419" y2="100.3" stroke="#9370DB"/>
+    <rect x="529.51" y="55.5" width="63" height="53" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="561.01" y="78.11" fill="#333333" text-anchor="middle" font-weight="bold">Body</text>
+    <line x1="529.51" y1="92.6" x2="592.51" y2="92.6" stroke="#9370DB"/>
+    <line x1="529.51" y1="100.3" x2="592.51" y2="100.3" stroke="#9370DB"/>
+    <rect x="529.51" y="303.6" width="63" height="53" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="561.01" y="326.21" fill="#333333" text-anchor="middle" font-weight="bold">Heart</text>
+    <line x1="529.51" y1="340.7" x2="592.51" y2="340.7" stroke="#9370DB"/>
+    <line x1="529.51" y1="348.4" x2="592.51" y2="348.4" stroke="#9370DB"/>
+    <rect x="47.02" y="529.2" width="63" height="53" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="78.52" y="551.81" fill="#333333" text-anchor="middle" font-weight="bold">Pet</text>
+    <line x1="47.02" y1="566.3" x2="110.02" y2="566.3" stroke="#9370DB"/>
+    <line x1="47.02" y1="574" x2="110.02" y2="574" stroke="#9370DB"/>
+    <rect x="642.51" y="55.5" width="63" height="53" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="674.01" y="78.11" fill="#333333" text-anchor="middle" font-weight="bold">Circle</text>
+    <line x1="642.51" y1="92.6" x2="705.51" y2="92.6" stroke="#9370DB"/>
+    <line x1="642.51" y1="100.3" x2="705.51" y2="100.3" stroke="#9370DB"/>
+    <rect x="755.51" y="55.5" width="70" height="53" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="790.51" y="78.11" fill="#333333" text-anchor="middle" font-weight="bold">Square</text>
+    <line x1="755.51" y1="92.6" x2="825.51" y2="92.6" stroke="#9370DB"/>
+    <line x1="755.51" y1="100.3" x2="825.51" y2="100.3" stroke="#9370DB"/>
+    <rect x="238.24" y="213.63" width="37.41" height="16.38" rx="2" fill="#ebebeb" fill-opacity="0.85"/>
+    <text x="256.95" y="225.6" fill="#333333" text-anchor="middle" font-size="12.6">owns</text>
+    <rect x="251.05" y="431.34" width="34.61" height="16.38" rx="2" fill="#ebebeb" fill-opacity="0.85"/>
+    <text x="268.35" y="443.31" fill="#333333" text-anchor="middle" font-size="12.6">uses</text>
+    <rect x="323.65" y="213.63" width="48.62" height="16.38" rx="2" fill="#ebebeb" fill-opacity="0.85"/>
+    <text x="347.96" y="225.6" fill="#333333" text-anchor="middle" font-size="12.6">houses</text>
+    <rect x="523.4" y="198.49" width="75.22" height="16.38" rx="2" fill="#ebebeb" fill-opacity="0.85"/>
+    <text x="561.01" y="210.46" fill="#333333" text-anchor="middle" font-size="12.6">composition</text>
+  </g>
+</svg>

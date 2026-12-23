@@ -450,7 +450,7 @@ func (r *renderer) writeBody(b *strings.Builder, g *domain.Graph, rels []drawnRe
 		writeCrow(b, rels[i].r.RightKind, rels[i].sh.End, rels[i].sh.EndDir, pal)
 	}
 	lfs := r.m.fs * 0.9
-	labelFill := svgutil.Esc(theme.Mix(pal.Background, pal.Text, 0.1, pal.Background))
+	labelFill := svgutil.Esc(pal.RelationLabel())
 	for i := range rels {
 		de := &rels[i]
 		if de.lines == nil {

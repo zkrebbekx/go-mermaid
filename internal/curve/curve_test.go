@@ -83,3 +83,20 @@ func TestUnitTo(t *testing.T) {
 		})
 	})
 }
+
+func TestPolyline(t *testing.T) {
+	Convey("Given a self-loop's four points below a box", t, func() {
+		pts := []domain.Point{{X: 10, Y: 0}, {X: 10, Y: 20}, {X: 30, Y: 20}, {X: 30, Y: 0}}
+
+		Convey("When it is drawn with the end pulled back by 5", func() {
+			s := Polyline(pts, 0, 5)
+
+			Convey("Then the line runs through every point, not along the box", func() {
+				So(s.Curved, ShouldBeFalse)
+				So(s.D, ShouldEqual, "M10,0 L10,20 L30,20 L30,5")
+				So(s.End, ShouldResemble, domain.Point{X: 30, Y: 0})
+				So(s.EndDir, ShouldResemble, [2]float64{0, 1})
+			})
+		})
+	})
+}

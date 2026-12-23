@@ -1,11 +1,10 @@
 package class
 
 import (
+	"strings"
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
-
-	"github.com/zkrebbekx/go-mermaid/internal/theme"
 )
 
 func TestParse(t *testing.T) {
@@ -96,7 +95,7 @@ func TestRender(t *testing.T) {
 		src := "classDiagram\nclass Animal {\n+int age\n}\nAnimal <|-- Dog"
 
 		Convey("When rendering", func() {
-			out, err := Render(src, RenderOptions{Palette: theme.For("default"), FontFace: "sans-serif", FontSize: 14, Padding: 16})
+			out, err := Render(src, defaultOptions())
 			svg := string(out)
 
 			Convey("Then it draws class boxes, members, and the relationship", func() {
@@ -106,6 +105,43 @@ func TestRender(t *testing.T) {
 				So(svg, ShouldContainSubstring, ">Dog<")
 				So(svg, ShouldContainSubstring, "+int age")
 				So(svg, ShouldContainSubstring, "<path")
+			})
+		})
+	})
+}
+
+func TestSelfLoop(t *testing.T) {
+	Convey("Given a class with a relationship to itself", t, func() {
+		src := "classDiagram\nA --> A : again\nA --> B"
+
+		Convey("When it is rendered", func() {
+			out, err := renderDefault(src)
+			So(err, ShouldBeNil)
+
+			Convey("Then the loop is drawn as a routed line, not a curve along A's side", func() {
+				loops := 0
+				for line := range strings.SplitSeq(string(out), "\n") {
+					if strings.Contains(line, `fill="none"`) && strings.Contains(line, "<path") && strings.Count(line, " L") >= 3 {
+						loops++
+					}
+				}
+				So(loops, ShouldBeGreaterThanOrEqualTo, 1)
+			})
+		})
+	})
+}
+
+func TestBareOperator(t *testing.T) {
+	Convey("Given a relationship operator with no class on either side", t, func() {
+		src := "classDiagram\n<|--"
+
+		Convey("When it is parsed", func() {
+			d, err := Parse(src)
+
+			Convey("Then it is a parse error, not a panic", func() {
+				So(d, ShouldBeNil)
+				So(err, ShouldNotBeNil)
+				So(err.Error(), ShouldContainSubstring, "unrecognized statement")
 			})
 		})
 	})

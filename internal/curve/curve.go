@@ -76,6 +76,14 @@ func Edge(pts []domain.Point, dir domain.Direction, obstacles []Box, trimStart, 
 		s.D = fmt.Sprintf("M%s,%s C%s,%s %s,%s %s,%s", n(a2.X), n(a2.Y), n(c1.X), n(c1.Y), n(c2.X), n(c2.Y), n(z2.X), n(z2.Y))
 		return s
 	}
+	return Polyline(pts, trimStart, trimEnd)
+}
+
+// Polyline is the layout's routed line through pts, with each end pulled
+// back by its trim. A self-loop is drawn this way: a curve between its two
+// ends would run along the side of its own box.
+func Polyline(pts []domain.Point, trimStart, trimEnd float64) Shape {
+	a, z := pts[0], pts[len(pts)-1]
 	s := Shape{Start: a, End: z, Mid: domain.PolylineMidpoint(pts), Pts: append([]domain.Point(nil), pts...)}
 	s.StartDir = UnitTo(a, pts[1], z)
 	s.EndDir = UnitTo(z, pts[len(pts)-2], a)

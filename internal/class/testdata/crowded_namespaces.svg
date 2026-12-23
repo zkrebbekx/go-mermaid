@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1298.01" height="313.26" viewBox="0 0 1298.01 313.26" font-family="sans-serif" font-size="14">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g transform="translate(16,54)">
+    <rect x="325.69" y="-38" width="656.2" height="206.92" rx="4" fill="#ffffde" stroke="#aaaa33"/>
+    <text x="653.79" y="-20" fill="#333333" text-anchor="middle">Shop</text>
+    <rect x="592.31" y="65" width="673.71" height="109.16" rx="4" fill="#ffffde" stroke="#aaaa33"/>
+    <text x="929.16" y="83" fill="#333333" text-anchor="middle">People</text>
+    <path d="M404.69,113.17 L442.36,113.17 L442.36,26.5 L506.5,26.5 L612.31,26.5" fill="none" stroke="#333333"/>
+    <path d="M612.31,26.5 L602.31,21.5 L602.31,31.5 Z" fill="#333333"/>
+    <text x="422.69" y="123.52" fill="#333333" text-anchor="middle" font-size="11.9">1</text>
+    <text x="594.31" y="25.08" fill="#333333" text-anchor="middle" font-size="11.9">*</text>
+    <path d="M404.69,126.42 L440.61,126.42 L440.61,129.5 L506.5,129.5 L608.31,129.5" fill="none" stroke="#333333"/>
+    <path d="M608.31,129.5 L598.31,124.5 L598.31,134.5 Z" fill="#333333"/>
+    <path d="M695.31,138.33 L744.2,138.33 L744.2,164.96 L793.6,164.96 L850.19,164.96 L850.19,144.91 L928.89,144.91 L1010.23,144.91 L1010.23,135.81 L1069.45,135.81 L1121.48,135.81 L1121.48,144.91 L1173.01,144.91" fill="none" stroke="#333333"/>
+    <path d="M1173.01,144.91 L1163.01,139.91 L1163.01,149.91 Z" fill="#333333"/>
+    <text x="713.31" y="148.68" fill="#333333" text-anchor="middle" font-size="11.9">1</text>
+    <text x="1155.01" y="139.52" fill="#333333" text-anchor="middle" font-size="11.9">1..*</text>
+    <path d="M404.69,139.67 L455.34,139.67 L455.34,223.26 L506.5,223.26 L651.81,223.26 L793.6,223.26 L873.35,223.26 L873.35,203.21 L928.89,203.21 L999.17,203.21 L999.17,185.81 L1069.45,185.81 L1121.48,185.81 L1121.48,131.66 L1173.01,131.66" fill="none" stroke="#333333"/>
+    <path d="M1173.01,131.66 L1163.01,126.66 L1163.01,136.66 Z" fill="#333333"/>
+    <path d="M691.31,26.5 L729.4,26.5 L729.4,26.81 L793.6,26.81 L855.8,26.81 L855.8,51.28 L891.89,51.28" fill="none" stroke="#333333"/>
+    <path d="M891.89,51.28 L881.89,46.28 L881.89,56.28 Z" fill="#333333"/>
+    <path d="M695.31,120.67 L731.23,120.67 L731.23,93.41 L793.6,93.41 L855.97,93.41 L855.97,68.95 L891.89,68.95" fill="none" stroke="#333333"/>
+    <path d="M891.89,68.95 L881.89,63.95 L881.89,73.95 Z" fill="#333333"/>
+    <path d="M965.89,60.11 L1001.82,60.11 L1001.82,77.51 L1069.45,77.51 L1137.09,77.51 L1137.09,118.41 L1173.01,118.41" fill="none" stroke="#333333"/>
+    <path d="M1173.01,118.41 L1163.01,113.41 L1163.01,123.41 Z" fill="#333333"/>
+    <path d="M357.44,152.92 L357.44,176.92 L388.94,176.92 L388.94,152.92" fill="none" stroke="#333333"/>
+    <path d="M388.94,152.92 L383.94,162.92 L393.94,162.92 Z" fill="#333333"/>
+    <path d="M197,126.42 C269.34,126.42 269.34,126.42 341.69,126.42" fill="none" stroke="#333333" stroke-dasharray="3 3"/>
+    <rect x="0" y="97.42" width="197" height="58" fill="#fff5ad" stroke="#aaaa33"/>
+    <text x="11.2" y="119.93" fill="#333333">An order is placed once and</text>
+    <text x="11.2" y="140.23" fill="#333333">never edited</text>
+    <rect x="341.69" y="99.92" width="63" height="53" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="373.19" y="122.53" fill="#333333" text-anchor="middle" font-weight="bold">Order</text>
+    <line x1="341.69" y1="137.02" x2="404.69" y2="137.02" stroke="#9370DB"/>
+    <line x1="341.69" y1="144.72" x2="404.69" y2="144.72" stroke="#9370DB"/>
+    <rect x="612.31" y="0" width="79" height="53" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="651.81" y="22.61" fill="#333333" text-anchor="middle" font-weight="bold">LineItem</text>
+    <line x1="612.31" y1="37.1" x2="691.31" y2="37.1" stroke="#9370DB"/>
+    <line x1="612.31" y1="44.8" x2="691.31" y2="44.8" stroke="#9370DB"/>
+    <rect x="891.89" y="33.61" width="74" height="53" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="928.89" y="56.22" fill="#333333" text-anchor="middle" font-weight="bold">Product</text>
+    <line x1="891.89" y1="70.71" x2="965.89" y2="70.71" stroke="#9370DB"/>
+    <line x1="891.89" y1="78.41" x2="965.89" y2="78.41" stroke="#9370DB"/>
+    <rect x="608.31" y="103" width="87" height="53" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="651.81" y="125.61" fill="#333333" text-anchor="middle" font-weight="bold">Customer</text>
+    <line x1="608.31" y1="140.1" x2="695.31" y2="140.1" stroke="#9370DB"/>
+    <line x1="608.31" y1="147.8" x2="695.31" y2="147.8" stroke="#9370DB"/>
+    <rect x="1173.01" y="105.16" width="77" height="53" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="1211.51" y="127.77" fill="#333333" text-anchor="middle" font-weight="bold">Address</text>
+    <line x1="1173.01" y1="142.26" x2="1250.01" y2="142.26" stroke="#9370DB"/>
+    <line x1="1173.01" y1="149.96" x2="1250.01" y2="149.96" stroke="#9370DB"/>
+    <rect x="479.04" y="18.83" width="54.92" height="16.38" rx="2" fill="#ebebeb" fill-opacity="0.85"/>
+    <text x="506.5" y="30.8" fill="#333333" text-anchor="middle" font-size="12.6">contains</text>
+    <rect x="475.53" y="121.83" width="61.93" height="16.38" rx="2" fill="#ebebeb" fill-opacity="0.85"/>
+    <text x="506.5" y="133.8" fill="#333333" text-anchor="middle" font-size="12.6">placed by</text>
+    <rect x="905.29" y="137.24" width="47.21" height="16.38" rx="2" fill="#ebebeb" fill-opacity="0.85"/>
+    <text x="928.89" y="149.21" fill="#333333" text-anchor="middle" font-size="12.6">lives at</text>
+    <rect x="767.89" y="215.59" width="51.42" height="16.38" rx="2" fill="#ebebeb" fill-opacity="0.85"/>
+    <text x="793.6" y="227.56" fill="#333333" text-anchor="middle" font-size="12.6">ships to</text>
+    <rect x="766.49" y="19.14" width="54.22" height="16.38" rx="2" fill="#ebebeb" fill-opacity="0.85"/>
+    <text x="793.6" y="31.11" fill="#333333" text-anchor="middle" font-size="12.6">refers to</text>
+    <rect x="766.15" y="85.74" width="54.9" height="16.38" rx="2" fill="#ebebeb" fill-opacity="0.85"/>
+    <text x="793.6" y="97.71" fill="#333333" text-anchor="middle" font-size="12.6">wishlists</text>
+    <rect x="1036.74" y="69.84" width="65.43" height="16.38" rx="2" fill="#ebebeb" fill-opacity="0.85"/>
+    <text x="1069.45" y="81.81" fill="#333333" text-anchor="middle" font-size="12.6">stocked at</text>
+    <rect x="342.93" y="181.55" width="60.52" height="16.38" rx="2" fill="#ebebeb" fill-opacity="0.85"/>
+    <text x="373.19" y="193.52" fill="#333333" text-anchor="middle" font-size="12.6">splits into</text>
+  </g>
+</svg>
