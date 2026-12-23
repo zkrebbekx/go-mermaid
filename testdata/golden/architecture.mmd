@@ -1,0 +1,14 @@
+architecture-beta
+    title Group edges
+    group groupOne(cloud)[Group One]
+    group groupTwo(server)[Group Two]
+    group inner[Inner] in groupTwo
+    service server(server)[Server] in groupOne
+    service subnet(internet)[Subnet] in inner
+    service gateway(logos:aws-s3)[Gateway with a long name] in groupTwo
+    service api(server)[API]
+
+    server{group}:B --> T:subnet{group}
+    subnet:R -[uses]-> L:gateway
+    api:R <--> L:server
+    server:R --> T:gateway

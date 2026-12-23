@@ -68,6 +68,7 @@ func DiagramTypes() []string {
 		"packet-beta",
 		"radar-beta",
 		"treemap",
+		"architecture-beta",
 	}
 }
 
