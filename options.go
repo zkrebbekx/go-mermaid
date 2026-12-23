@@ -67,6 +67,7 @@ func DiagramTypes() []string {
 		"kanban",
 		"packet-beta",
 		"radar-beta",
+		"treemap",
 	}
 }
 

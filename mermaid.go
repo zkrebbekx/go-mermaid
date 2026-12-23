@@ -52,6 +52,7 @@ import (
 	"github.com/zkrebbekx/go-mermaid/internal/state"
 	"github.com/zkrebbekx/go-mermaid/internal/syntax"
 	"github.com/zkrebbekx/go-mermaid/internal/timeline"
+	"github.com/zkrebbekx/go-mermaid/internal/treemap"
 	"github.com/zkrebbekx/go-mermaid/internal/xychart"
 )
 
@@ -79,10 +80,11 @@ func Render(src string, opts ...Option) (out []byte, err error) {
 		opt(&cfg)
 	}
 
-	title, body := parseFrontmatter(syntax.Clean(src))
+	fm, body := parseFrontmatter(syntax.Clean(src))
+	title := fm.title
 	accTitle, accDescr, body := extractA11y(body)
 
-	raw, err := renderBody(body, cfg, title)
+	raw, err := renderBody(body, cfg, fm)
 	if err != nil {
 		return nil, err
 	}
@@ -107,11 +109,11 @@ func RenderTo(w io.Writer, src string, opts ...Option) error {
 
 // renderBody renders a diagram body, without front matter or accessibility
 // lines, with the renderer for its kind.
-func renderBody(body string, cfg config, title string) ([]byte, error) {
+func renderBody(body string, cfg config, fm frontmatter) ([]byte, error) {
 	k := detectKind(body)
 	if k == kindFlowchart {
 		// The flowchart stages wrap their own errors.
-		return renderFlowchart(body, cfg, title)
+		return renderFlowchart(body, cfg, fm.title)
 	}
 	draw := renderer(k)
 	if draw == nil {
@@ -122,7 +124,8 @@ func renderBody(body string, cfg config, title string) ([]byte, error) {
 		FontFace: cfg.fontFace,
 		FontSize: cfg.fontSize,
 		Padding:  cfg.padding,
-		Title:    title,
+		Title:    fm.title,
+		Config:   fm.config,
 	})
 	if err != nil {
 		return nil, wrapParse(err)
@@ -172,6 +175,8 @@ func renderer(k kind) func(string, diagram.Options) ([]byte, error) {
 		return packet.Render
 	case kindRadar:
 		return radar.Render
+	case kindTreemap:
+		return treemap.Render
 	case kindFlowchart, kindUnknown, kindEnd:
 		fallthrough
 	default:

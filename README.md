@@ -10,7 +10,7 @@ Render [Mermaid](https://mermaid.js.org) diagrams to SVG in **pure Go** — no
 headless browser, no Node.js, no JavaScript runtime. Just a library and a
 single static binary.
 
-> **Status:** pre-1.0, actively developed. 20 diagram types supported (see
+> **Status:** pre-1.0, actively developed. 21 diagram types supported (see
 > the [table below](#diagram-types)). Not affiliated with the Mermaid project;
 > this is an independent, compatible renderer.
 
@@ -34,6 +34,10 @@ diagram it came from. A change that alters PNG output must also bump
 | Gantt | Git graph | Mindmap |
 | --- | --- | --- |
 | ![gantt](docs/gallery/gantt.png) | ![gitgraph](docs/gallery/gitgraph.png) | ![mindmap](docs/gallery/mindmap.png) |
+
+| Radar | Treemap |
+| --- | --- |
+| ![radar](docs/gallery/radar.png) | ![treemap](docs/gallery/treemap.png) |
 
 ## Why
 
@@ -177,6 +181,7 @@ The renderer dispatches on the diagram header. Status vs. Mermaid:
 | Kanban | `kanban` | columns of cards by indentation |
 | Packet | `packet-beta` | bit/byte field table |
 | Radar | `radar-beta` | polar chart with data curves |
+| Treemap | `treemap` / `treemap-beta` | nested sections, squarified tiles, `classDef`, value formats |
 
 Flowchart extras: curved edges (`WithCurvedEdges`), clickable nodes
 (`click ID href`).
@@ -246,11 +251,37 @@ Rendering is fast — roughly 10–50µs per diagram with no external processes.
 | Numbering | `autonumber`, `autonumber 10 5`, `autonumber off` |
 | Title | `title Checkout` |
 
+### Treemap syntax
+
+| Feature | Example |
+| --- | --- |
+| Section | `"Products"` on a line of its own |
+| Leaf and value | `"Phones": 50`, `"Share": 0.35` |
+| Nesting | indent a node more than its section (spaces, or a tab as four) |
+| Class | `"Phones": 50:::hot`, `"Clothing":::hot` |
+| Class definition | `classDef hot fill:#991b1b,color:#fff,stroke:#f59e0b,stroke-width:2px;` |
+| Title | `title Sales` |
+
+A section's value is the sum of its children. Each top-level section gets its
+own color, and a deeper section a lighter tint of it. A label that does not
+fit its tile is left out. Set these front-matter keys under `config:`
+`treemap:`:
+
+| Key | Default | Effect |
+| --- | --- | --- |
+| `valueFormat` | `,` | d3-format subset: `$`, `,`, `.Nf`, `.N%`, `d`, `e`, `g`, `s`, `~`, and `$0,0` |
+| `showValues` | `true` | `false` hides the values |
+| `padding` | `10` | space between neighbouring tiles |
+| `diagramPadding` | the render padding | space around the drawing |
+| `labelFontSize` | the render font size | font size of names |
+| `valueFontSize` | `12` | font size of values |
+| `borderWidth` | `1` | width of each tile's border |
+
 ## Roadmap
 
 ### Done
 
-- [x] 20 diagram types (see table above)
+- [x] 21 diagram types (see table above)
 - [x] Sugiyama flowchart layout: crossing minimization, dummy-node bends,
       barycenter positioning, orthogonal + curved edges
 - [x] Flowchart: 12 shapes, subgraphs, `classDef`/`style`/`:::`, clickable nodes
@@ -272,7 +303,7 @@ Rendering is fast — roughly 10–50µs per diagram with no external processes.
 - [ ] Spline edge routing
 - [ ] Keep a subgraph's area clear on ranks where it has no member (two
       subgraphs that share ranks can overlap)
-- [ ] More diagram types (architecture-beta, treemap, zenuml)
+- [ ] More diagram types (architecture-beta, zenuml)
 - [ ] Toward v1.0: freeze the public API
 
 ## Architecture
