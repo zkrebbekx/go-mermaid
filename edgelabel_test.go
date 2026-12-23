@@ -28,8 +28,9 @@ func TestEdgeLabelsHaveBackground(t *testing.T) {
 				Convey("Then the label is drawn over a background box, so the edge does not run through it", func() {
 					So(err, ShouldBeNil)
 					// The box, then the label's text lines (C4 draws its tech line first).
-					re := regexp.MustCompile(`<rect [^>]*fill="#ffffff"/>\n(\s*<text[^\n]*\n)?\s*<text [^>]*>` +
-						regexp.QuoteMeta(tc.label) + `</text>`)
+					// ER draws a tinted box and puts each line in a tspan.
+					re := regexp.MustCompile(`<rect [^>]*fill="#[0-9a-f]{6}"[^>]*/>\n(\s*<text[^\n]*\n)?\s*<text [^>]*>(<tspan[^>]*>)?` +
+						regexp.QuoteMeta(tc.label) + `</`)
 					So(re.Match(svg), ShouldBeTrue)
 				})
 			})

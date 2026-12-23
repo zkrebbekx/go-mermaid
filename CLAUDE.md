@@ -29,7 +29,9 @@ source → lexer → parser → domain.Graph → layout → render → SVG
 | `internal/render`   | Laid-out flowchart graph → SVG bytes.                      |
 | `internal/sequence` | Self-contained sequence pipeline: parse → layout → render. |
 | `internal/theme`    | Shared color palettes (all diagram types).                 |
-| `internal/svgutil`  | Shared SVG helpers (number formatting, XML escaping).      |
+| `internal/svgutil`  | Shared SVG helpers (number formatting, XML escaping, text width and wrapping). |
+| `internal/cssval`   | Validates style values (colours, lengths, dashes) from diagram source. |
+| `internal/curve`    | Draws relationship lines as curves or polylines, and places their labels. |
 | `internal/syntax`   | Shared positional error type.                              |
 | `.` (root)          | Public API: `Render`, diagram-type dispatch, options, errors. |
 | `raster`            | Optional SVG→PNG rasterizer (oksvg/rasterx); not imported by core. |

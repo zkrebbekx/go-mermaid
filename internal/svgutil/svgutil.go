@@ -157,6 +157,9 @@ const zeroWidthJoiner = 0x200D
 
 // Width estimates the rendered width of s at the given font size.
 func (f Face) Width(s string, fontSize float64) float64 {
+	if f&boldBit != 0 {
+		return f.BoldWidth(s, fontSize)
+	}
 	var em float64
 	joined := false
 	for _, r := range s {
