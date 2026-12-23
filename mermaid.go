@@ -79,7 +79,7 @@ func Render(src string, opts ...Option) (out []byte, err error) {
 		opt(&cfg)
 	}
 
-	title, body := parseFrontmatter(src)
+	title, body := parseFrontmatter(syntax.Clean(src))
 	accTitle, accDescr, body := extractA11y(body)
 
 	raw, err := renderBody(body, cfg, title)

@@ -1,6 +1,7 @@
 package syntax
 
 import (
+	"strconv"
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
@@ -28,6 +29,28 @@ func TestFirstWord(t *testing.T) {
 
 				Convey("Then it is the text up to the first blank", func() {
 					So(got, ShouldEqual, want)
+				})
+			})
+		}
+	})
+}
+
+func TestClean(t *testing.T) {
+	Convey("Given source with invalid UTF-8, forbidden controls and allowed text", t, func() {
+		cases := []struct{ in, want string }{
+			{"pie\n\"a\": 1", "pie\n\"a\": 1"},
+			{"a\x83b", "a\uFFFDb"},
+			{"a\x00b\x01c\x1fd", "abcd"},
+			{"a\tb\r\nc", "a\tb\r\nc"},
+			{"a\uFFFEb\uFFFFc", "abc"},
+			{"héllo 世界 😀", "héllo 世界 😀"},
+		}
+		for _, c := range cases {
+			Convey("When cleaning "+strconv.Quote(c.in), func() {
+				got := Clean(c.in)
+
+				Convey("Then the result is "+strconv.Quote(c.want), func() {
+					So(got, ShouldEqual, c.want)
 				})
 			})
 		}
