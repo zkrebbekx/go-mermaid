@@ -268,6 +268,32 @@ func TestLinkHeadMarkers(t *testing.T) {
 	})
 }
 
+func TestPrefixedMarkerIDs(t *testing.T) {
+	Convey("Given lines whose markers have prefixed ids, as Render writes them", t, func() {
+		line := func(y int, id string) string {
+			return fmt.Sprintf(`<path d="M10,%d L90,%d" stroke="#000000" stroke-width="1.5" marker-end="url(#%s)"/>`, y, y, id)
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60"><defs>` +
+			`<marker id="m1a2b3c4d-circle-2" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="#000000"/></marker>` +
+			`<marker id="m1a2b3c4d-cross-1" viewBox="0 0 10 10"><path d="M1,1 L9,9 M1,9 L9,1" stroke="#000000" stroke-width="2"/></marker>` +
+			`<marker id="m1a2b3c4d-arrow" viewBox="0 0 10 10"><path d="M0,0 L10,5 L0,10 z" fill="#000000"/></marker>` +
+			`</defs>` + line(10, "m1a2b3c4d-circle-2") + line(30, "m1a2b3c4d-cross-1") + line(50, "m1a2b3c4d-arrow") + `</svg>`
+
+		Convey("When rasterizing it", func() {
+			out, err := raster.RasterizeSVG([]byte(svg), 1)
+			So(err, ShouldBeNil)
+			img, err := png.Decode(bytes.NewReader(out))
+			So(err, ShouldBeNil)
+
+			Convey("Then each marker takes its shape from its definition, not its id", func() {
+				So(alpha(img, image.Pt(85, 13)), ShouldEqual, 0xff)
+				So(alpha(img, image.Pt(83, 33)), ShouldBeGreaterThan, 0x80)
+				So(alpha(img, image.Pt(84, 51)), ShouldEqual, 0xff)
+			})
+		})
+	})
+}
+
 func TestStrokesScaleOnFractionalViewBox(t *testing.T) {
 	Convey("Given a 2-unit line in a viewBox whose scaled size is not whole pixels", t, func() {
 		// At scale 2 the image is 200x81 pixels for 100.3x40.7 units, so the

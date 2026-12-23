@@ -149,7 +149,7 @@ if errors.Is(err, mermaid.ErrParse) {
 }
 ```
 
-Sentinels: `ErrParse`, `ErrLayout`, `ErrRender`, `ErrUnsupported`.
+Sentinels: `ErrParse`, `ErrLayout`, `ErrRender`, `ErrUnsupported`, `ErrOption`.
 
 ## Diagram types
 
@@ -184,6 +184,14 @@ Flowchart extras: curved edges (`WithCurvedEdges`), clickable nodes
 Unsupported types return `ErrUnsupported`. A `---`/`title:` front-matter block
 and `accTitle:`/`accDescr:` (SVG `<title>`/`<desc>`) are honored for all types.
 Themes: `default`, `dark`, `neutral`, `forest`, `base`, plus custom palettes (`WithCustomTheme`). Background is configurable (`WithBackground`, `WithTransparentBackground`).
+
+Every id in the SVG starts with a prefix, so several diagrams can share one
+HTML page. A browser resolves `url(#arrow)` to the first `arrow` in the whole
+page, so without a prefix a second diagram would draw its arrowheads from the
+first one. The default prefix is a hash of the drawing, as in `m1a2b3c4d-arrow`:
+two different drawings get different ids, also the same source in two themes.
+Set your own prefix with `WithIDPrefix("light")` when the page must know the
+ids in advance.
 
 Rendering is fast — roughly 10–50µs per diagram with no external processes.
 
