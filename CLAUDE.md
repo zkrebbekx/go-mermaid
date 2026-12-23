@@ -33,6 +33,7 @@ source → lexer → parser → domain.Graph → layout → render → SVG
 | `internal/cssval`   | Validates style values (colours, lengths, dashes) from diagram source. |
 | `internal/curve`    | Draws relationship lines as curves or polylines, and places their labels. |
 | `internal/svgcheck` | Test helper: finds labels that hide a line or another label in rendered SVG. |
+| `internal/fuzztest` | Test helper: the shared `FuzzRender` target, which checks that each SVG is well-formed XML. |
 | `internal/syntax`   | Shared positional error type.                              |
 | `.` (root)          | Public API: `Render`, diagram-type dispatch, options, errors. |
 | `raster`            | Optional SVG→PNG rasterizer (oksvg/rasterx); not imported by core. |
