@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.3](https://github.com/zkrebbekx/go-mermaid/compare/v0.4.2...v0.4.3) (2026-12-23)
+
+
+### Bug Fixes
+
+* **flowchart:** keep delimiters inside a quoted shape label as text ([#99](https://github.com/zkrebbekx/go-mermaid/issues/99)) ([5c68efc](https://github.com/zkrebbekx/go-mermaid/commit/5c68efc1ed931d6a46ed38571fc25f002fd125fd))
+
 ## [0.4.2](https://github.com/zkrebbekx/go-mermaid/compare/v0.4.1...v0.4.2) (2026-12-23)
 
 
