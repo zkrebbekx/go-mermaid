@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.4.2](https://github.com/zkrebbekx/go-mermaid/compare/v0.4.1...v0.4.2) (2026-12-23)
+
+
+### Features
+
+* add the architecture diagram type ([#96](https://github.com/zkrebbekx/go-mermaid/issues/96)) ([05095ed](https://github.com/zkrebbekx/go-mermaid/commit/05095ed2686272d58b91f26546c5e8601dc77192))
+* add the treemap diagram type ([#95](https://github.com/zkrebbekx/go-mermaid/issues/95)) ([59858ca](https://github.com/zkrebbekx/go-mermaid/commit/59858ca8368ad9d4b1ea1b62c93c5cb72bf8e4a9))
+* add the ZenUML diagram type ([#97](https://github.com/zkrebbekx/go-mermaid/issues/97)) ([3789cf4](https://github.com/zkrebbekx/go-mermaid/commit/3789cf4545f82bdf4fa4f168135e3f2a84d5fcd0))
+
+
+### Bug Fixes
+
+* keep SVG well-formed for invalid UTF-8 and control characters ([#94](https://github.com/zkrebbekx/go-mermaid/issues/94)) ([c274220](https://github.com/zkrebbekx/go-mermaid/commit/c27422090cb289227597e8e3bcad1452478509ba))
+
 ## [0.4.1](https://github.com/zkrebbekx/go-mermaid/compare/v0.4.0...v0.4.1) (2026-12-23)
 
 
