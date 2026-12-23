@@ -55,6 +55,7 @@ import (
 	"github.com/zkrebbekx/go-mermaid/internal/timeline"
 	"github.com/zkrebbekx/go-mermaid/internal/treemap"
 	"github.com/zkrebbekx/go-mermaid/internal/xychart"
+	"github.com/zkrebbekx/go-mermaid/internal/zenuml"
 )
 
 // ParseError reports a lexing or parsing failure with its source position
@@ -180,6 +181,8 @@ func renderer(k kind) func(string, diagram.Options) ([]byte, error) {
 		return treemap.Render
 	case kindArchitecture:
 		return architecture.Render
+	case kindZenUML:
+		return zenuml.Render
 	case kindFlowchart, kindUnknown, kindEnd:
 		fallthrough
 	default:

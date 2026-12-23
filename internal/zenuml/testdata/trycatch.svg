@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="513.39" height="437.4" viewBox="0 0 513.39 437.4" font-family="sans-serif" font-size="14">
+  <defs><marker id="seq-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333333"/></marker><marker id="seq-open" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M1,1 L9,5 L1,9" fill="none" stroke="#333333" stroke-width="1.5"/></marker></defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g transform="translate(16,16)">
+    <line x1="65" y1="52" x2="65" y2="353.4" stroke="#9370DB"/>
+    <line x1="239" y1="52" x2="239" y2="353.4" stroke="#9370DB"/>
+    <line x1="416.39" y1="52" x2="416.39" y2="353.4" stroke="#9370DB"/>
+    <rect x="48" y="70" width="385.39" height="271.4" fill="none" stroke="#9370DB" stroke-width="1.5" stroke-dasharray="3,3"/>
+    <polygon points="48,70 83.55,70 83.55,87.2 76.55,94.2 48,94.2" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="63.78" y="87" fill="#333333" text-anchor="middle" font-weight="bold">try</text>
+    <line x1="48" y1="190.6" x2="433.39" y2="190.6" stroke="#9370DB" stroke-width="1.5" stroke-dasharray="3,3"/>
+    <text x="91.55" y="206.6" fill="#333333" text-anchor="start">[catch BookingError]</text>
+    <line x1="48" y1="265" x2="433.39" y2="265" stroke="#9370DB" stroke-width="1.5" stroke-dasharray="3,3"/>
+    <text x="91.55" y="281" fill="#333333" text-anchor="start">[finally]</text>
+    <line x1="65" y1="128.4" x2="239" y2="128.4" stroke="#333333" stroke-width="1.5" marker-end="url(#seq-open)"/>
+    <text x="152" y="118.9" fill="#333333" text-anchor="middle">Book something</text>
+    <line x1="239" y1="172.6" x2="416.39" y2="172.6" stroke="#333333" stroke-width="1.5" marker-end="url(#seq-open)"/>
+    <text x="327.7" y="163.1" fill="#333333" text-anchor="middle">Start booking process</text>
+    <line x1="239" y1="247" x2="65" y2="247" stroke="#333333" stroke-width="1.5" marker-end="url(#seq-open)"/>
+    <text x="152" y="237.5" fill="#333333" text-anchor="middle">show failure</text>
+    <line x1="239" y1="321.4" x2="416.39" y2="321.4" stroke="#333333" stroke-width="1.5" marker-end="url(#seq-open)"/>
+    <text x="327.7" y="311.9" fill="#333333" text-anchor="middle">rollback status</text>
+    <rect x="0" y="0" width="130" height="52" rx="3" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="65" y="30.9" fill="#333333" text-anchor="middle">Consumer</text>
+    <rect x="0" y="353.4" width="130" height="52" rx="3" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="65" y="384.3" fill="#333333" text-anchor="middle">Consumer</text>
+    <rect x="174" y="0" width="130" height="52" rx="3" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="239" y="30.9" fill="#333333" text-anchor="middle">API</text>
+    <rect x="174" y="353.4" width="130" height="52" rx="3" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="239" y="384.3" fill="#333333" text-anchor="middle">API</text>
+    <rect x="351.39" y="0" width="130" height="52" rx="3" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="416.39" y="30.9" fill="#333333" text-anchor="middle">BookingService</text>
+    <rect x="351.39" y="353.4" width="130" height="52" rx="3" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="416.39" y="384.3" fill="#333333" text-anchor="middle">BookingService</text>
+  </g>
+</svg>

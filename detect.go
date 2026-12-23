@@ -29,6 +29,7 @@ const (
 	kindRadar
 	kindTreemap
 	kindArchitecture
+	kindZenUML
 
 	// kindEnd marks the end of the list; keep it last.
 	kindEnd
@@ -84,6 +85,7 @@ func headerKinds() map[string]kind {
 		"treemap-beta":       kindTreemap,
 		"architecture":       kindArchitecture,
 		"architecture-beta":  kindArchitecture,
+		"zenuml":             kindZenUML,
 		"treemap":            kindTreemap,
 	}
 }

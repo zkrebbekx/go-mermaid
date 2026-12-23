@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="510" height="543.6" viewBox="0 0 510 543.6" font-family="sans-serif" font-size="14">
+  <defs><marker id="seq-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333333"/></marker><marker id="seq-open" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M1,1 L9,5 L1,9" fill="none" stroke="#333333" stroke-width="1.5"/></marker></defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g transform="translate(16,16)">
+    <line x1="65" y1="63.2" x2="65" y2="445.4" stroke="#9370DB"/>
+    <line x1="239" y1="146.4" x2="239" y2="445.4" stroke="#9370DB"/>
+    <line x1="413" y1="228.6" x2="413" y2="445.4" stroke="#9370DB"/>
+    <rect x="408" y="195.5" width="10" height="141.5" fill="#f4f4f4" stroke="#666666"/>
+    <line x1="65" y1="113.3" x2="174" y2="113.3" stroke="#333333" stroke-width="1.5" marker-end="url(#seq-arrow)"/>
+    <text x="119.5" y="103.8" fill="#333333" text-anchor="middle">«create»</text>
+    <line x1="65" y1="195.5" x2="348" y2="195.5" stroke="#333333" stroke-width="1.5" marker-end="url(#seq-arrow)"/>
+    <text x="206.5" y="186" fill="#333333" text-anchor="middle">«create»(with, parameters)</text>
+    <path d="M418,272.8 C452,268.8 452,296.8 418,292.8" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#seq-arrow)"/>
+    <text x="429" y="263.3" fill="#333333" text-anchor="start">init()</text>
+    <line x1="408" y1="337" x2="65" y2="337" stroke="#333333" stroke-width="1.5" stroke-dasharray="3,3" marker-end="url(#seq-arrow)"/>
+    <text x="236.5" y="327.5" fill="#333333" text-anchor="middle">a2</text>
+    <line x1="65" y1="423.4" x2="413" y2="423.4" stroke="#333333" stroke-width="1.5" marker-end="url(#seq-arrow)"/>
+    <text x="239" y="413.9" fill="#333333" text-anchor="middle">run()</text>
+    <rect x="41" y="357" width="396" height="32.2" fill="#fff5ad" stroke="#aaaa33"/>
+    <text x="239" y="378" fill="#333333" text-anchor="middle">a comment on a message</text>
+    <circle cx="65" cy="15" r="8" fill="#ECECFF" stroke="#9370DB" stroke-width="1.5"/>
+    <path d="M65,23 L65,36 M54,28 L76,28 M55,47 L65,36 L75,47" fill="none" stroke="#9370DB" stroke-width="1.5"/>
+    <text x="65" y="56.3" fill="#333333" text-anchor="middle"></text>
+    <circle cx="65" cy="457.4" r="8" fill="#ECECFF" stroke="#9370DB" stroke-width="1.5"/>
+    <path d="M65,465.4 L65,478.4 M54,470.4 L76,470.4 M55,489.4 L65,478.4 L75,489.4" fill="none" stroke="#9370DB" stroke-width="1.5"/>
+    <text x="65" y="498.7" fill="#333333" text-anchor="middle"></text>
+    <rect x="174" y="80.2" width="130" height="66.2" rx="3" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="239" y="118.2" fill="#333333" text-anchor="middle">A1</text>
+    <rect x="174" y="445.4" width="130" height="66.2" rx="3" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="239" y="483.4" fill="#333333" text-anchor="middle">A1</text>
+    <rect x="348" y="162.4" width="130" height="66.2" rx="3" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="413" y="200.4" fill="#333333" text-anchor="middle">A2</text>
+    <rect x="348" y="445.4" width="130" height="66.2" rx="3" fill="#ECECFF" stroke="#9370DB"/>
+    <text x="413" y="483.4" fill="#333333" text-anchor="middle">A2</text>
+  </g>
+</svg>

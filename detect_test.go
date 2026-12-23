@@ -23,6 +23,7 @@ func TestDetectKind(t *testing.T) {
 			{"unknown", "notADiagram\n  x", kindUnknown},
 			{"architecture", "architecture-beta\n  x", kindArchitecture},
 			{"treemap", "treemap\n  x", kindTreemap},
+			{"zenuml", "zenuml\n  x", kindZenUML},
 			{"empty", "", kindUnknown},
 		}
 		for _, c := range cases {
