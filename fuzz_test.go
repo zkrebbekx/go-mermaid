@@ -1,6 +1,9 @@
 package mermaid_test
 
 import (
+	"encoding/xml"
+	"errors"
+	"io"
 	"strings"
 	"testing"
 
@@ -34,6 +37,15 @@ func FuzzRender(f *testing.F) {
 		"graph",
 		"pie\n: :",
 		"classDiagram\n<|--",
+		"C4Context\nPerson(a, \"A\")\nSystem(b, \"B\")\nRel(a, b, \"uses\")",
+		"requirementDiagram\nrequirement r {\nid: 1\ntext: t\n}\nelement e {\ntype: x\n}\ne - satisfies -> r",
+		"sankey-beta\nA,B,10\nB,C,5",
+		"xychart-beta\nx-axis [a, b]\nbar [1, 2]\nline [2, 1]",
+		"block-beta\ncolumns 2\na b c",
+		"kanban\nTodo\n  t1[Task]",
+		"packet-beta\n0-15: \"Src\"\n16-31: \"Dst\"",
+		"radar-beta\naxis a, b, c\ncurve x{1, 2, 3}",
+		"pie\n\"\x83\x00\": 1",
 	}
 	for _, s := range seeds {
 		f.Add(s)
@@ -47,6 +59,23 @@ func FuzzRender(f *testing.F) {
 			if !strings.HasPrefix(string(out), "<svg") {
 				t.Fatalf("output is not SVG for %q", src)
 			}
+			if werr := wellFormed(out); werr != nil {
+				t.Fatalf("malformed SVG for %q: %v", src, werr)
+			}
 		}
 	})
+}
+
+// wellFormed reports an error when svg is not well-formed XML.
+func wellFormed(svg []byte) error {
+	d := xml.NewDecoder(strings.NewReader(string(svg)))
+	for {
+		_, err := d.Token()
+		if errors.Is(err, io.EOF) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+	}
 }
