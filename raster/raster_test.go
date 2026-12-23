@@ -318,3 +318,28 @@ func TestStrokesScaleOnFractionalViewBox(t *testing.T) {
 		})
 	})
 }
+
+func TestOpenMarker(t *testing.T) {
+	Convey("Given one line ending in a filled arrow and one in an open chevron", t, func() {
+		line := func(y int, id string) string {
+			return fmt.Sprintf(`<path d="M10,%d L90,%d" stroke="#000000" stroke-width="1.5" marker-end="url(#%s)"/>`, y, y, id)
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="40" viewBox="0 0 100 40"><defs>` +
+			`<marker id="p-seq-arrow" viewBox="0 0 10 10"><path d="M0,0 L10,5 L0,10 z" fill="#000000"/></marker>` +
+			`<marker id="p-seq-open" viewBox="0 0 10 10"><path d="M1,1 L9,5 L1,9" fill="none" stroke="#000000" stroke-width="1.5"/></marker>` +
+			`</defs>` + line(10, "p-seq-arrow") + line(30, "p-seq-open") + `</svg>`
+
+		Convey("When rasterizing it", func() {
+			out, err := raster.RasterizeSVG([]byte(svg), 1)
+			So(err, ShouldBeNil)
+			img, err := png.Decode(bytes.NewReader(out))
+			So(err, ShouldBeNil)
+
+			Convey("Then the filled arrow covers the point beside the line, and the chevron leaves it empty", func() {
+				So(alpha(img, image.Pt(84, 11)), ShouldEqual, 0xff)
+				So(alpha(img, image.Pt(84, 31)), ShouldBeLessThan, 0x80)
+				So(alpha(img, image.Pt(84, 32)), ShouldBeGreaterThan, 0x80)
+			})
+		})
+	})
+}

@@ -158,7 +158,7 @@ The renderer dispatches on the diagram header. Status vs. Mermaid:
 | Type | Header | Notes |
 | --- | --- | --- |
 | Flowchart | `graph` / `flowchart` | 12 shapes, subgraphs, styling, orthogonal edges |
-| Sequence | `sequenceDiagram` | notes, activations, loop/alt/opt frames, autonumber |
+| Sequence | `sequenceDiagram` | actors, boxes, notes, activations, create/destroy, loop/alt/opt/par/critical/break/rect frames, autonumber |
 | Class | `classDiagram` | members, 6 relationship types |
 | State | `stateDiagram-v2` | start/end, composite states |
 | Entity-relationship | `erDiagram` | attributes, crow's-foot cardinality |
@@ -184,9 +184,10 @@ Flowchart extras: curved edges (`WithCurvedEdges`), clickable nodes
 Unsupported types return `ErrUnsupported`. A `---`/`title:` front-matter block
 and `accTitle:`/`accDescr:` (SVG `<title>`/`<desc>`) are honored for all types.
 Themes: `default`, `dark`, `neutral`, `forest`, `base`, plus custom palettes (`WithCustomTheme`). A custom palette may leave
-its group and note colors (`ClusterFill`, `ClusterStroke`, `NoteFill`,
-`NoteStroke`, `NoteText`) empty: they then come from the `dark` palette when
-the background is dark, else from `default`. Background is configurable (`WithBackground`, `WithTransparentBackground`).
+its group, note and sequence colors (`ClusterFill`, `ClusterStroke`,
+`NoteFill`, `NoteStroke`, `NoteText`, `ActivationFill`, `ActivationStroke`,
+`NumberText`) empty: they then come from the `dark` palette when the
+background is dark, else from `default`. Background is configurable (`WithBackground`, `WithTransparentBackground`).
 
 Every id in the SVG starts with a prefix, so several diagrams can share one
 HTML page. A browser resolves `url(#arrow)` to the first `arrow` in the whole
@@ -227,16 +228,23 @@ Rendering is fast — roughly 10–50µs per diagram with no external processes.
 
 | Feature | Example |
 | --- | --- |
-| Participant | `participant A` / `actor A` |
+| Participant | `participant A` / `actor A` (stick figure) |
 | Alias | `participant A as Alice` |
 | Message + arrowhead | `A->>B: text` |
 | Reply (dashed) | `B-->>A: text` |
 | Plain line | `A->B` / `A-->B` |
 | Cross end | `A-xB` / `A--xB` |
+| Open arrowhead (async) | `A-)B` / `A--)B` |
+| Two-way | `A<<->>B` / `A<<-->>B` |
 | Self-message | `A->>A: text` |
 | Note | `Note right of A: text`, `Note over A,B: text` |
 | Activation | `A->>+B: ...`, `B-->>-A: ...`, `activate`/`deactivate` |
-| Frames | `loop`/`alt`/`opt`/`par` … `end`, `autonumber` |
+| Frames | `loop`, `alt`/`else`, `opt`, `par`/`and`, `critical`/`option`, `break` … `end` |
+| Highlight | `rect rgb(200, 220, 255)` … `end` |
+| Box | `box Aqua Team` … `end` around participants |
+| Create / destroy | `create participant C`, `destroy C` |
+| Numbering | `autonumber`, `autonumber 10 5`, `autonumber off` |
+| Title | `title Checkout` |
 
 ## Roadmap
 
@@ -246,7 +254,7 @@ Rendering is fast — roughly 10–50µs per diagram with no external processes.
 - [x] Sugiyama flowchart layout: crossing minimization, dummy-node bends,
       barycenter positioning, orthogonal + curved edges
 - [x] Flowchart: 12 shapes, subgraphs, `classDef`/`style`/`:::`, clickable nodes
-- [x] Sequence: notes, activations, loop/alt/opt frames, autonumber
+- [x] Sequence: actors, boxes, notes, activations, create/destroy, every frame kind, autonumber
 - [x] Front-matter titles, accessibility (`role`/title/desc/accTitle), 5 themes,
       configurable/transparent background
 - [x] SVG + PNG output (PNG via the `raster` subpackage)
@@ -262,7 +270,6 @@ Rendering is fast — roughly 10–50µs per diagram with no external processes.
 
 - [ ] Network-simplex ranking (tighter flowchart layouts)
 - [ ] Spline edge routing
-- [ ] Richer fidelity: sequence create/destroy/highlight
 - [ ] Keep a subgraph's area clear on ranks where it has no member (two
       subgraphs that share ranks can overlap)
 - [ ] More diagram types (architecture-beta, treemap, zenuml)

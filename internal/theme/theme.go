@@ -18,6 +18,11 @@ type Palette struct {
 	ClusterFill, ClusterStroke string
 	// NoteFill, NoteStroke and NoteText draw a note.
 	NoteFill, NoteStroke, NoteText string
+	// ActivationFill and ActivationStroke draw a sequence activation bar.
+	ActivationFill, ActivationStroke string
+	// NumberText is the text of a sequence autonumber badge, which is
+	// filled with the line color.
+	NumberText string
 }
 
 const (
@@ -27,6 +32,10 @@ const (
 	// lightNoteFill and lightNoteStroke draw a note on every light theme.
 	lightNoteFill   = "#fff5ad"
 	lightNoteStroke = "#aaaa33"
+	// lightBarFill and lightBarStroke draw an activation bar on every
+	// light theme.
+	lightBarFill   = "#f4f4f4"
+	lightBarStroke = "#666666"
 )
 
 // Names returns the available theme names in a stable order.
@@ -48,6 +57,7 @@ func For(name string) Palette {
 
 			ClusterFill: "#2a2a33", ClusterStroke: "#77775a",
 			NoteFill: "#4a4630", NoteStroke: "#8a8350", NoteText: "#eeeadc",
+			ActivationFill: "#3a3a4e", ActivationStroke: "#8888bb", NumberText: "#1e1e1e",
 		}
 	case "neutral":
 		return Palette{
@@ -59,6 +69,7 @@ func For(name string) Palette {
 
 			ClusterFill: "#f4f4f4", ClusterStroke: "#999999",
 			NoteFill: lightNoteFill, NoteStroke: lightNoteStroke, NoteText: ink,
+			ActivationFill: lightBarFill, ActivationStroke: lightBarStroke, NumberText: white,
 		}
 	case "forest":
 		return Palette{
@@ -70,6 +81,7 @@ func For(name string) Palette {
 
 			ClusterFill: "#f2f9e8", ClusterStroke: "#6eaa49",
 			NoteFill: lightNoteFill, NoteStroke: lightNoteStroke, NoteText: ink,
+			ActivationFill: lightBarFill, ActivationStroke: lightBarStroke, NumberText: white,
 		}
 	case "base":
 		return Palette{
@@ -81,6 +93,7 @@ func For(name string) Palette {
 
 			ClusterFill: "#f4f4f4", ClusterStroke: "#888888",
 			NoteFill: lightNoteFill, NoteStroke: lightNoteStroke, NoteText: ink,
+			ActivationFill: lightBarFill, ActivationStroke: lightBarStroke, NumberText: white,
 		}
 	default:
 		return Palette{
@@ -92,6 +105,7 @@ func For(name string) Palette {
 
 			ClusterFill: "#ffffde", ClusterStroke: lightNoteStroke,
 			NoteFill: lightNoteFill, NoteStroke: lightNoteStroke, NoteText: ink,
+			ActivationFill: lightBarFill, ActivationStroke: lightBarStroke, NumberText: white,
 		}
 	}
 }
@@ -127,6 +141,9 @@ func (p Palette) Complete() Palette {
 		{&p.NoteFill, &base.NoteFill},
 		{&p.NoteStroke, &base.NoteStroke},
 		{&p.NoteText, &base.NoteText},
+		{&p.ActivationFill, &base.ActivationFill},
+		{&p.ActivationStroke, &base.ActivationStroke},
+		{&p.NumberText, &base.NumberText},
 	} {
 		if *f[0] == "" {
 			*f[0] = *f[1]

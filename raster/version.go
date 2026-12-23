@@ -9,4 +9,4 @@ package raster
 // The README gallery records this number, so its -check reports every image
 // as stale until it is regenerated. TestPinnedPixels fails when the pixels
 // change but the number does not.
-const Version = 4
+const Version = 5
