@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.0](https://github.com/zkrebbekx/go-mermaid/compare/v0.3.0...v0.4.0) (2026-12-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* marker ids in the SVG change from arrow to m<hash>-arrow. CSS or scripts that select a marker by its id must use WithIDPrefix and select <prefix>-arrow.
+
+### Features
+
+* **class:** draw class diagrams the way mermaid.js does ([#89](https://github.com/zkrebbekx/go-mermaid/issues/89)) ([f0e4afd](https://github.com/zkrebbekx/go-mermaid/commit/f0e4afddd98e0dddd463f883186cca1c31ba7138))
+* **er:** draw ER diagrams the way mermaid.js does ([#88](https://github.com/zkrebbekx/go-mermaid/issues/88)) ([9c7005b](https://github.com/zkrebbekx/go-mermaid/commit/9c7005bf616b0b755a54cf1f2a04d96a0f521d7e))
+* give every SVG id a prefix, and add WithIDPrefix ([#87](https://github.com/zkrebbekx/go-mermaid/issues/87)) ([5b249be](https://github.com/zkrebbekx/go-mermaid/commit/5b249bee26975c305f7e9d2697a57db7eac5819b))
+
 ## [0.3.0](https://github.com/zkrebbekx/go-mermaid/compare/v0.2.2...v0.3.0) (2026-12-21)
 
 
