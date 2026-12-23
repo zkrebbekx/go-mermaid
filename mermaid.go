@@ -28,6 +28,7 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/zkrebbekx/go-mermaid/internal/architecture"
 	"github.com/zkrebbekx/go-mermaid/internal/block"
 	"github.com/zkrebbekx/go-mermaid/internal/c4"
 	"github.com/zkrebbekx/go-mermaid/internal/class"
@@ -177,6 +178,8 @@ func renderer(k kind) func(string, diagram.Options) ([]byte, error) {
 		return radar.Render
 	case kindTreemap:
 		return treemap.Render
+	case kindArchitecture:
+		return architecture.Render
 	case kindFlowchart, kindUnknown, kindEnd:
 		fallthrough
 	default:

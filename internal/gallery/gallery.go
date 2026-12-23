@@ -45,7 +45,7 @@ const rasterKey = "@raster"
 // extensions, sorted. Each must exist as <sourceDir>/<name>.mmd.
 func Names() []string {
 	return []string{
-		"class", "er", "gantt", "gitgraph", "mindmap",
+		"architecture", "class", "er", "gantt", "gitgraph", "mindmap",
 		"pie", "radar", "sequence", "simple", "state",
 		"treemap",
 	}

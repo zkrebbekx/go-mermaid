@@ -10,7 +10,7 @@ Render [Mermaid](https://mermaid.js.org) diagrams to SVG in **pure Go** — no
 headless browser, no Node.js, no JavaScript runtime. Just a library and a
 single static binary.
 
-> **Status:** pre-1.0, actively developed. 21 diagram types supported (see
+> **Status:** pre-1.0, actively developed. 22 diagram types supported (see
 > the [table below](#diagram-types)). Not affiliated with the Mermaid project;
 > this is an independent, compatible renderer.
 
@@ -35,9 +35,9 @@ diagram it came from. A change that alters PNG output must also bump
 | --- | --- | --- |
 | ![gantt](docs/gallery/gantt.png) | ![gitgraph](docs/gallery/gitgraph.png) | ![mindmap](docs/gallery/mindmap.png) |
 
-| Radar | Treemap |
-| --- | --- |
-| ![radar](docs/gallery/radar.png) | ![treemap](docs/gallery/treemap.png) |
+| Radar | Treemap | Architecture |
+| --- | --- | --- |
+| ![radar](docs/gallery/radar.png) | ![treemap](docs/gallery/treemap.png) | ![architecture](docs/gallery/architecture.png) |
 
 ## Why
 
@@ -182,6 +182,7 @@ The renderer dispatches on the diagram header. Status vs. Mermaid:
 | Packet | `packet-beta` | bit/byte field table |
 | Radar | `radar-beta` | polar chart with data curves |
 | Treemap | `treemap` / `treemap-beta` | nested sections, squarified tiles, `classDef`, value formats |
+| Architecture | `architecture-beta` / `architecture` | services, groups, junctions, side-anchored edges, `align` |
 
 Flowchart extras: curved edges (`WithCurvedEdges`), clickable nodes
 (`click ID href`).
@@ -277,11 +278,32 @@ fit its tile is left out. Set these front-matter keys under `config:`
 | `valueFontSize` | `12` | font size of values |
 | `borderWidth` | `1` | width of each tile's border |
 
+### Architecture syntax
+
+| Feature | Example |
+| --- | --- |
+| Service | `service db(database)[My Database]` |
+| Group | `group api(cloud)[API]`, nested with `in api` |
+| Junction | `junction center`, optional `in api` |
+| Edge | `db:R -- L:server`: leave the right side of `db`, enter the left side of `server` |
+| Arrows | `a:R --> L:b`, `a:R <-- L:b`, `a:R <--> L:b` |
+| Edge label | `a:R -[reads]- L:b`, `a:R -[reads]-> L:b` |
+| Group edge | `a{group}:B --> T:b{group}`: the line meets the groups' frames |
+| Align | `align row a b c`, `align column a b` |
+| Title | `title Platform` |
+
+The built-in icons are `cloud`, `database`, `disk`, `internet` and `server`.
+Any other icon name, such as an icon-pack name like `logos:aws-s3`, draws as a
+question mark: no icon pack is built in. The sides of each edge put the nodes
+on a grid: `a:R -- L:b` puts `b` right of `a`, and `a:R -- T:b` puts `b` right
+of `a` and below it. Each group lays out its own grid, so groups never
+overlap. Several nodes joined to one side of a node fan out side by side.
+
 ## Roadmap
 
 ### Done
 
-- [x] 21 diagram types (see table above)
+- [x] 22 diagram types (see table above)
 - [x] Sugiyama flowchart layout: crossing minimization, dummy-node bends,
       barycenter positioning, orthogonal + curved edges
 - [x] Flowchart: 12 shapes, subgraphs, `classDef`/`style`/`:::`, clickable nodes
@@ -303,7 +325,7 @@ fit its tile is left out. Set these front-matter keys under `config:`
 - [ ] Spline edge routing
 - [ ] Keep a subgraph's area clear on ranks where it has no member (two
       subgraphs that share ranks can overlap)
-- [ ] More diagram types (architecture-beta, zenuml)
+- [ ] More diagram types (zenuml)
 - [ ] Toward v1.0: freeze the public API
 
 ## Architecture

@@ -20,7 +20,9 @@ func TestDetectKind(t *testing.T) {
 			{"sequence", "sequenceDiagram\nA->>B: hi", kindSequence},
 			{"leading comment", "%% title\nsequenceDiagram\nA->>B: hi", kindSequence},
 			{"leading blank lines", "\n\n  graph TD\nA-->B", kindFlowchart},
-			{"unknown", "architecture-beta\n  x", kindUnknown},
+			{"unknown", "notADiagram\n  x", kindUnknown},
+			{"architecture", "architecture-beta\n  x", kindArchitecture},
+			{"treemap", "treemap\n  x", kindTreemap},
 			{"empty", "", kindUnknown},
 		}
 		for _, c := range cases {

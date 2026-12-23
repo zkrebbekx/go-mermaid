@@ -1,0 +1,8 @@
+architecture-beta
+    service a(database)[A]
+    service b(database)[B]
+    service c(database)[C]
+    service hub(server)[Hub]
+    a:B --> T:hub
+    b:B --> T:hub
+    c:B --> T:hub

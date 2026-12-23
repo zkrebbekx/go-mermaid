@@ -98,7 +98,7 @@ func TestRender(t *testing.T) {
 		})
 
 		Convey("When the diagram type is unsupported", func() {
-			_, err := mermaid.Render("architecture-beta\n  x")
+			_, err := mermaid.Render("notADiagram\n  x")
 
 			Convey("Then ErrUnsupported is returned", func() {
 				So(errors.Is(err, mermaid.ErrUnsupported), ShouldBeTrue)
